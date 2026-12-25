@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import type { LetterResult, Result, TicketResult } from "../lib/app/result";
 import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
+import { notesSpeech } from "../lib/rules/explanation";
 import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import type { NextStep } from "../lib/rules/next_step";
 import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
 import { Law } from "./law";
+import { PlayButton } from "./play_button";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
 function Figure({ label, value, asOf, children, className = "", id }: {
@@ -69,10 +71,11 @@ function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResu
   );
 }
 
-export function ResultView({ result }: { result: Result }) {
+export function ResultView({ result, speak = false }: { result: Result; speak?: boolean }) {
   const { t, lang } = useLang();
   const { facts, asOf, interest, notes } = result;
   const unit = result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!;
+  const warnings = notesSpeech(result);
   const showsLaw = notes.flags.length > 0 || (result.kind === "pawn_ticket" && result.windowLaw !== null);
   return (
     <section className="result" aria-label={facts.name ?? t(T.noName)}>
@@ -80,7 +83,7 @@ export function ResultView({ result }: { result: Result }) {
         <p>{t(KIND[result.kind])}{facts.number && <> · <span lang="en">{facts.number}</span></>}</p>
         <h1>{facts.name ?? t(T.noName)}</h1>
       </div>
-      <ExplainCard result={result} />
+      <ExplainCard result={result} speak={speak} />
       <Figure id="total" label={t(T.total)} value={formatRupees(interest.totalPaise)} asOf={asOf} className="total">
         <p>{fill(t(T.principalPlus), { p: formatRupees(facts.principalPaise), i: formatRupees(interest.interestPaise) })}</p>
       </Figure>
@@ -96,6 +99,7 @@ export function ResultView({ result }: { result: Result }) {
       {notes.flags.length > 0 && (
         <section className="flags">
           <h2>{t(T.thingsToKnow)}</h2>
+          {warnings && <PlayButton key={warnings} text={warnings} about={t(T.thingsToKnow)} />}
           {notes.flags.map((flag) => (
             <article key={flag.id} data-flag={flag.id}>
               <p className="flag-message">{flag.message[lang]}</p>

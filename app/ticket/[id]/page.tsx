@@ -18,6 +18,8 @@ export default function Ticket() {
   const today = useToday();
   const [ticket, setTicket] = useState<SavedTicket | "loading" | "missing" | "failed">("loading");
   const [editing, setEditing] = useState(false);
+  /** Only right after Confirm, so opening a saved ticket stays quiet. */
+  const [justConfirmed, setJustConfirmed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     getTicket(id).then((found) => setTicket(found ?? "missing"), () => setTicket("failed"));
@@ -38,6 +40,7 @@ export default function Ticket() {
     }
     setTicket(next);
     setEditing(false);
+    setJustConfirmed(true);
     window.scrollTo(0, 0);
   };
   const remove = async () => {
@@ -65,7 +68,7 @@ export default function Ticket() {
     <main>
       {saveFailed && <p role="alert" className="error">{t(T.storageFailed)}</p>}
       {ticket.owner && <p><strong className="owner">{ticket.owner}</strong></p>}
-      {worked.ok ? <ResultView result={worked.result} /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
+      {worked.ok ? <ResultView result={worked.result} speak={justConfirmed} /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
       <div className="buttons after">
         <button type="button" onClick={() => { setEditing(true); window.scrollTo(0, 0); }}>{t(T.edit)}</button>
         <button type="button" className="quiet" onClick={remove}>{t(T.delete)}</button>

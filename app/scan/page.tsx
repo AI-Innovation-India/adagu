@@ -66,7 +66,8 @@ export default function Scan() {
     const photos = kind === "pawn_ticket" && back ? [front, back] : [front];
     void reader.start(async (signal) => {
       const draft = await readPhotos(kind, photos, signal);
-      const id = crypto.randomUUID();
+      // Not randomUUID: browsers only offer that on https and localhost.
+      const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
       await saveTicket({ id, createdAt: Date.now(), draft, confirmed: false, photos });
       router.replace(`/ticket/${id}`);
     });

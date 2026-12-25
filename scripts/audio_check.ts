@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
 import { resultFor } from "../lib/app/result";
-import { explanationFor, fillIn, templateSentences } from "../lib/rules/explanation";
+import { notesSpeech, resultSummary } from "../lib/rules/explanation";
 import { PACE, speakPreview, speakPublic, TTS_MODEL, VOICE } from "../lib/sarvam/tts";
 
 const AS_OF = "2026-12-25";
@@ -16,18 +16,21 @@ async function one(id: string, read: any): Promise<string> {
   const confirmed = confirmDraft(draftFromRead(id.startsWith("T") ? "pawn_ticket" : "gold_loan_letter", read), AS_OF);
   if (!confirmed.ok) throw new Error(`${id} could not be confirmed`);
   const worked = resultFor(confirmed.facts, AS_OF);
-  const explanation = worked.ok ? explanationFor(worked.result) : null;
-  if (!explanation) throw new Error(`${id} has no explanation`);
-  const sentences = templateSentences(explanation.case);
-  const spoken = fillIn(sentences, explanation, "spoken");
-  // Each voice is asked for directly, so a fallback can never be saved as the preview voice.
-  const [preview, publicVoice] = await Promise.all([speakPreview(spoken, "opus"), speakPublic(spoken, "opus")]);
-  if (!preview) throw new Error("no preview TTS model is set");
-  writeFileSync(`${DIR}/preview/${id}.ogg`, preview);
-  writeFileSync(`${DIR}/public/${id}.ogg`, publicVoice);
+  if (!worked.ok) throw new Error(`${id} could not be worked out`);
+  const { result } = worked;
+  const [shown, spoken, notes] = [resultSummary(result, "shown"), resultSummary(result, "spoken"), notesSpeech(result)];
+  if (!shown || !spoken) throw new Error(`${id} has no summary`);
+  const save = async (name: string, text: string) => {
+    // Each voice is asked for directly, so a fallback can never be saved as the preview voice.
+    const [preview, publicVoice] = await Promise.all([speakPreview(text, "opus"), speakPublic(text, "opus")]);
+    if (!preview) throw new Error("no preview TTS model is set");
+    writeFileSync(`${DIR}/preview/${name}.ogg`, preview);
+    writeFileSync(`${DIR}/public/${name}.ogg`, publicVoice);
+    return `Audio: [public](public/${name}.ogg), [preview](preview/${name}.ogg)`;
+  };
   return [
-    `## ${id}`, "", `Case \`${explanation.case}\`, our template. Audio: [public](public/${id}.ogg), [preview](preview/${id}.ogg)`, "",
-    `Shown: ${fillIn(sentences, explanation, "shown")}`, "", `Spoken: ${spoken}`, "",
+    `## ${id}`, "", `Summary. ${await save(id, spoken)}`, "", `Shown: ${shown}`, "", `Spoken: ${spoken}`, "",
+    ...(notes ? [`Things to know. ${await save(`${id}_notes`, notes)}`, "", `Spoken: ${notes}`, ""] : []),
   ].join("\n");
 }
 

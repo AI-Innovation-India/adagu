@@ -19,8 +19,9 @@ function silence(): Blob {
 /** The button that is speaking or about to, so that only one voice is heard at a time. */
 let active: { stop: () => void } | null = null;
 
-/** Speaks Tamil text. `about` names what it belongs to when a screen has several buttons. */
-export function PlayButton({ text, about }: { text: string; about?: string }) {
+/** Speaks Tamil text. `about` names what it belongs to when a screen has several buttons.
+ *  `auto` starts it without a press; if the browser refuses, the button is still there. */
+export function PlayButton({ text, about, auto = false }: { text: string; about?: string; auto?: boolean }) {
   const { t } = useLang();
   const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
   const player = useRef<HTMLAudioElement | null>(null);
@@ -55,13 +56,13 @@ export function PlayButton({ text, about }: { text: string; about?: string }) {
         audio.onended = null;
         void audio.play().catch(() => {});
         const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
-        const blob = await cached([await keyFor("preview"), await keyFor("public")], async () => {
+        const blob = await cached([keyFor("preview"), keyFor("public")], async () => {
           const response = await fetch("/api/speak", {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45_000),
           });
           if (!response.ok) throw new Error("speech failed");
           const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
-          return { value: await response.blob(), key: await keyFor(path) };
+          return { value: await response.blob(), key: keyFor(path) };
         }).finally(() => URL.revokeObjectURL(quiet));
         if (gone.current) return;
         url.current = URL.createObjectURL(blob);
@@ -78,6 +79,12 @@ export function PlayButton({ text, about }: { text: string; about?: string }) {
       if (!gone.current) setState(blocked ? "idle" : "failed");
     }
   };
+  useEffect(() => {
+    if (!auto) return;
+    const start = setTimeout(() => void press()); // a timer, so React's double mount in development starts it once
+    return () => clearTimeout(start);
+    // Once only, when it appears.
+  }, []);
   const label = { idle: T.play, loading: T.preparingVoice, playing: T.stop, failed: T.play }[state];
   return (
     <>

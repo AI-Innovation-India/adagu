@@ -62,11 +62,8 @@ interface Cached {
   value: unknown;
 }
 
-/** SHA-256 of the text (and voice path), so a changed amount, date or wording can never play old audio. */
-export async function cacheKey(text: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return `audio:${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-}
+/** The whole text (and voice path), so a changed amount, date or wording can never play old audio. */
+export const cacheKey = (text: string) => `audio:${text}`;
 
 /** The value under the first key that has one, or the made one, which is kept if it names a key. */
 export async function cached<T>(keys: string[], make: () => Promise<{ value: T; key: string | null }>): Promise<T> {

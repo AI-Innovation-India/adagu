@@ -4,7 +4,7 @@ import { speakTamil } from "../../../lib/sarvam/tts";
 
 export const maxDuration = 45;
 const HEADERS = { "Cache-Control": "no-store" };
-const MAX_LENGTH = 900;
+const MAX_LENGTH = 1800;
 /** Tamil letters and simple punctuation. A digit means an amount was not put into words. */
 const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u;
 

@@ -2,9 +2,9 @@
 import type { Result } from "../app/result";
 import { formatDate } from "./dates";
 import { formatRupees } from "./interest";
-import { LAWS } from "./laws";
+import { LAWS, LEGAL_NOTICE } from "./laws";
 import type { NextStep } from "./next_step";
-import { spokenDate, spokenDays, spokenRupees } from "./tamil_numbers";
+import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
 import { STEP_LINES, TEMPLATES, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
 import { clean } from "./text";
 
@@ -140,7 +140,7 @@ export function explainBody({ case: name, values }: Explanation) {
   return { case: name, facts: Object.fromEntries(facts) as Partial<Record<Placeholder, string>> };
 }
 
-// ---- the home page card ----
+// ---- what each play button says ----
 
 /** One line on what waiting costs, for the screen or the voice. */
 export function stepLine(step: NextStep, lang: "ta" | "en", as: keyof Value = "shown"): string {
@@ -160,4 +160,18 @@ export function cardSpeech(result: Result): string | null {
   const window = templateSentences(explanation.case).filter((s) => /\{(?:DEADLINE|DAYS_LEFT|STILL_REDEEMABLE)\}/.test(s));
   const deadline = fillIn(window, explanation, "spoken");
   return (result.window.status === "OPEN" ? [...step, deadline] : [deadline, ...step]).join(" ");
+}
+
+/** The summary at the top of a result, always in Tamil. A letter's template already says what waiting costs. */
+export function resultSummary(result: Result, as: keyof Value): string | null {
+  const explanation = explanationFor(result);
+  if (!explanation) return null;
+  const waiting = result.kind === "pawn_ticket" && result.step ? [stepLine(result.step, "ta", as)] : [];
+  return [fillIn(templateSentences(explanation.case), explanation, as), ...waiting].join(" ");
+}
+
+/** The things to know, with what the law says, always ending with the legal notice. Null when there are none. */
+export function notesSpeech({ notes: { flags } }: Result): string | null {
+  if (flags.length === 0) return null;
+  return spokenText([...flags.flatMap((f) => [f.message.ta, ...f.laws.map((row) => row.plain_ta)]), LEGAL_NOTICE.ta].join(" "));
 }

@@ -64,3 +64,8 @@ export function spokenDate(date: string): string {
 }
 
 export const spokenDays = (n: number) => `${counting(n)} ${n === 1 ? "நாள்" : "நாட்கள்"}`;
+
+/** Our own finished text, with every amount and count in words. Each count in it stands before a noun. */
+export const spokenText = (text: string) => text
+  .replace(/₹([\d,]+)\.(\d{2})/g, (_, whole: string, paise: string) => spokenRupees(Number(whole.replaceAll(",", "") + paise)))
+  .replace(/\d+/g, (n) => counting(Number(n)));

@@ -4,9 +4,9 @@ import { POST as explain } from "../app/api/explain/route";
 import { POST as speak } from "../app/api/speak/route";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
 import { resultFor } from "../lib/app/result";
-import { checkSentences, explainBody, explanationFor, fillIn, REQUIRED, templateSentences } from "../lib/rules/explanation";
-import { LAWS } from "../lib/rules/laws";
-import { spokenDate, spokenDays, spokenRupees, tamilNumber } from "../lib/rules/tamil_numbers";
+import { checkSentences, explainBody, explanationFor, fillIn, notesSpeech, REQUIRED, resultSummary, templateSentences } from "../lib/rules/explanation";
+import { LAWS, LEGAL_NOTICE } from "../lib/rules/laws";
+import { spokenDate, spokenDays, spokenRupees, spokenText, tamilNumber } from "../lib/rules/tamil_numbers";
 import { splitText } from "../lib/sarvam/tts";
 import { TEMPLATES, type ExplainCase } from "../lib/rules/templates_ta";
 import { reviewDocument } from "../scripts/tamil_review_doc";
@@ -80,6 +80,35 @@ describe("which case, with which values", () => {
       INTEREST: "₹4,471.23", TOTAL: "₹1,24,471.23", NEXT_SLAB_DATE: "31 டிசம்பர் 2026", PAY_BY: "30 டிசம்பர் 2026", SAVE: "₹1,249.31",
     });
   });
+});
+
+describe("what the play buttons on a result say", () => {
+  const TAMIL_WORDS = /^[\u0b80-\u0bff .,;]+$/;
+  test("a pawn ticket's summary ends with what waiting costs", () => {
+    expect(resultSummary(result("T1"), "shown")).toMatch(/17 ஜனவரி 2027-க்குள் கட்டினால், ₹562\.50 மிச்சமாகும்\.$/);
+    expect(resultSummary(result("T2"), "shown")).toMatch(/காத்திருக்கும் ஒவ்வொரு மாதமும் ₹327\.95 வட்டி கூடும்\.$/);
+    expect(resultSummary(result("T3"), "shown")).toMatch(/இன்றே கட்டினால், ₹120\.00 மிச்சமாகும்\.$/);
+    expect(resultSummary(result("T1"), "spoken")).toMatch(/பதினேழாம் தேதிக்குள் கட்டினால், ஐநூற்று அறுபத்திரண்டு ரூபாய் ஐம்பது பைசா மிச்சமாகும்\.$/);
+    for (const id of Object.keys(saved).filter((x) => x !== "T5")) expect(resultSummary(result(id), "spoken"), id).toMatch(TAMIL_WORDS);
+  });
+  test("a letter says its saving once", () => expect(resultSummary(result("L1"), "shown")!.match(/மிச்சமாகும்/g)).toHaveLength(1));
+  test("things to know: every flag and right, numbers in words, the notice last; none without flags", () => {
+    const text = notesSpeech(result("T3"))!;
+    for (const id of ["act-11-2", "act-12-4", "rule-12-7-v"]) expect(text).toContain(spokenText(LAWS.find((r) => r.id === id)!.plain_ta));
+    expect(text).toContain("நாற்பத்தைந்து நாட்களுக்கு முன்பே");
+    expect(text.endsWith(LEGAL_NOTICE.ta)).toBe(true);
+    for (const id of ["T1", "T2", "T4", "L1", "L2", "L3"]) expect(notesSpeech(result(id)), id).toBeNull();
+    const draft = draftFromRead("pawn_ticket", saved.T3);
+    const c = confirmDraft({ ...draft, answers: { ...draft.answers, received: "11,900.50", extraCharges: "200", hasTamil: "no", hasEnglish: "no" } }, "2026-12-25");
+    const all = c.ok && resultFor(c.facts, "2026-12-25");
+    if (!all || !all.ok) throw new Error("not worked out");
+    expect(all.result.notes.flags).toHaveLength(4);
+    const longest = notesSpeech(all.result)!;
+    expect(longest).toMatch(TAMIL_WORDS);
+    expect(longest).toContain("பதினோராயிரத்து தொள்ளாயிரம் ரூபாய் ஐம்பது பைசா");
+    expect(longest.length).toBeLessThan(1800); // the limit in app/api/speak
+  });
+  test("numbers inside text", () => expect(spokenText("முடிந்து 1 நாள்; ₹1,24,471.23 குறைவு.")).toBe("முடிந்து ஒரு நாள்; ஒரு லட்சத்து இருபத்து நான்காயிரத்து நானூற்று எழுபத்தொரு ரூபாய் இருபத்து மூன்று பைசா குறைவு."));
 });
 
 const GOOD = ["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் கட்ட வேண்டியது {TOTAL}.", "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}.", "இன்னும் {DAYS_LEFT} இருக்கிறது."];
@@ -211,7 +240,7 @@ describe("routes", () => {
     });
     test("text that is not Tamil words is refused", async () => {
       const { sent } = setUp(audio("public"));
-      for (const bad of ["வட்டி 500", "வட்டி ௫", "hello", "", "அ".repeat(901)]) expect((await speak(request({ text: bad }))).status).toBe(400);
+      for (const bad of ["வட்டி 500", "வட்டி ௫", "hello", "", "அ".repeat(1801)]) expect((await speak(request({ text: bad }))).status).toBe(400);
       expect(sent).toHaveLength(0);
     });
     test("long text is split between sentences and loses nothing", () => {
