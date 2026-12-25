@@ -60,6 +60,7 @@ describe("images", () => {
     expect(checkFile("public/x.png", good).join()).toMatch(/outside/);
     expect(checkFile("notes.txt", good).join()).toMatch(/outside/);
     expect(checkFile("a.pdf", Buffer.from("%PDF-1.7")).join()).toMatch(/outside/);
+    expect(checkFile("scripts/image_meta.mjs", readFileSync("scripts/image_meta.mjs"))).toEqual([]);
     expect(checkFile("private/a.txt", Buffer.from("x")).join()).toMatch(/private/);
     expect(checkFile(".env.local", Buffer.from("x")).join()).toMatch(/\.env/);
     expect(checkFile(".env.example", readFileSync(".env.example"))).toEqual([]);

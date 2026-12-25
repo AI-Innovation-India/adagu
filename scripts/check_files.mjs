@@ -93,7 +93,8 @@ export function parseManifest(text) {
 
 // ---- git side ----
 
-const git = (args, input) => execFileSync("git", args, { input, maxBuffer: 1 << 30 });
+const git = (args, input) =>
+  execFileSync("git", args, { input, maxBuffer: 1 << 30, stdio: ["pipe", "pipe", "ignore"] });
 const lines = (buf) => buf.toString("utf8").split("\n").filter(Boolean);
 
 function readBlobs(oids) {

@@ -10,7 +10,7 @@ const PNG_KEEP = new Set([
 export function sniff(buf) {
   if (buf.subarray(0, 8).equals(PNG_SIG)) return "png";
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpeg";
-  if (buf.subarray(0, 1024).includes("%PDF-")) return "pdf";
+  if (/%PDF-\d/.test(buf.toString("latin1", 0, 1024))) return "pdf";
   const head = buf.subarray(0, 12).toString("latin1");
   if (/^GIF8/.test(head) || /^(II\*\0|MM\0\*)/.test(head)) return "other-image";
   if (/^RIFF[\s\S]{4}WEBP/.test(head)) return "other-image";
