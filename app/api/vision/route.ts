@@ -1,19 +1,20 @@
 /**
- * Reads one document with Sarvam Extract. The images exist only for this request. When it
- * carries a request ID, the fields stay in memory for 10 minutes so that a retry is not paid for
- * twice (lib/app/recent_reads.ts). Nothing is written to storage, and logs hold only the step, status and error code of a failure.
+ * Starts reading one document with Sarvam Extract and replies with a job ID at once. The phone
+ * then asks /api/vision/{id} until it is done. The images exist only for this request, nothing
+ * is kept on our server, and logs hold only the step, status and error code of a failure.
  */
 import { gate, withBody } from "../../../lib/app/live";
-import { once, readingKey } from "../../../lib/app/recent_reads";
+import { jobToken, submissionKey } from "../../../lib/app/job_token";
 import type { DocumentKind } from "../../../lib/documents/schemas";
-import { SarvamError } from "../../../lib/sarvam/client";
-import { readDocument, type Page } from "../../../lib/sarvam/vision";
+import { mayPass, SarvamError } from "../../../lib/sarvam/client";
+import { startExtract, type Page } from "../../../lib/sarvam/vision";
 
-export const maxDuration = 120;
+export const maxDuration = 30; // mostly for a slow phone to finish sending
+const WAIT_MS = 8_000; // Sarvam took 0.1 to 0.6 s to accept a job
 const MAX_BYTES = 4_000_000; // Vercel refuses request bodies above 4.5 MB
 
-const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+const reply = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 function imageType(bytes: Uint8Array): Page["type"] | null {
   const starts = (...magic: number[]) => magic.every((b, i) => bytes[i] === b);
@@ -29,8 +30,10 @@ export async function POST(request: Request): Promise<Response> {
   const form = await body.formData().catch(() => null);
   const kind = form?.get("kind");
   const files = form?.getAll("page").filter((f) => f instanceof File) ?? [];
+  const requestId = form?.get("request_id");
   const maxPages = kind === "pawn_ticket" ? 2 : 1;
-  if ((kind !== "pawn_ticket" && kind !== "gold_loan_letter") || files.length < 1 || files.length > maxPages) {
+  if ((kind !== "pawn_ticket" && kind !== "gold_loan_letter") || files.length < 1 || files.length > maxPages
+    || typeof requestId !== "string" || !/^[0-9a-f]{32}$/.test(requestId)) {
     return reply({ error: "bad_request" }, 400);
   }
   if (files.reduce((sum, f) => sum + f.size, 0) > MAX_BYTES) return reply({ error: "too_large" }, 413);
@@ -44,17 +47,13 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     // Extract only. A failure is reported, never covered by the other path or by made-up data.
-    const read = async () => {
-      const { document, seconds } = await readDocument(kind as DocumentKind, pages, "extract");
-      return { document, seconds };
-    };
-    const id = form?.get("request_id");
-    const { result, shared } = typeof id === "string" && /^[0-9a-f]{32}$/.test(id)
-      ? once(readingKey(id, kind, pages.map((p) => p.bytes)), read)
-      : { result: read(), shared: false };
-    return reply(await result, 200, { "X-Reading": shared ? "shared" : "new" });
+    // Sarvam gives the first job back for a key it has seen, so a retry is not paid for twice.
+    const key = submissionKey(requestId, kind as DocumentKind, pages.map((p) => p.bytes));
+    const jobId = await startExtract(kind as DocumentKind, pages, { key, signal: AbortSignal.timeout(WAIT_MS) });
+    return reply({ id: jobToken(kind as DocumentKind, jobId) }, 202);
   } catch (error) {
     console.error("vision:", error instanceof SarvamError ? error.message : "unexpected error");
-    return reply({ error: "read_failed" }, 502);
+    if (error instanceof SarvamError && error.status === 429) return reply({ error: "too_many" }, 429);
+    return mayPass(error) ? reply({ error: "ask_again" }, 504) : reply({ error: "read_failed" }, 502);
   }
 }

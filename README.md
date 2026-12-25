@@ -16,14 +16,14 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 ## Privacy
 
-Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. The server never stores photos and logs no field values or images. It holds the fields it read in memory for up to 10 minutes, so that a retry after a lost connection is not read and paid for twice.
+Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. Our server keeps nothing and logs no field values or images. Sarvam AI [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention).
 
 ## Demo mode and limits
 
 "Try a sample" opens the 8 synthetic documents with what Sarvam really returned for them, kept in `data/samples/demo/`. Every demo screen is labelled "DEMO / மாதிரி" and uses 25 December 2026 as its date. The figures are still worked out by the rules in `lib/rules/`.
 
 - `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
-- Each visitor can make 4 readings and 10 voice requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
+- Each visitor can make 6 uploads and 10 voice requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
 
 ## Setup
 

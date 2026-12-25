@@ -20,6 +20,8 @@ import { gate, PER_MINUTE, withBody } from "../lib/app/live";
 import { formatPaise } from "../lib/rules/interest";
 import { demoTexts } from "../scripts/demo_texts";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) })); // no router is mounted here
+
 const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: any[] };
 
 describe("demo", () => {

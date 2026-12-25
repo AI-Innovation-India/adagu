@@ -6,6 +6,7 @@ import { LiveOff, useSite } from "../components/site";
 import { TicketCard } from "../components/ticket_card";
 import { useToday } from "../components/use_today";
 import { homeCards } from "../lib/app/home";
+import { forgetScan } from "../lib/app/scan_memory";
 import { listTickets, type SavedTicket } from "../lib/app/store";
 import { T } from "../lib/app/strings";
 
@@ -14,7 +15,7 @@ export default function Home() {
   const today = useToday();
   const { demoOnly } = useSite();
   const [tickets, setTickets] = useState<SavedTicket[] | "failed" | null>(null);
-  useEffect(() => { listTickets().then(setTickets, () => setTickets("failed")); }, []);
+  useEffect(() => { forgetScan(); listTickets().then(setTickets, () => setTickets("failed")); }, []);
   return (
     <main>
       <p className="tagline">{t(T.tagline)}</p>

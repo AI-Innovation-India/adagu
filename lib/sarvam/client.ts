@@ -15,6 +15,10 @@ export class SarvamError extends Error {
   }
 }
 
+/** No reply, a busy service or a fault on its side: the same request may work in a moment. */
+export const mayPass = (error: unknown) =>
+  error instanceof SarvamError && error.code !== "SARVAM_API_KEY_not_set" && (error.status === null || error.status === 429 || error.status >= 500);
+
 function errorCode(body: unknown): string | null {
   const b = body as { error?: { code?: unknown }; code?: unknown } | null;
   const code = b?.error?.code ?? b?.code;

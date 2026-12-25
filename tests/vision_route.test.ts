@@ -4,12 +4,14 @@ import { POST } from "../app/api/vision/route";
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 let visitors = 0; // each request from someone new, so the rate limit stays out of the way
-function post(kind: string | null, ...files: Uint8Array<ArrayBuffer>[]) {
+function send(id: string | null, kind: string | null, ...files: Uint8Array<ArrayBuffer>[]) {
   const form = new FormData();
   if (kind) form.append("kind", kind);
+  if (id) form.append("request_id", id);
   for (const f of files) form.append("page", new Blob([f]), "a persons name.jpg");
   return POST(new Request("http://localhost/api/vision", { method: "POST", body: form, headers: { "x-real-ip": `test-${visitors++}` } }));
 }
+const post = (kind: string | null, ...files: Uint8Array<ArrayBuffer>[]) => send("0123456789abcdef".repeat(2), kind, ...files);
 let logged: unknown[][];
 beforeEach(() => {
   logged = [];
@@ -19,15 +21,15 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-test("returns the fields and logs nothing", async () => {
-  const replies = [json({ job_id: "j" }), json({ status: "completed" }), json({ result: { shop: { value: "Secret Shop", source_text: "Secret Shop" } } })];
-  const bodies: unknown[] = [];
-  vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => { bodies.push(init?.body); return replies.shift()!; });
+test("replies with a job ID as soon as Sarvam has the pages, and logs nothing", async () => {
+  const calls: [string, RequestInit][] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { calls.push([url, init]); return json({ job_id: "j" }, 201); });
   const response = await post("pawn_ticket", JPEG, JPEG);
-  expect(response.status).toBe(200);
+  expect(response.status).toBe(202);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  expect((await response.json()).document.shop.value).toBe("Secret Shop");
-  expect((bodies[0] as FormData).getAll("file").map((f) => (f as File).name)).toEqual(["page1.jpg", "page2.jpg"]);
+  expect(Object.keys(await response.json())).toEqual(["id"]);
+  expect(calls).toHaveLength(1); // it does not wait for the reading
+  expect((calls[0]![1].body as FormData).getAll("file").map((f) => (f as File).name)).toEqual(["page1.jpg", "page2.jpg"]);
   expect(logged).toEqual([]);
 });
 
@@ -47,6 +49,7 @@ test("bad requests never reach Sarvam", async () => {
   const status = async (r: Promise<Response>) => (await r).status;
   expect(await status(post(null, JPEG))).toBe(400);
   expect(await status(post("passport", JPEG))).toBe(400);
+  for (const id of [null, "", "short", "Z".repeat(32)]) expect(await status(send(id, "pawn_ticket", JPEG))).toBe(400);
   expect(await status(post("pawn_ticket"))).toBe(400);
   expect(await status(post("gold_loan_letter", JPEG, JPEG))).toBe(400);
   expect(await status(post("pawn_ticket", new Uint8Array([1, 2, 3, 4])))).toBe(415);

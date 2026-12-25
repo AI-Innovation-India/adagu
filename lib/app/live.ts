@@ -4,8 +4,11 @@
 export const isDemoOnly = () => process.env.DEMO_ONLY?.trim().toLowerCase() === "true";
 
 const WINDOW_MS = 60_000;
-/** Live calls one visitor may make in any 60 seconds. */
-export const PER_MINUTE = { vision: 4, speak: 10, explain: 5 } as const;
+/**
+ * Live calls one visitor may make in any 60 seconds. A reading is one upload, two if it is sent
+ * again, and about 8 polls, which cost nothing. Phones on one mobile network can share an address.
+ */
+export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5 } as const;
 export type LiveRoute = keyof typeof PER_MINUTE;
 
 /**

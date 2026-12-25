@@ -90,6 +90,12 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .submit p { color: var(--amber-ink); font-weight: 700; margin-bottom: .5rem; }
 
 .reading { text-align: center; padding: 3rem 0; display: grid; gap: 1.2rem; justify-items: center; }
+.reading h1 + p { color: var(--soft); font-size: 1.1rem; }
+.reading .retrying, .reading .error, .reading.failed { width: 100%; }
+.reading .error p + p { margin-top: .4rem; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: .5rem; }
+.steps li { width: 3.4rem; height: .6rem; border-radius: 1rem; background: var(--line); }
+.steps .on { background: var(--leaf); }
 .reading .count { font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .result { display: grid; gap: .8rem; }
@@ -129,3 +135,9 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .samples strong { display: block; }
 .site-footer { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--soft); font-size: .9rem; border-top: 1px solid var(--line); }
 main { padding-bottom: 2rem; }
+
+.bar { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .5rem max(.8rem, calc(50% - 16.2rem)) calc(.5rem + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--line); }
+.bar > * { gap: .5rem; padding: .3rem .5rem; min-height: 3.2rem; }
+.bar svg { flex: none; }
+body:has(.bar) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+html:has(.bar) { scroll-padding-bottom: 5rem; }

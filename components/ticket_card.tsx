@@ -21,7 +21,7 @@ export function TicketCard({ card: { ticket, result, problem, urgent } }: { card
   const rights = result?.notes.flags.find((f) => f.id === "past_window")?.laws ?? [];
   return (
     <li className={`card ${urgent ? "urgent" : ""}`} data-ticket={ticket.id}>
-      <Link href={`${demo ? "/demo" : "/ticket"}/${ticket.id}`}>
+      <Link href={demo ? `/demo/${ticket.id}` : `/ticket/${ticket.id}${ticket.confirmed ? "" : "?screen=check"}`}>
         <p>{owner && <strong className="owner">{owner}</strong>}{t(KIND[draft.kind])}</p>
         <h2>{name}</h2>
         {!result && <p className="todo">{t(problem ? RULE_PROBLEM[problem] : T.toConfirm)}</p>}

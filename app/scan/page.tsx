@@ -2,10 +2,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLang } from "../../components/lang";
+import { NavBar } from "../../components/nav";
 import { LiveOff, useSite } from "../../components/site";
 import { Reading, useReader } from "../../components/reading";
-import { randomId, ReadError, readPhotos, shrink } from "../../lib/app/photo";
-import { saveTicket } from "../../lib/app/store";
+import { randomId, ReadError, readPhotos, samePhotos, shrink } from "../../lib/app/photo";
+import { keepScan, lastScan } from "../../lib/app/scan_memory";
+import { getTicket, saveTicket } from "../../lib/app/store";
 import { KIND, KIND_HINT, READ_PROBLEM, T } from "../../lib/app/strings";
 import type { DocumentKind } from "../../lib/documents/schemas";
 import type { Text } from "../../lib/rules/flags";
@@ -62,20 +64,32 @@ export default function Scan() {
   const [kind, setKind] = useState<DocumentKind | null>(null);
   const [front, setFront] = useState<Blob | null>(null);
   const [back, setBack] = useState<Blob | null>(null);
+  useEffect(() => { // after coming back to this screen
+    const last = lastScan();
+    setKind(last.kind); setFront(last.front); setBack(last.back);
+  }, []);
 
-  const read = () => {
+  const read = async () => {
     if (!kind || !front) return;
     const photos = kind === "pawn_ticket" && back ? [front, back] : [front];
-    void reader.start(async (signal, onRetry) => {
-      const draft = await readPhotos(kind, photos, signal, onRetry);
+    // Back from the confirm screen with nothing changed: open that ticket, not a second one.
+    const { read: before } = lastScan();
+    if (before?.kind === kind && samePhotos(before.photos, photos) && await getTicket(before.id).catch(() => undefined)) {
+      return router.push(`/ticket/${before.id}?screen=check`);
+    }
+    void reader.start(async (signal, onProgress) => {
+      const draft = await readPhotos(kind, photos, signal, onProgress);
       const id = randomId();
       await saveTicket({ id, createdAt: Date.now(), draft, confirmed: false, photos });
-      router.replace(`/ticket/${id}`);
+      if (signal.aborted) return; // the person went back while it was being saved; it is on the home screen
+      keepScan({ read: { id, kind, photos } });
+      router.replace(`/ticket/${id}?screen=check`);
+      return "leaving";
     });
   };
 
-  if (demoOnly) return <main><h1>{t(T.newTicket)}</h1><LiveOff /></main>;
-  if (reader.busy) return <main><Reading reader={reader} /></main>;
+  if (demoOnly) return <main><h1>{t(T.newTicket)}</h1><LiveOff /><NavBar /></main>;
+  if (reader.shown) return <main><Reading reader={reader} /><NavBar /></main>;
   return (
     <main>
       <h1>{t(T.newTicket)}</h1>
@@ -83,7 +97,7 @@ export default function Scan() {
         <legend>{t(T.whichPaper)}</legend>
         {(Object.keys(KIND) as DocumentKind[]).map((k) => (
           <label key={k} className="choice">
-            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => { setKind(k); keepScan({ kind: k }); }} />
             <span><strong>{t(KIND[k])}</strong> {t(KIND_HINT[k])}</span>
           </label>
         ))}
@@ -91,14 +105,14 @@ export default function Scan() {
       {kind && (
         <>
           <PhotoPicker id="front" label={t(kind === "pawn_ticket" ? T.front : T.letterPage)} photo={front}
-            onPhoto={(p) => { setFront(p); reader.clear(); }} />
+            onPhoto={(p) => { setFront(p); keepScan({ front: p }); }} />
           {kind === "pawn_ticket" && <PhotoPicker id="back" label={t(T.back)} hint={t(T.backHint)} photo={back}
-            onPhoto={(p) => { setBack(p); reader.clear(); }} />}
-          {reader.problem && <p role="alert" className="error">{reader.problem}</p>}
+            onPhoto={(p) => { setBack(p); keepScan({ back: p }); }} />}
           <p className="hint">{t(T.photoIsSent)}</p>
-          <button type="button" className="main" disabled={!front} onClick={read}>{t(reader.problem ? T.retry : T.read)}</button>
+          <button type="button" className="main" disabled={!front} onClick={read}>{t(T.read)}</button>
         </>
       )}
+      <NavBar />
     </main>
   );
 }

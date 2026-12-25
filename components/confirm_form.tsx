@@ -135,11 +135,12 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     setDraft(other.current[kind] ?? changeKind(draft, kind));
     setTried(false);
   };
-  const readAgain = () => reader.start(async (signal, onRetry) => {
+  const readAgain = () => reader.start(async (signal, onProgress) => {
     // A letter is read from one page.
     const pages = draft.kind === "pawn_ticket" ? photos : photos.slice(0, 1);
-    setDraft(await readPhotos(draft.kind, pages, signal, onRetry));
+    setDraft(await readPhotos(draft.kind, pages, signal, onProgress));
     setReadAs(draft.kind);
+    window.history.back(); // from the reading screen to this one
   });
   const submit = () => {
     if (checked.ok) return onConfirm(draft, owner.trim());
@@ -152,7 +153,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     });
   };
 
-  if (reader.busy) return <Reading reader={reader} />;
+  if (reader.shown) return <Reading reader={reader} />;
   return (
     <form className="confirm" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <h1>{t(T.checkTitle)}</h1>
@@ -174,7 +175,6 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
           {live && photos.length > 0 && <button type="button" onClick={readAgain}>{t(T.readAgain)}</button>}
         </div>
       )}
-      {reader.problem && <p role="alert" className="error">{reader.problem}</p>}
 
       {spec.fields.map((s) => (
         <FieldInput key={`${draft.kind}.${s.name}`} id={s.name} spec={s} field={draft.fields[s.name]!} issue={shown(s.name)}

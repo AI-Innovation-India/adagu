@@ -27,38 +27,69 @@ const RULES =
   "Copy every value exactly as printed. Do not translate, convert dates, calculate or correct anything. " +
   "Fill in every field that the document shows. Return null only for a field it does not show. Never guess.";
 
-async function runJob(operation: "extract" | "parse", pages: Page[], options: Record<string, string>) {
+interface Submit {
+  /** The same key gets the same job back instead of a second one. */
+  key?: string;
+  signal?: AbortSignal;
+}
+
+async function submitJob(operation: "extract" | "parse", pages: Page[], options: Record<string, string>, { key, signal }: Submit = {}) {
   const form = new FormData();
   for (const page of pages) form.append("file", new Blob([page.bytes], { type: page.type }), page.filename);
   form.append("model", VISION_MODEL);
   form.append("language", "ta-IN");
   for (const [name, value] of Object.entries(options)) form.append(name, value);
-  const job = (await sarvamFetch(operation, `/doc-ai/v1/job/${operation}`, { method: "POST", body: form })) as {
+  const job = (await sarvamFetch(operation, `/doc-ai/v1/job/${operation}`, {
+    method: "POST", body: form, signal, headers: key ? { "Idempotency-Key": key } : {},
+  })) as {
     job_id?: string;
   };
   if (!job.job_id) throw new SarvamError(operation, 200, "no_job_id");
-  const path = `/doc-ai/v1/job/${encodeURIComponent(job.job_id)}`;
+  return job.job_id;
+}
+
+const pathOf = (jobId: string) => `/doc-ai/v1/job/${encodeURIComponent(jobId)}`;
+
+interface Status { status?: string; usage?: { pages_processed?: number } }
+/** True when completed, false while under way. A partly read ticket could be missing its date or rate, so it is not a success. */
+function isDone(operation: string, { status }: Status): boolean {
+  if (status === "partially_completed" || status === "failed" || status === "rejected") throw new SarvamError(operation, 200, `job_${status}`);
+  return status === "completed";
+}
+
+async function runJob(operation: "extract" | "parse", pages: Page[], options: Record<string, string>) {
+  const path = pathOf(await submitJob(operation, pages, options));
   const deadline = Date.now() + JOB_TIMEOUT_MS;
   for (;;) {
-    const { status } = (await sarvamFetch(`${operation} status`, `${path}/status`)) as { status?: string };
-    if (status === "completed") return path;
-    // A partly read ticket could be missing its date or rate, so it is not a success.
-    if (status === "partially_completed" || status === "failed" || status === "rejected") {
-      throw new SarvamError(operation, 200, `job_${status}`);
-    }
+    if (isDone(operation, (await sarvamFetch(`${operation} status`, `${path}/status`)) as Status)) return path;
     if (Date.now() > deadline) throw new SarvamError(operation, null, "job_timed_out");
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
+const extractOptions = (kind: DocumentKind) => ({
+  schema: JSON.stringify(buildSchema(kind, false)),
+  instructions: RULES,
+  mode: "basic",
+  output_format: "json",
+});
+
+/** What the app does: start the job in one request, and ask about it in others. */
+export const startExtract = (kind: DocumentKind, pages: Page[], submit: Submit) => submitJob("extract", pages, extractOptions(kind), submit);
+
+export type ExtractState<K extends DocumentKind = DocumentKind> = { state: "reading" | "almost" } | { state: "done"; document: DocumentTypes[K] };
+
+export async function checkExtract<K extends DocumentKind>(kind: K, jobId: string, limit: () => AbortSignal): Promise<ExtractState<K>> {
+  const status = (await sarvamFetch("extract status", `${pathOf(jobId)}/status`, { signal: limit() })) as Status;
+  // Sarvam counts a page once it has been read; putting the fields together follows.
+  if (!isDone("extract", status)) return { state: (status.usage?.pages_processed ?? 0) > 0 ? "almost" : "reading" };
+  const raw = (await sarvamFetch("extract results", `${pathOf(jobId)}/results`, { signal: limit() })) as { result?: unknown };
+  return { state: "done", document: toDocument(kind, raw.result) };
+}
+
 /** Main path: Sarvam Vision's Extract call, with our schema. Front and back go in one job. */
 async function readByExtract<K extends DocumentKind>(kind: K, pages: Page[]) {
-  const path = await runJob("extract", pages, {
-    schema: JSON.stringify(buildSchema(kind, false)),
-    instructions: RULES,
-    mode: "basic",
-    output_format: "json",
-  });
+  const path = await runJob("extract", pages, extractOptions(kind));
   const raw = (await sarvamFetch("extract results", `${path}/results`)) as { result?: unknown };
   return { document: toDocument(kind, raw.result), raw };
 }

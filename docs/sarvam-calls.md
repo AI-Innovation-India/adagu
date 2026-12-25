@@ -22,8 +22,10 @@ Choices made here:
 - Table rows in the Extract schema use plain columns. With an object per cell, Extract found the rows but returned empty values.
 - The chat call repeats the field descriptions in the prompt, because the model followed the schema's shape but not its descriptions.
 - The app sends photos at most 1700 px on the longest side. [photo-size.md](photo-size.md) shows why.
-- A retried upload carries the same request ID, so a reading that is under way or up to 10 minutes old is shared, if the same server process gets the retry (`lib/app/recent_reads.ts`).
-- Status is polled every 2 seconds, so measured times can be up to 2 seconds above the real job time.
+- The app reads as a job. `POST /api/vision` submits to Extract and replies at once with Sarvam's job ID, signed. The phone asks `GET /api/vision/{id}` every 2 seconds. Sarvam holds the job, so any server process can answer any poll, and our server keeps nothing.
+- Each submission sends an `Idempotency-Key` made from the phone's request ID, the document type and the photos ([Extract configuration](https://docs.sarvam.ai/doc-ai/extract/configuration), [API reference](https://docs.sarvam.ai/api-reference/doc-ai/job/extract)). Tested on 25 December 2026: the same key sent twice at once, again during the reading and again after it gave the same job each time. The docs do not say how long a key is remembered.
+- "Almost done" is shown once `usage.pages_processed` in the job status is above 0.
+- Status is polled every 2 seconds in the evaluation script too, so measured times can be up to 2 seconds above the real job time.
 - The app shows and speaks only our own Tamil templates. `/api/explain` and its checks are kept but no screen calls them. There, the model writes placeholders, never values. `checkSentences` in `lib/rules/explanation.ts` checks its text. After two rejected or failed tries, our own template is used.
 - Amounts and dates are sent to the voice as Tamil words made by `lib/rules/tamil_numbers.ts`, with `enable_preprocessing` off. How "₹1,24,471.23" or "9/1/2027" is read aloud is then fixed by tested code, not left to the speech model. The screen still shows digits.
 - If `SARVAM_TTS_MODEL` is set, that model is tried first. If it fails or takes over 10 seconds, or the variable is empty, the public model is used. The log says only `preview` or `public`.

@@ -5,7 +5,7 @@ import type { RuleProblem } from "../rules/interest";
 import type { RateUnit } from "../rules/normalise";
 import type { Convention } from "../rules/pawn";
 import type { Issue } from "./draft";
-import type { ReadProblem } from "./photo";
+import type { ReadProblem, Step } from "./photo";
 
 export type Lang = "ta" | "en";
 
@@ -63,11 +63,18 @@ export const ISSUE: Record<Issue, Text> = {
 const TOO_MANY: Text = { ta: "சிறிது நேரத்தில் பல முறை கேட்டுவிட்டீர்கள். ஒரு நிமிடம் கழித்து மீண்டும் முயற்சி செய்யவும்.", en: "Too many tries in a short time. Wait a minute and try again." };
 const LIVE_OFF: Text = { ta: "புதிய சீட்டுகளைப் படிப்பது இப்போது நிறுத்தி வைக்கப்பட்டுள்ளது. மாதிரிச் சீட்டுகளைப் பார்க்கலாம்.", en: "Reading new tickets is switched off for now. You can still try the samples." };
 
+/** What is happening while a photo is read, in order. */
+export const STEP: Record<Step, Text> = {
+  uploading: { ta: "படம் அனுப்பப்படுகிறது…", en: "Uploading the photo…" },
+  reading: { ta: "படிக்கிறது…", en: "Reading…" },
+  almost: { ta: "கிட்டத்தட்ட முடிந்தது…", en: "Almost done…" },
+};
+
 export const READ_PROBLEM: Record<ReadProblem, Text> = {
   photo_unreadable: { ta: "இந்தப் படத்தைத் திறக்க முடியவில்லை. JPG அல்லது PNG படம் ஒன்றைத் தேர்ந்தெடுக்கவும்.", en: "This photo could not be opened. Choose a JPG or PNG photo." },
   read_failed: { ta: "சீட்டைப் படிக்க முடியவில்லை. உங்கள் படம் அப்படியே உள்ளது; மீண்டும் முயற்சி செய்யவும்.", en: "The document could not be read. Your photo is still here, so you can try again." },
   offline: { ta: "இணைய இணைப்பு கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யவும்.", en: "No connection. Check your internet and try again." },
-  no_reply: { ta: "இரண்டு முறை முயன்றும் பதில் வரவில்லை. உங்கள் படம் அப்படியே உள்ளது; இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யவும்.", en: "No reply after two tries. Your photo is still here. Check your internet and try again." },
+  no_reply: { ta: "பல முறை முயன்றும் பதில் வரவில்லை. உங்கள் படம் அப்படியே உள்ளது; இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யவும்.", en: "No reply after several tries. Your photo is still here. Check your internet and try again." },
   nothing_found: { ta: "படத்தில் எந்த விவரமும் கிடைக்கவில்லை. நல்ல வெளிச்சத்தில், முழுச் சீட்டும் தெரியும்படி படம் எடுக்கவும்.", en: "No details were found in the photo. Take it again in good light with the whole paper in view." },
   too_many: TOO_MANY,
   live_off: LIVE_OFF,
@@ -96,7 +103,7 @@ export const T = {
   tooMany: TOO_MANY,
   privacy: { ta: "படங்களை Sarvam AI படிக்கும். அவை எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Photos are read by Sarvam AI and are not stored on our server." },
   onlyOnPhone: { ta: "உங்கள் சீட்டுகள் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்.", en: "Your tickets are saved only on this phone." },
-  photoIsSent: { ta: "படத்தில் உள்ளதைப் படிக்க, அது Sarvam AI சேவைக்கு அனுப்பப்படும். குரலுக்குத் தொகைகளும் தேதிகளும் மட்டும் அனுப்பப்படும். படம் எங்கள் சர்வரில் சேமிக்கப்படாது. இணைப்பு துண்டித்தால் மீண்டும் முயல, படித்த விவரங்கள் மட்டும் 10 நிமிடம் வரை சர்வர் நினைவகத்தில் இருக்கும்.", en: "To be read, the photo is sent to Sarvam AI. For the voice, only amounts and dates are sent. Our server does not store the photo. It holds the details it read in memory for up to 10 minutes, in case the connection drops and the phone has to ask again." },
+  photoIsSent: { ta: "படத்தில் உள்ளதைப் படிக்க, அது Sarvam AI சேவைக்கு அனுப்பப்படும். குரலுக்குத் தொகைகளும் தேதிகளும் மட்டும் அனுப்பப்படும். Adagu எதையும் சேமிக்காது.", en: "To be read, the photo is sent to Sarvam AI. For the voice, only amounts and dates are sent. Adagu's server keeps none of it." },
   storageFailed: { ta: "இந்த உலாவியில் சீட்டைச் சேமிக்க முடியவில்லை. Private / Incognito முறையில் இருந்தால் சாதாரண முறையில் திறக்கவும்.", en: "This browser could not save or open your tickets. If you are in a private window, use a normal one." },
   toConfirm: { ta: "விவரங்களைச் சரிபார்க்க வேண்டும்", en: "Details still to be checked" },
   whichPaper: { ta: "உங்களிடம் எது உள்ளது?", en: "Which paper do you have?" },
@@ -108,10 +115,12 @@ export const T = {
   gallery: { ta: "ஃபோனிலிருந்து தேர்ந்தெடு", en: "Choose a photo" },
   remove: { ta: "நீக்கு", en: "Remove" },
   read: { ta: "படித்துக் காட்டு", en: "Read it" },
-  reading: { ta: "படிக்கிறது…", en: "Reading…" },
   readingHint: { ta: "பொதுவாக 10 முதல் 20 நொடி ஆகும். இந்தத் திரையை மூட வேண்டாம்.", en: "This usually takes 10 to 20 seconds. Keep this screen open." },
-  retrying: { ta: "பதில் வரத் தாமதமாகிறது. புதிய இணைப்பில் மீண்டும் முயற்சிக்கிறோம்…", en: "The reply is taking too long. Trying again on a new connection…" },
+  retrying: { ta: "பதில் வரத் தாமதமாகிறது. மீண்டும் முயற்சிக்கிறோம்…", en: "The reply is taking too long. Trying again…" },
   seconds: { ta: "நொடி", en: "seconds" },
+  changePhoto: { ta: "படத்தை மாற்று", en: "Change the photo" },
+  goBack: { ta: "பின் செல்", en: "Back" },
+  navigation: { ta: "வழிசெலுத்தல்", en: "Navigation" },
   cancel: { ta: "நிறுத்து", en: "Cancel" },
   retry: { ta: "மீண்டும் முயற்சி செய்", en: "Try again" },
   checkTitle: { ta: "இது சரியா?", en: "Is this right?" },

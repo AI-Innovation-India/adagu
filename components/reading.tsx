@@ -1,39 +1,95 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ReadError } from "../lib/app/photo";
-import { READ_PROBLEM, T } from "../lib/app/strings";
+import { ReadError, type Progress, type ReadProblem } from "../lib/app/photo";
+import { READ_PROBLEM, STEP, T } from "../lib/app/strings";
+import type { Lang } from "../lib/app/strings";
 import type { Text } from "../lib/rules/flags";
 import { useLang } from "./lang";
+import { openScreen, useScreen } from "./nav";
 
-/** Runs one read at a time and turns a failure into a message. An upload with no reply is retried once by readPhotos; any other retry is the person's choice. */
+type Work = (signal: AbortSignal, onProgress: (progress: Progress) => void) => Promise<"leaving" | void>;
+const START: Progress = { step: "uploading", retrying: false };
+
+/**
+ * Runs one read at a time, on a screen of its own (?screen=reading). Going back from that screen
+ * stops the read. A request with no answer is sent again by readPhotos; starting over after a
+ * failure is the person's choice.
+ */
 export function useReader() {
-  const { t } = useLang();
   const [busy, setBusy] = useState(false);
-  const [retrying, setRetrying] = useState(false);
-  const [problem, setProblem] = useState<Text | null>(null);
+  const [progress, setProgress] = useState(START);
+  const [problem, setProblem] = useState<ReadProblem | "storage" | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const last = useRef<Work | null>(null);
+  const here = useScreen() === "reading";
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    if (here) return;
+    abort.current?.abort();
+    setProblem(null);
+  }, [here]);
 
-  const start = async (work: (signal: AbortSignal, onRetry: () => void) => Promise<void>) => {
+  const start = async (work: Work) => {
     if (abort.current) return;
     const controller = new AbortController();
     abort.current = controller;
+    last.current = work;
     setBusy(true);
-    setRetrying(false);
+    setProgress(START);
     setProblem(null);
+    openScreen("reading");
+    let leaving = false;
     try {
-      await work(controller.signal, () => setRetrying(true));
+      leaving = (await work(controller.signal, setProgress)) === "leaving";
     } catch (error) {
-      if (!controller.signal.aborted) setProblem(error instanceof ReadError ? READ_PROBLEM[error.problem] : T.storageFailed);
+      if (!controller.signal.aborted) setProblem(error instanceof ReadError ? error.problem : "storage");
     } finally {
       abort.current = null;
-      setBusy(false);
+      if (!leaving) setBusy(false); // otherwise keep this screen until the next page is there
     }
   };
-  return { busy, retrying, problem: problem && t(problem), start, cancel: () => abort.current?.abort(), clear: () => setProblem(null) };
+  return { busy, progress, problem, shown: here && (busy || problem !== null), start, again: () => { if (last.current) void start(last.current); } };
+}
+export type Reader = ReturnType<typeof useReader>;
+
+/** The line in the chosen language, with the other one under it. */
+function Both({ text }: { text: Text }) {
+  const { lang } = useLang();
+  const other: Lang = lang === "ta" ? "en" : "ta";
+  return <><h1 lang={lang}>{text[lang]}</h1><p lang={other}>{text[other]}</p></>;
 }
 
-export function Reading({ reader }: { reader: ReturnType<typeof useReader> }) {
+/** Progress while reading, or what went wrong and what to do about it. */
+export function Reading({ reader: { problem, progress, again } }: { reader: Pick<Reader, "problem" | "progress" | "again"> }) {
+  const { t } = useLang();
+  const goBack = () => window.history.back();
+  if (problem) {
+    const text = problem === "storage" ? T.storageFailed : READ_PROBLEM[problem];
+    // Reading the same photo again would find nothing again, and be paid for again.
+    const retry = problem !== "nothing_found" && problem !== "live_off";
+    return (
+      <div className="reading failed">
+        <div role="alert" className="error"><p lang="ta">{text.ta}</p><p lang="en">{text.en}</p></div>
+        {retry && <button type="button" className="main" onClick={again}>{t(T.retry)}</button>}
+        <button type="button" className={retry ? "wide" : "main"} onClick={goBack}>{t(T.changePhoto)}</button>
+      </div>
+    );
+  }
+  const steps = Object.keys(STEP) as Progress["step"][];
+  const at = steps.indexOf(progress.step);
+  return (
+    <div className="reading">
+      <div role="status" data-step={progress.step}><Both text={STEP[progress.step]} /></div>
+      <ol className="steps" aria-hidden="true">{steps.map((step, i) => <li key={step} className={i <= at ? "on" : ""} />)}</ol>
+      <Seconds />
+      <p>{t(T.readingHint)}</p>
+      {progress.retrying && <div className="notice retrying" role="status"><p lang="ta">{T.retrying.ta}</p><p lang="en">{T.retrying.en}</p></div>}
+      <button type="button" onClick={goBack}>{t(T.cancel)}</button>
+    </div>
+  );
+}
+
+function Seconds() {
   const { t } = useLang();
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -41,16 +97,5 @@ export function Reading({ reader }: { reader: ReturnType<typeof useReader> }) {
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  return (
-    <div className="reading">
-      <div role="status">
-        <h1>{t(T.reading)}</h1>
-        <p>{t(T.readingHint)}</p>
-        {/* Both languages, whichever is chosen. */}
-        {reader.retrying && <div className="notice retrying"><p lang="ta">{T.retrying.ta}</p><p lang="en">{T.retrying.en}</p></div>}
-      </div>
-      <p className="count" aria-hidden="true">{seconds} {t(T.seconds)}</p>
-      <button type="button" onClick={reader.cancel}>{t(T.cancel)}</button>
-    </div>
-  );
+  return <p className="count" aria-hidden="true">{seconds} {t(T.seconds)}</p>;
 }

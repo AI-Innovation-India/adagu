@@ -10,6 +10,7 @@ import { KIND, RULE_PROBLEM, T } from "../lib/app/strings";
 import type { DocumentKind } from "../lib/documents/schemas";
 import { ConfirmForm } from "./confirm_form";
 import { useLang } from "./lang";
+import { NavBar, openScreen, useScreen } from "./nav";
 import { ResultView } from "./result_view";
 import { TicketCard } from "./ticket_card";
 
@@ -29,6 +30,7 @@ export function DemoList({ documents }: { documents: { id: string; kind: Documen
           </li>
         ))}
       </ul>
+      <NavBar />
     </main>
   );
 }
@@ -46,13 +48,14 @@ export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; pho
     return () => { here = false; };
   }, []);
 
-  const checked = confirmed ? confirmDraft(draft, DEMO_DATE) : null;
-  const go = (next: boolean) => { setConfirmed(next); window.scrollTo(0, 0); };
+  // Opened straight at the result, nothing is confirmed yet, so the confirm screen comes first.
+  const checked = useScreen() === "result" && confirmed ? confirmDraft(draft, DEMO_DATE) : null;
   if (!checked?.ok) {
     return (
       <main>
         <ConfirmForm initial={draft} initialOwner={owner} photos={photos} asOf={DEMO_DATE}
-          onConfirm={(next, name) => { setDraft(next); setOwner(name); go(true); }} />
+          onConfirm={(next, name) => { setDraft(next); setOwner(name); setConfirmed(true); openScreen("result"); }} />
+        <NavBar parent="/demo" />
       </main>
     );
   }
@@ -61,9 +64,10 @@ export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; pho
     <main>
       {worked.ok ? <ResultView result={worked.result} speak /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
       <div className="buttons after">
-        <button type="button" onClick={() => go(false)}>{t(T.edit)}</button>
+        <button type="button" onClick={() => window.history.back()}>{t(T.edit)}</button>
         <Link href="/demo" className="button">{t(T.otherSample)}</Link>
       </div>
+      <NavBar parent="/demo" />
     </main>
   );
 }
@@ -75,6 +79,7 @@ export function DemoFamily({ tickets }: { tickets: SavedTicket[] }) {
       <h1>{t(T.allSamples)}</h1>
       <ul className="cards">{homeCards(tickets, DEMO_DATE).map((card) => <TicketCard key={card.ticket.id} card={card} />)}</ul>
       <Link href="/demo" className="button">{t(T.otherSample)}</Link>
+      <NavBar parent="/demo" />
     </main>
   );
 }
