@@ -41,8 +41,11 @@ export async function shrink(file: Blob): Promise<Blob> {
 export const randomId = () =>
   [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** Accepting an upload takes a second or two. Longer means a slow network or a dead connection. */
-export const UPLOAD_WAITS_MS = [12_000, 45_000] as const;
+/**
+ * An upload is normally accepted in 1 to 2 s, and sending it again costs nothing, so the first
+ * wait is short, for a dead connection. The later ones are for a slow network.
+ */
+export const UPLOAD_WAITS_MS = [6_000, 15_000, 45_000] as const;
 export const POLL_MS = 2_000;
 /** Longer than the server lets itself take, so a silence is the network's. */
 export const POLL_WAIT_MS = 7_000;

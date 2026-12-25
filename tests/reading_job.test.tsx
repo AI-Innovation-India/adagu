@@ -57,6 +57,15 @@ describe("the phone", () => {
     expect(id(1)).toBe(id(0));
   });
 
+  test("a slow network gets longer each time, always for the same job, and then an error", async () => {
+    const { sent, id } = network(null, null, null);
+    const { result } = start();
+    await vi.advanceTimersByTimeAsync(UPLOAD_WAITS_MS.reduce<number>((a, b) => a + b, 0));
+    expect(await result).toBe("no_reply");
+    expect(sent).toHaveLength(3);
+    expect(new Set([id(0), id(1), id(2)]).size).toBe(1);
+  });
+
   test("a lost poll costs seconds, not the reading: it is only asked again", async () => {
     const { sent } = network(accepted(), null, "offline", json({ error: "ask_again" }, 504), new Response("<html>", { status: 502 }), json({ error: "too_many" }, 429).clone(), reading(), done());
     const { steps, result } = start();
@@ -78,23 +87,23 @@ describe("the phone", () => {
 
   test("after giving up, Try again goes back to the same job, until there is an answer", async () => {
     const photos = [photo()];
-    const { id, sent } = network("offline", "offline", accepted(), done(), accepted(), done());
+    const { id, sent } = network("offline", "offline", "offline", accepted(), done(), accepted(), done());
     expect(await start(photos).result).toBe("offline");
     const again = start(photos);
     await vi.advanceTimersByTimeAsync(POLL_MS);
     expect(await again.result).toBe("Shop");
-    expect(id(2)).toBe(id(0));
+    expect(id(3)).toBe(id(0));
     const later = start(photos);
     await vi.advanceTimersByTimeAsync(POLL_MS);
     await later.result;
-    expect(sent[4]!.url).toBe("/api/vision");
-    expect(id(4)).not.toBe(id(0));
+    expect(sent[5]!.url).toBe("/api/vision");
+    expect(id(5)).not.toBe(id(0));
   });
 
   test.each([["read_failed", json({ error: "read_failed" }, 502), true], ["too_many", json({ error: "too_many" }, 429), false], ["live_off", json({ error: "demo_only" }, 503), false]] as const)(
     "%s stops at once; a new job only after a real failure", async (problem, reply, newJob) => {
       const photos = [photo()];
-      const { id } = network(reply, "offline", "offline");
+      const { id } = network(reply, "offline", "offline", "offline");
       expect(await start(photos).result).toBe(problem);
       await start(photos).result;
       expect(id(1) !== id(0)).toBe(newJob);
