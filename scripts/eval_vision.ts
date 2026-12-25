@@ -104,7 +104,8 @@ async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   if (!process.env.SARVAM_API_KEY) throw new Error("SARVAM_API_KEY is not set. Put it in .env.local.");
   const tasks: Task[] = [];
-  const notes: string[] = [`${CONCURRENCY} documents were read at a time. Times include upload and polling every 2 s.`];
+  const notes: string[] = [`${CONCURRENCY} documents were read at a time. Times include upload and polling every 2 s.`,
+    "The photographed set is phone photos of a laptop screen showing the synthetic documents, not of printed paper."];
   const add = (set: SetName, truth: Truth, label: string, pages: string[]) => {
     for (const path of PATHS) tasks.push({ set, label, truth, pages, path });
   };

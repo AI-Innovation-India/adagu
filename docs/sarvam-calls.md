@@ -16,4 +16,6 @@ Choices made here:
 - `language` is `ta-IN` for every document, because the app does not know the language before reading.
 - Front and back of a ticket are sent as two files in one job, which Extract reads together.
 - Extract returns a page and a box for each value but not its text, so the schema asks for a `source_text` with every field.
+- Table rows in the Extract schema use plain columns. With an object per cell, Extract found the rows but returned empty values.
+- The chat call repeats the field descriptions in the prompt, because the model followed the schema's shape but not its descriptions.
 - Status is polled every 2 seconds, so measured times can be up to 2 seconds above the real job time.
