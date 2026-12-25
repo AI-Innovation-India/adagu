@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import sharp from "sharp";
+import { describe, expect, test } from "vitest";
+// Private-looking values are put together at run time so this file passes the check itself.
+import { checkFile, checkText, nameMatcher, readList, sha256 } from "../scripts/check_files.mjs";
+import { hasMetadata, jpegOrientation, stripMetadata } from "../scripts/image_meta.mjs";
+
+const mobile = "98" + "7654" + "3210";
+const text = (s: string, ctx = {}) => checkText("a.txt", s, ctx);
+
+describe("text", () => {
+  test.each([mobile, `+91 ${mobile}`, `0${mobile}`, `91${mobile}`, `${mobile.slice(0, 5)} ${mobile.slice(5)}`, `ph:${mobile}.`])(
+    "blocks mobile %#", (s) => expect(text(s).join()).toMatch(/mobile/));
+  test.each(["1234" + "5678" + "9012", ["1234", "5678", "9012"].join(" ")])("blocks 12 digits %#", (s) =>
+    expect(text(s).join()).toMatch(/12-digit/));
+  test("blocks secrets", () => {
+    expect(text(`k = "${"aB3".repeat(12)}"`).join()).toMatch(/token/);
+    expect(text(`sk_${"a1b2".repeat(6)}`).join()).toMatch(/token/);
+    expect(text("ab12".repeat(10)).join()).toMatch(/token/);
+    expect(text("x my-key y", { secrets: ["my-key"] }).join()).toMatch(/environment/);
+  });
+  test("allows ordinary text", () => {
+    for (const s of ["00000 00001", "2026-12-25T00:00:00Z", "GL/TEST/2026/04418", "https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/extract", "5876543210"])
+      expect(text(s)).toEqual([]);
+  });
+  test("names: whole Latin words, Tamil with endings", () => {
+    const has = nameMatcher(readList("# note\nRam Kumar\r\nமணி\n\n"));
+    expect([has("Mr RAM  KUMAR,"), has("மணியின் கடன்"), has("Program Kumar"), has("Ram Kumaran"), has("note")]).toEqual([true, true, false, false, false]);
+  });
+});
+
+describe("images", () => {
+  const photo = () => sharp({ create: { width: 40, height: 20, channels: 3, background: "red" } });
+  const exif = { IFD0: { Make: "Phone" } };
+  test("strips JPEG and PNG metadata but keeps the pixels", async () => {
+    for (const buf of [await photo().withExif(exif).jpeg().toBuffer(), await photo().withExif(exif).jpeg({ progressive: true }).toBuffer(), await photo().withExif(exif).png().toBuffer()]) {
+      expect(hasMetadata(buf)).toBe(true);
+      const clean = stripMetadata(buf);
+      expect(hasMetadata(clean)).toBe(false);
+      expect((await sharp(clean).metadata()).exif).toBeUndefined();
+      expect((await sharp(clean).raw().toBuffer()).equals(await sharp(buf).raw().toBuffer())).toBe(true);
+    }
+  });
+  test("drops data hidden after the image", async () => {
+    const clean = stripMetadata(await photo().jpeg().toBuffer());
+    expect(hasMetadata(Buffer.concat([clean, Buffer.from("video")]))).toBe(true);
+  });
+  test("reads orientation", async () => {
+    expect(jpegOrientation(await photo().withMetadata({ orientation: 6 }).jpeg().toBuffer())).toBe(6);
+    expect(jpegOrientation(await photo().jpeg().toBuffer())).toBe(1);
+  });
+  test("file rules", async () => {
+    const good = stripMetadata(await photo().png().toBuffer());
+    const dirty = await photo().withExif(exif).jpeg().toBuffer();
+    const at = "data/samples/photos/x.png";
+    const listed = (b: Buffer) => ({ manifests: [new Map([[at, sha256(b)]])] });
+    expect(checkFile(at, good, listed(good))).toEqual([]);
+    expect(checkFile(at, good).join()).toMatch(/not listed/);
+    expect(checkFile(at, dirty, listed(dirty)).join()).toMatch(/EXIF/);
+    expect(checkFile("public/x.png", good).join()).toMatch(/outside/);
+    expect(checkFile("notes.txt", good).join()).toMatch(/outside/);
+    expect(checkFile("a.pdf", Buffer.from("%PDF-1.7")).join()).toMatch(/outside/);
+    expect(checkFile("private/a.txt", Buffer.from("x")).join()).toMatch(/private/);
+    expect(checkFile(".env.local", Buffer.from("x")).join()).toMatch(/\.env/);
+    expect(checkFile(".env.example", readFileSync(".env.example"))).toEqual([]);
+  });
+});

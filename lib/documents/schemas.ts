@@ -1,0 +1,177 @@
+/**
+ * What Adagu reads from each kind of document. One definition builds both the schema for
+ * Sarvam Extract and the strict one for the chat fallback, so the two paths stay comparable.
+ * Values are asked for as printed: turning them into numbers and dates is our code's job.
+ */
+
+export type DocumentKind = "pawn_ticket" | "gold_loan_letter";
+
+/** A value and the text it was read from. Null when the document does not show it. */
+export interface ReadField {
+  value: string | null;
+  source_text: string | null;
+}
+
+export interface TicketItem {
+  description: ReadField;
+  gross_weight: ReadField;
+  net_weight: ReadField;
+}
+
+export interface PawnTicket {
+  shop: ReadField;
+  licence_no: ReadField;
+  ticket_no: ReadField;
+  pawn_date: ReadField;
+  principal: ReadField;
+  rate_number: ReadField;
+  rate_unit: ReadField;
+  interest_rule: ReadField;
+  items: TicketItem[];
+}
+
+export interface LetterSlab {
+  day_limit: ReadField;
+  rate_number: ReadField;
+  rate_unit: ReadField;
+}
+
+export interface GoldLoanLetter {
+  lender: ReadField;
+  loan_no: ReadField;
+  loan_date: ReadField;
+  principal: ReadField;
+  processing_fee: ReadField;
+  rate_slabs: LetterSlab[];
+}
+
+export interface DocumentTypes {
+  pawn_ticket: PawnTicket;
+  gold_loan_letter: GoldLoanLetter;
+}
+
+type FieldList = Record<string, string>;
+interface Definition {
+  fields: FieldList;
+  list: { name: string; description: string; fields: FieldList };
+}
+
+const RATE_UNIT =
+  "The period the interest rate is charged for, exactly as printed next to the rate, such as 'per month', 'P.M.', 'p.a.', 'மாதம்' or 'ஆண்டுக்கு'";
+
+export const DEFINITIONS: Record<DocumentKind, Definition> = {
+  pawn_ticket: {
+    fields: {
+      shop: "Name of the pawn shop, as printed at the top of the ticket",
+      licence_no: "Pawnbroker's licence number, printed as Licence No, Lic. No or உரிம எண்",
+      ticket_no: "Pawn ticket number, printed as Ticket No, TKT NO, No. or சீட்டு எண்",
+      pawn_date:
+        "Date the item was pledged, printed as Date or தேதி. Copy it exactly as printed, in the same order and script. Do not convert it",
+      principal: "Loan amount in figures, exactly as printed, printed as Principal, Amount, LOAN Rs., அசல் or கடன் தொகை",
+      rate_number: "Interest rate, the number only, as printed on the front of the ticket",
+      rate_unit: RATE_UNIT,
+      interest_rule:
+        "The full sentence in the terms on the back that says how interest is counted, such as by day or by part of a month",
+    },
+    list: {
+      name: "items",
+      description: "Every pledged item. Leave out the total row",
+      fields: {
+        description: "The item's description as printed, in its own script",
+        gross_weight: "Gross weight of this item in grams, as printed",
+        net_weight: "Net weight of this item in grams, as printed",
+      },
+    },
+  },
+  gold_loan_letter: {
+    fields: {
+      lender: "Name of the finance company, as printed at the top of the letter",
+      loan_no: "Loan number, printed as Loan No or கடன் எண்",
+      loan_date: "Date of the loan. Copy it exactly as printed, in the same order and script. Do not convert it",
+      principal: "Loan amount in figures, exactly as printed, printed as Loan Amount. Never the eligible amount",
+      processing_fee: "Processing charge in rupees, as printed. '0' when the letter prints zero",
+    },
+    list: {
+      name: "rate_slabs",
+      description:
+        "Every row of the interest rate table, in order, including the last row for payment after the final limit",
+      fields: {
+        day_limit: "The payment period of this row exactly as printed, such as '90 days' or 'Above 180 days'",
+        rate_number: "The rate of this row, the number only, from the Rate column. Never the annual equivalent",
+        rate_unit: RATE_UNIT,
+      },
+    },
+  },
+};
+
+type JsonSchema = Record<string, unknown>;
+
+function objectOf(properties: JsonSchema, strict: boolean): JsonSchema {
+  const base = { type: "object", properties };
+  return strict ? { ...base, required: Object.keys(properties), additionalProperties: false } : base;
+}
+
+function fieldSchemas(fields: FieldList, strict: boolean): JsonSchema {
+  const type = strict ? ["string", "null"] : "string";
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, description]) => [
+      name,
+      {
+        ...objectOf(
+          {
+            value: { type, description: `${description}. Null if the document does not show it` },
+            source_text: {
+              type,
+              description: `The complete printed line or table row that '${name}' was read from, copied exactly. Null if not found`,
+            },
+          },
+          strict,
+        ),
+        description,
+      },
+    ]),
+  );
+}
+
+/** strict: for chat structured output. Otherwise the keyword subset that Extract accepts. */
+export function buildSchema(kind: DocumentKind, strict: boolean): JsonSchema {
+  const { fields, list } = DEFINITIONS[kind];
+  return objectOf(
+    {
+      ...fieldSchemas(fields, strict),
+      [list.name]: {
+        type: "array",
+        description: list.description,
+        items: objectOf(fieldSchemas(list.fields, strict), strict),
+      },
+    },
+    strict,
+  );
+}
+
+function readField(raw: unknown): ReadField {
+  const text = (v: unknown) => {
+    if (typeof v !== "string" && typeof v !== "number") return null;
+    const s = String(v).trim();
+    return s === "" || /^(null|n\/a|none)$/i.test(s) ? null : s;
+  };
+  const field = (raw ?? {}) as Record<string, unknown>;
+  const value = typeof raw === "object" ? text(field.value) : null;
+  return { value, source_text: value === null ? null : text(field.source_text) };
+}
+
+/** Makes a model's JSON safe to use: known fields only, and anything absent is null. */
+export function toDocument<K extends DocumentKind>(kind: K, raw: unknown): DocumentTypes[K] {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("result is not an object");
+  const source = raw as Record<string, unknown>;
+  const { fields, list } = DEFINITIONS[kind];
+  const pick = (names: FieldList, from: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(names).map((name) => [name, readField(from[name])]));
+  const rows = Array.isArray(source[list.name]) ? (source[list.name] as unknown[]) : [];
+  return {
+    ...pick(fields, source),
+    [list.name]: rows
+      .map((row) => pick(list.fields, (row ?? {}) as Record<string, unknown>))
+      .filter((row) => Object.values(row).some((f) => (f as ReadField).value !== null)),
+  } as unknown as DocumentTypes[K];
+}
