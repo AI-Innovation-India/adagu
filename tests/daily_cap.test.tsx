@@ -14,6 +14,7 @@ vi.mock("@vercel/functions", () => ({
   }),
 }));
 
+const FACTS = { case: "letter_top", facts: { INTEREST: "₹204.50", TOTAL: "₹40,204.50" } };
 let paid: string[];
 let logged: string[];
 let visitors = 0;
@@ -21,7 +22,7 @@ const headers = () => ({ "x-real-ip": `cap-${visitors++}` });
 /** Freshly loaded routes, as in a new server process. */
 async function aProcess() {
   vi.resetModules();
-  const [vision, speak, poll, token] = [await import("../app/api/vision/route"), await import("../app/api/speak/route"), await import("../app/api/vision/[id]/route"), await import("../lib/app/job_token")];
+  const [explain, fault, vision, speak, poll, token] = [await import("../app/api/explain/route"), await import("../app/api/fault/route"), await import("../app/api/vision/route"), await import("../app/api/speak/route"), await import("../app/api/vision/[id]/route"), await import("../lib/app/job_token")];
   return {
     read(id = randomId()) {
       const form = new FormData();
@@ -29,6 +30,9 @@ async function aProcess() {
       return vision.POST(new Request("http://localhost/", { method: "POST", body: form, headers: headers() }));
     },
     speak: (text = "வணக்கம்.") => speak.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ text }), headers: headers() })),
+    explain: () => explain.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify(FACTS), headers: headers() })),
+    fault: (body?: string, who = headers()) => fault.POST(new Request("http://localhost/", { method: "POST", body, headers: who })),
+    faults: async () => (await (await fault.GET(new Request("http://localhost/", { headers: headers() }))).json()).result_faults as Record<string, number>,
     poll: () => { const id = token.jobToken("pawn_ticket", "j"); return poll.GET(new Request("http://localhost/", { headers: headers() }), { params: Promise.resolve({ id }) }); },
   };
 }
@@ -91,11 +95,42 @@ test("a lost entry, or no cache at all, falls back to what the process has seen"
   expect(await statuses(4, () => q.read())).toEqual([202, 202, 202, 503]);
 });
 
-test("60 and 200 unless a whole number is set; 0 allows none", async () => {
+test("chat has its own cap, and each try is counted", async () => {
+  vi.stubEnv("DAILY_CHAT_CAP", "3");
+  expect((await (await aProcess()).explain()).status).toBe(200); // two rejected tries
+  const p = await aProcess();
+  const second = await p.explain(); // room for one more try, then the template
+  expect([second.status, (await second.json()).source]).toEqual([200, "template"]);
+  const third = await p.explain();
+  expect([third.status, await third.json()]).toEqual([503, { error: "daily_cap" }]);
+  expect(paid).toEqual(["completions", "completions", "completions"]);
+  expect((await p.speak()).status).toBe(200);
+});
+
+test("result faults are counted by day, across processes, and nothing sent with them is kept or logged", async () => {
+  await (await aProcess()).fault();
+  const p = await aProcess();
+  expect((await p.fault("principal 40000")).status).toBe(204);
+  vi.stubEnv("DEMO_ONLY", "true"); // costs nothing, so it still counts
+  await p.fault();
+  vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
+  await p.fault();
+  const counts = await (await aProcess()).faults();
+  expect(Object.keys(counts)).toHaveLength(7);
+  expect(counts).toMatchObject({ "2026-12-26": 1, "2026-12-25": 3, "2026-12-24": 0 });
+  expect(logged).toEqual([1, 2, 3, 1].map((n) => `result faults today: ${n}`));
+  expect([...cache.items]).toEqual([["adagu-faults:2026-12-25", 3], ["adagu-faults:2026-12-26", 1]]);
+  expect(paid).toEqual([]);
+  const one = { "x-real-ip": "one-visitor" };
+  const all = await statuses(11, () => p.fault(undefined, one));
+  expect(all.at(-1)).toBe(429);
+});
+
+test("60, 200 and 100 unless a whole number is set; 0 allows none", async () => {
   const { capFor } = await import("../lib/app/daily_cap");
   for (const bad of ["", " ", "many", "-1", "2.5"]) {
-    vi.stubEnv("DAILY_VISION_CAP", bad); vi.stubEnv("DAILY_VOICE_CAP", bad);
-    expect([capFor("vision"), capFor("voice")]).toEqual([60, 200]);
+    vi.stubEnv("DAILY_VISION_CAP", bad); vi.stubEnv("DAILY_VOICE_CAP", bad); vi.stubEnv("DAILY_CHAT_CAP", bad);
+    expect([capFor("vision"), capFor("voice"), capFor("chat")]).toEqual([60, 200, 100]);
   }
   vi.stubEnv("DAILY_VISION_CAP", "0");
   expect((await (await aProcess()).read()).status).toBe(503);

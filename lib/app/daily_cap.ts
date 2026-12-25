@@ -9,8 +9,12 @@
 import { getCache } from "@vercel/functions";
 import { todayInIndia } from "./result";
 
-export type Capped = "vision" | "voice";
-const CAPS = { vision: { name: "DAILY_VISION_CAP", normal: 60 }, voice: { name: "DAILY_VOICE_CAP", normal: 200 } } as const;
+export type Capped = "vision" | "voice" | "chat";
+const CAPS = {
+  vision: { name: "DAILY_VISION_CAP", normal: 60 },
+  voice: { name: "DAILY_VOICE_CAP", normal: 200 },
+  chat: { name: "DAILY_CHAT_CAP", normal: 100 },
+} as const;
 const KEEP_S = 2 * 24 * 60 * 60;
 const KEEP_KEY_S = 60 * 60;
 
@@ -57,6 +61,34 @@ export function allowToday(what: Capped, calls = 1, once?: string): Promise<bool
   const mine = queue.then(() => take(what, calls, once)); // one at a time within this process
   queue = mine.catch(() => {});
   return mine;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FAULT_DAYS = 7;
+const faultKey = (day: string) => `adagu-faults:${day}`;
+
+/** One more time that a result could not be shown. A number per day is all that is kept. */
+export function countFault(): Promise<void> {
+  const mine = queue.then(async () => {
+    const day = todayInIndia();
+    const shared = await read(faultKey(day));
+    const count = Math.max(typeof shared === "number" ? shared : 0, seen.get(faultKey(day)) ?? 0) + 1;
+    seen.set(faultKey(day), count);
+    await write(faultKey(day), count, FAULT_DAYS * DAY_MS / 1000);
+    console.info(`result faults today: ${count}`);
+  });
+  queue = mine.catch(() => {});
+  return mine;
+}
+
+/** The count for each of the last 7 days in India, today first. */
+export async function faultCounts(now = Date.now()): Promise<Record<string, number>> {
+  const days = Array.from({ length: FAULT_DAYS }, (_, i) => todayInIndia(new Date(now - i * DAY_MS)));
+  const counts = await Promise.all(days.map(async (day) => {
+    const shared = await read(faultKey(day));
+    return Math.max(typeof shared === "number" ? shared : 0, seen.get(faultKey(day)) ?? 0);
+  }));
+  return Object.fromEntries(days.map((day, i) => [day, counts[i]!]));
 }
 
 export const capReached = () =>

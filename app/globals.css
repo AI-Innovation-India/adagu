@@ -57,6 +57,9 @@ main > .list-title { margin-top: 2rem; font-size: 1.25rem; }
 .todo, .problem { color: var(--amber-ink); font-weight: 600; }
 .error { background: var(--red-soft); color: var(--red); border: 2px solid var(--red); border-radius: 8px; padding: .8rem; font-weight: 600; }
 .notice { background: var(--paper); border: 2px solid var(--leaf); border-radius: 8px; padding: .8rem; display: grid; gap: .6rem; }
+.before-photo h2 { font-size: 1.05rem; margin: 0; }
+.before-photo ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.result-fault { display: grid; gap: 1rem; }
 
 fieldset { border: 0; min-width: 0; }
 legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom: .35rem; display: block; }

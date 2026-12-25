@@ -8,7 +8,7 @@ const WINDOW_MS = 60_000;
  * Live calls one visitor may make in any 60 seconds. A reading is one upload, up to three if it
  * is sent again, and about 8 polls, which cost nothing. Phones on one mobile network can share an address.
  */
-export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5 } as const;
+export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, fault: 10 } as const;
 export type LiveRoute = keyof typeof PER_MINUTE;
 
 /**
@@ -29,8 +29,11 @@ const refuse = (error: string, status: number, headers: Record<string, string> =
   Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
 /** A refusal to send back, or null when the call may go on. Counts the call. */
-export function gate(request: Request, route: LiveRoute, now = Date.now()): Response | null {
-  if (isDemoOnly()) return refuse("demo_only", 503);
+export const gate = (request: Request, route: LiveRoute, now = Date.now()): Response | null =>
+  isDemoOnly() ? refuse("demo_only", 503) : slowDown(request, route, now);
+
+/** The per-visitor limit alone, for a route that never calls Sarvam. */
+export function slowDown(request: Request, route: LiveRoute, now = Date.now()): Response | null {
   const key = `${route} ${visitor(request)}`;
   const calls = (recent.get(key) ?? []).filter((at) => at > now - WINDOW_MS);
   if (calls.length >= PER_MINUTE[route]) {

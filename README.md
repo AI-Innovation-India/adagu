@@ -16,15 +16,17 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 ## Privacy
 
-Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. Our server keeps nothing and logs no field values or images. Sarvam AI [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention).
+Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. Our server stores no ticket data and logs no field values or images. Sarvam AI [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention), and its public API has no way to delete a finished reading sooner. The scan screen says this before the photo is taken, and that you can cover your name and address first.
+
+If a result cannot be shown, the app shows a Recalculate button and adds one to a daily count. Only the number is sent and kept. `GET /api/fault` shows the last 7 days. Anyone can call that address, so treat the number as a hint.
 
 ## Demo mode and limits
 
 "Try a sample" opens the 8 synthetic documents with what Sarvam really returned for them, kept in `data/samples/demo/`. Every demo screen is labelled "DEMO / மாதிரி" and uses 25 December 2026 as its date. The figures are still worked out by the rules in `lib/rules/`.
 
 - `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
-- Each visitor can make 6 uploads and 10 voice requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
-- A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set) and `DAILY_VOICE_CAP` voice calls (200) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
+- Each visitor can make 6 uploads, 10 voice requests and 5 explanation requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
+- A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set), `DAILY_VOICE_CAP` voice calls (200) and `DAILY_CHAT_CAP` chat calls (100) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
 
 ## Setup
 

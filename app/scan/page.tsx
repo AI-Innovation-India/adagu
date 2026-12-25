@@ -111,11 +111,14 @@ function ScanForm() {
       </fieldset>
       {kind && (
         <>
+          <section className="notice before-photo">
+            <h2>{t(T.beforePhoto)}</h2>
+            <ul>{[T.photoKept, T.nothingKept, T.coverName, T.voiceSent].map((line) => <li key={line.en}>{t(line)}</li>)}</ul>
+          </section>
           <PhotoPicker id="front" label={t(kind === "pawn_ticket" ? T.front : T.letterPage)} photo={front}
             onPhoto={(p) => { setFront(p); keepScan({ front: p }); }} />
           {kind === "pawn_ticket" && <PhotoPicker id="back" label={t(T.back)} hint={t(T.backHint)} photo={back}
             onPhoto={(p) => { setBack(p); keepScan({ back: p }); }} />}
-          <p className="hint">{t(T.photoIsSent)}</p>
           <button type="button" className="main" disabled={!front} onClick={read}>{t(T.read)}</button>
         </>
       )}

@@ -2,16 +2,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
-import { confirmDraft, type Draft } from "../lib/app/draft";
+import type { Draft } from "../lib/app/draft";
 import { homeCards } from "../lib/app/home";
-import { resultFor } from "../lib/app/result";
 import type { SavedTicket } from "../lib/app/store";
-import { KIND, RULE_PROBLEM, T } from "../lib/app/strings";
+import { KIND, T } from "../lib/app/strings";
 import type { DocumentKind } from "../lib/documents/schemas";
 import { ConfirmForm } from "./confirm_form";
 import { useLang } from "./lang";
 import { NavBar, openScreen, useScreen } from "./nav";
-import { ResultView } from "./result_view";
+import { SafeResult } from "./safe_result";
 import { TicketCard } from "./ticket_card";
 
 export function DemoList({ documents }: { documents: { id: string; kind: DocumentKind; name: string; photo: string }[] }) {
@@ -49,8 +48,8 @@ export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; pho
   }, []);
 
   // Opened straight at the result, nothing is confirmed yet, so the confirm screen comes first.
-  const checked = useScreen() === "result" && confirmed ? confirmDraft(draft, DEMO_DATE) : null;
-  if (!checked?.ok) {
+  const showResult = useScreen() === "result" && confirmed;
+  if (!showResult) {
     return (
       <main>
         <ConfirmForm initial={draft} initialOwner={owner} photos={photos} asOf={DEMO_DATE}
@@ -59,10 +58,9 @@ export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; pho
       </main>
     );
   }
-  const worked = resultFor(checked.facts, DEMO_DATE);
   return (
     <main>
-      {worked.ok ? <ResultView result={worked.result} speak /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
+      <SafeResult draft={draft} asOf={DEMO_DATE} speak />
       <div className="buttons after">
         <button type="button" onClick={() => window.history.back()}>{t(T.edit)}</button>
         <Link href="/demo" className="button">{t(T.otherSample)}</Link>

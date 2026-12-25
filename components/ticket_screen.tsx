@@ -1,25 +1,36 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmForm } from "./confirm_form";
 import { useLang } from "./lang";
 import { NavBar, openScreen, useScreen } from "./nav";
-import { ResultView } from "./result_view";
+import { Recover, ResultFault, SafeResult } from "./safe_result";
 import { useToday } from "./use_today";
-import { confirmDraft, type Draft } from "../lib/app/draft";
-import { resultFor } from "../lib/app/result";
+import type { Draft } from "../lib/app/draft";
+import { reportFault } from "../lib/app/fault";
 import { deleteTicket, getTicket, saveTicket, type SavedTicket } from "../lib/app/store";
-import { RULE_PROBLEM, T } from "../lib/app/strings";
+import { T } from "../lib/app/strings";
 
-/** Confirm, then the result, for a ticket saved on this phone. */
-export function TicketScreen({ id }: { id: string }) {
+/** The result appears at once after Confirm. If it is not there by now, something went wrong. */
+const RESULT_WAIT_MS = 2_000;
+
+/** Confirm, then the result, for a ticket saved on this phone. If anything on it fails, Recalculate opens the saved ticket again. */
+export const TicketScreen = ({ id }: { id: string }) => <Recover><Ticket id={id} /></Recover>;
+
+function Ticket({ id }: { id: string }) {
   const { t } = useLang();
   const router = useRouter();
   const today = useToday();
   const [ticket, setTicket] = useState<SavedTicket | "loading" | "missing" | "failed">("loading");
   /** The result is this page's first screen; confirming and reading again have their own addresses. */
-  const editing = useScreen() !== null;
+  const screen = useScreen();
+  /** After Recalculate, the result is shown even if the address still says otherwise. */
+  const [showAnyway, setShowAnyway] = useState(false);
+  const editing = screen !== null && !showAnyway;
+  /** From Confirm until the result, or its own error message, is on the screen. */
+  const [waiting, setWaiting] = useState(false);
+  const [missing, setMissing] = useState(false);
   /** The result is the screen before this one, so Confirm goes back to it. */
   const fromResult = useRef(false);
   /** Only right after Confirm, so opening a saved ticket stays quiet. */
@@ -34,6 +45,23 @@ export function TicketScreen({ id }: { id: string }) {
     else fromResult.current = false;
   }, [editing]);
 
+  // A change of address always wins: it shows the screen it names.
+  useEffect(() => {
+    setShowAnyway(false);
+    setMissing(false);
+  }, [screen]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      setWaiting(false);
+      setMissing(true);
+      reportFault();
+    }, RESULT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  const settled = useCallback(() => setWaiting(false), []);
+
   if (ticket === "loading" || today === null) return <main><p role="status">{t(T.loading)}</p></main>;
   if (typeof ticket === "string") {
     return <main><p>{t(ticket === "missing" ? T.ticketMissing : T.storageFailed)}</p><Link className="button" href="/">{t(T.myTickets)}</Link><NavBar /></main>;
@@ -46,6 +74,7 @@ export function TicketScreen({ id }: { id: string }) {
     saveTicket(next).catch(() => setSaveFailed(true));
     setTicket(next);
     setJustConfirmed(true);
+    setWaiting(true);
     if (fromResult.current) window.history.back();
     else openScreen(null);
     window.scrollTo(0, 0);
@@ -60,9 +89,12 @@ export function TicketScreen({ id }: { id: string }) {
     }
   };
 
+  if (missing) {
+    const recalculate = () => { setMissing(false); setShowAnyway(true); setWaiting(true); openScreen(null); };
+    return <main><ResultFault onRecalculate={recalculate} /><NavBar /></main>;
+  }
   // No figure is worked out until the person has confirmed.
-  const checked = ticket.confirmed && !editing ? confirmDraft(ticket.draft, today) : null;
-  if (!checked?.ok) {
+  if (!ticket.confirmed || editing) {
     return (
       <main>
         <ConfirmForm initial={ticket.draft} initialOwner={ticket.owner ?? ""} photos={ticket.photos} asOf={today} onConfirm={confirm} />
@@ -71,14 +103,13 @@ export function TicketScreen({ id }: { id: string }) {
       </main>
     );
   }
-  const worked = resultFor(checked.facts, today);
   return (
     <main>
       {saveFailed && <p role="alert" className="error">{t(T.storageFailed)}</p>}
       {ticket.owner && <p><strong className="owner">{ticket.owner}</strong></p>}
-      {worked.ok ? <ResultView result={worked.result} speak={justConfirmed} /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
+      <SafeResult draft={ticket.draft} asOf={today} speak={justConfirmed} onSettled={settled} />
       <div className="buttons after">
-        <button type="button" onClick={() => { fromResult.current = true; openScreen("check"); }}>{t(T.edit)}</button>
+        <button type="button" onClick={() => { setShowAnyway(false); fromResult.current = true; openScreen("check"); }}>{t(T.edit)}</button>
         <button type="button" className="quiet" onClick={remove}>{t(T.delete)}</button>
       </div>
       <NavBar />
