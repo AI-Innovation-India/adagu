@@ -63,6 +63,7 @@ describe("images", () => {
     expect(checkFile("scripts/image_meta.mjs", readFileSync("scripts/image_meta.mjs"))).toEqual([]);
     expect(checkFile("private/a.txt", Buffer.from("x")).join()).toMatch(/private/);
     expect(checkFile(".env.local", Buffer.from("x")).join()).toMatch(/\.env/);
+    expect(checkFile("Adagu.env.local", Buffer.from("x")).join()).toMatch(/\.env/);
     expect(checkFile(".env.example", readFileSync(".env.example"))).toEqual([]);
   });
 });

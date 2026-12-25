@@ -4,6 +4,8 @@
 # Secrets
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
 
 # Build and dependencies

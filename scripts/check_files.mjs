@@ -66,7 +66,7 @@ export function checkFile(path, buf, ctx = {}) {
   const problems = [];
   if (/(^|\/)private\//i.test(path)) problems.push("is under private/");
   const base = path.split("/").pop();
-  if (/^\.env($|\.)/i.test(base) && base !== ".env.example") problems.push("is a .env file");
+  if (/\.env($|\.)/i.test(base) && base !== ".env.example") problems.push("is a .env file");
   problems.push(...checkText("", path, ctx).map((p) => `file name ${p}`));
 
   const kind = sniff(buf);
