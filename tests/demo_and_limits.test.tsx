@@ -1,0 +1,98 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import DemoLayout from "../app/demo/layout";
+import DemoAll from "../app/demo/all/page";
+import { POST as explain } from "../app/api/explain/route";
+import { POST as speak } from "../app/api/speak/route";
+import { POST as vision } from "../app/api/vision/route";
+import { LangProvider } from "../components/lang";
+import readings from "../data/samples/demo/readings.json";
+import voice from "../data/samples/demo/voice.json";
+import { DEMO, demoTickets } from "../lib/app/demo";
+import { DEMO_DATE } from "../lib/app/demo_date";
+import { homeCard } from "../lib/app/home";
+import { gate, PER_MINUTE, withBody } from "../lib/app/live";
+import { formatPaise } from "../lib/rules/interest";
+import { demoTexts } from "../scripts/demo_texts";
+
+const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: any[] };
+
+describe("demo", () => {
+  test("uses the unedited M00 readings, and the rules give the answer key's figures", () => {
+    expect(readings.documents).toEqual(JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")).documents);
+    expect(DEMO).toHaveLength(8);
+    for (const ticket of demoTickets()) {
+      const { computed } = key.documents.find((d) => d.id === ticket.id);
+      expect(formatPaise(homeCard(ticket, DEMO_DATE).result!.interest.totalPaise), ticket.id).toBe(computed.total_payable);
+    }
+  });
+  test("every text a demo screen can speak has its saved file, and every photo exists", () => {
+    const files = voice.files as Record<string, string>;
+    for (const [name, text] of demoTexts()) expect(files[text], name).toBe(`${name}.m4a`);
+    expect(Object.keys(files)).toHaveLength(demoTexts().length);
+    for (const file of [...Object.values(files), ...DEMO.flatMap((d) => d.photos.map((p) => p.replace("/demo-files/", ""))) ]) expect(existsSync(`data/samples/demo/${file}`), file).toBe(true);
+  });
+  test("the label is on the demo screens, with the legal notice beside the law rows", () => {
+    const html = renderToStaticMarkup(<LangProvider><DemoLayout><DemoAll /></DemoLayout></LangProvider>);
+    expect(html).toContain("DEMO / மாதிரி");
+    expect(html).toContain("இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல.");
+    expect(html).toContain('href="/demo/T1"');
+  });
+});
+
+describe("live calls", () => {
+  let fetched: ReturnType<typeof vi.fn>;
+  beforeEach(() => { fetched = vi.fn(async () => Response.json({}, { status: 500 })); vi.stubGlobal("fetch", fetched); vi.stubEnv("SARVAM_API_KEY", "test-key"); for (const l of ["info", "error"] as const) vi.spyOn(console, l).mockImplementation(() => {}); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  const from = (ip: string, body: BodyInit = "{}") => new Request("http://localhost/api", { method: "POST", body, headers: { "x-vercel-forwarded-for": ip } });
+
+  test("DEMO_ONLY=true refuses every live route before anything is sent", async () => {
+    vi.stubEnv("DEMO_ONLY", "true");
+    for (const route of [vision, speak, explain]) {
+      const response = await route(from("10.0.0.1", JSON.stringify({ text: "வணக்கம்" })));
+      expect([response.status, await response.json()]).toEqual([503, { error: "demo_only" }]);
+    }
+    expect(fetched).not.toHaveBeenCalled();
+  });
+  test.each(["", "false", "0"])("DEMO_ONLY=%s leaves them on", (value) => { vi.stubEnv("DEMO_ONLY", value); expect(gate(from(`10.0.1.${value.length}`), "vision")).toBeNull(); });
+  test("one visitor is limited per route and minute; others are not", () => {
+    const start = 1_000_000;
+    for (let i = 0; i < PER_MINUTE.vision; i++) expect(gate(from("10.0.0.2"), "vision", start + i)).toBeNull();
+    const refused = gate(from("10.0.0.2"), "vision", start + 20_000)!;
+    expect([refused.status, refused.headers.get("retry-after")]).toEqual([429, "40"]);
+    expect(gate(from("10.0.0.3"), "vision", start + 20_000)).toBeNull();
+    expect(gate(from("10.0.0.2"), "speak", start + 20_000)).toBeNull();
+    expect(gate(from("10.0.0.2"), "vision", start + 60_000)).toBeNull();
+  });
+  test("addresses from one IPv6 network count as one visitor", () => {
+    for (let i = 0; i < PER_MINUTE.vision; i++) expect(gate(from(`2001:db8:1:2::${i}`), "vision")).toBeNull();
+    expect(gate(from("2001:db8:1:2::99"), "vision")!.status).toBe(429);
+    expect(gate(from("2001:db8:1:3::99"), "vision")).toBeNull();
+  });
+  test("a body over the limit is stopped even when no length is given", async () => {
+    let pulled = 0;
+    const body = new ReadableStream({ pull(c) { pulled++; c.enqueue(new Uint8Array(1000)); } });
+    expect(await withBody(new Request("http://localhost", { method: "POST", body, duplex: "half" } as RequestInit), 5000)).toBeNull();
+    expect(pulled).toBeLessThan(10);
+  });
+});
+
+test("check_bundle fails on a key in server code, a key name in a browser file, and a stray image", () => {
+  const dir = mkdtempSync(join(tmpdir(), "adagu-"));
+  const run = (files: Record<string, string | Uint8Array>) => {
+    rmSync(join(dir, ".next"), { recursive: true, force: true });
+    for (const [name, content] of Object.entries({ ".next/static/a.js": "ok", ...files })) { mkdirSync(join(dir, name, ".."), { recursive: true }); writeFileSync(join(dir, name), content); }
+    try { execFileSync(process.execPath, [resolve("scripts/check_bundle.mjs")], { cwd: dir, env: { ...process.env, SARVAM_API_KEY: "made-up-key", SARVAM_TTS_MODEL: "made-up-model", DEMO_ONLY: "" }, stdio: "pipe" }); return "ok"; } catch (e) { return String((e as { stderr: Buffer }).stderr); }
+  };
+  try {
+    expect(run({})).toBe("ok");
+    expect(run({ ".next/server/chunks/x.js": "process.env.SARVAM_API_KEY" })).toBe("ok");
+    expect(run({ ".next/server/chunks/x.js": "made-up-model" })).toContain("contains the value of SARVAM_TTS_MODEL");
+    expect(run({ ".next/static/x.js": "SARVAM_API_KEY" })).toContain("contains the name SARVAM_API_KEY");
+    expect(run({ ".next/static/media/x.bin": new Uint8Array([0xff, 0xd8, 0xff, 0xe0]) })).toContain("not in data/samples/");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}, 20_000);

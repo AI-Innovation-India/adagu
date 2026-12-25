@@ -1,4 +1,5 @@
 /** Reads one explanation aloud. Keeps nothing, and logs only which voice was used or an error code. */
+import { gate, withBody } from "../../../lib/app/live";
 import { SarvamError } from "../../../lib/sarvam/client";
 import { speakTamil } from "../../../lib/sarvam/tts";
 
@@ -9,7 +10,10 @@ const MAX_LENGTH = 1800;
 const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u;
 
 export async function POST(request: Request): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
+  const refused = gate(request, "speak");
+  if (refused) return refused;
+  const sent = await withBody(request, 16_000);
+  const body = (await sent?.json().catch(() => null)) as { text?: unknown } | null;
   const text = body?.text;
   if (typeof text !== "string" || !text.trim() || text.length > MAX_LENGTH || !SPEAKABLE.test(text) || /\p{N}/u.test(text)) {
     return Response.json({ error: "bad_request" }, { status: 400, headers: HEADERS });

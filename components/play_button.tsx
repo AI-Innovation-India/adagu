@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cached, cacheKey } from "../lib/app/store";
 import { T } from "../lib/app/strings";
+import type { Text } from "../lib/rules/flags";
 import { useLang } from "./lang";
+import { useSite } from "./site";
 
 /** A moment of silence as a WAV. Played inside the tap, it lets iPhones play the real audio once that arrives. */
 function silence(): Blob {
@@ -16,6 +18,30 @@ function silence(): Blob {
   return new Blob([head, new Uint8Array(samples).fill(128)], { type: "audio/wav" });
 }
 
+class VoiceError extends Error {
+  constructor(readonly shown: Text) { super("no voice"); }
+}
+
+/** From this phone's cache or the server. A demo screen has only its saved files and never asks the server to speak. */
+async function voiceFor(text: string, saved: Record<string, string> | null): Promise<Blob> {
+  if (saved) {
+    const file = saved[text];
+    if (!file) throw new VoiceError(T.demoNoVoice);
+    const response = await fetch(`/demo-files/${file}`, { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new VoiceError(T.voiceFailed);
+    return response.blob();
+  }
+  const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
+  return cached([keyFor("preview"), keyFor("public")], async () => {
+    const response = await fetch("/api/speak", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45_000),
+    });
+    if (!response.ok) throw new VoiceError(response.status === 429 ? T.tooMany : T.voiceFailed);
+    const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
+    return { value: await response.blob(), key: keyFor(path) };
+  });
+}
+
 /** The button that is speaking or about to, so that only one voice is heard at a time. */
 let active: { stop: () => void } | null = null;
 
@@ -23,6 +49,9 @@ let active: { stop: () => void } | null = null;
  *  `auto` starts it without a press; if the browser refuses, the button is still there. */
 export function PlayButton({ text, about, auto = false }: { text: string; about?: string; auto?: boolean }) {
   const { t } = useLang();
+  const { demoOnly, voice } = useSite();
+  const silent = demoOnly && !voice; // the switch is on, so there is nothing to ask for a voice
+  const [problem, setProblem] = useState<Text>(T.voiceFailed);
   const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
   const player = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
@@ -55,15 +84,7 @@ export function PlayButton({ text, about, auto = false }: { text: string; about?
         audio.src = quiet;
         audio.onended = null;
         void audio.play().catch(() => {});
-        const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
-        const blob = await cached([keyFor("preview"), keyFor("public")], async () => {
-          const response = await fetch("/api/speak", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45_000),
-          });
-          if (!response.ok) throw new Error("speech failed");
-          const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
-          return { value: await response.blob(), key: keyFor(path) };
-        }).finally(() => URL.revokeObjectURL(quiet));
+        const blob = await voiceFor(text, voice).finally(() => URL.revokeObjectURL(quiet));
         if (gone.current) return;
         url.current = URL.createObjectURL(blob);
         audio.src = url.current;
@@ -76,15 +97,18 @@ export function PlayButton({ text, about, auto = false }: { text: string; about?
     } catch (error) {
       // The browser blocked it because the wait was too long: the audio is ready, so one more tap plays it.
       const blocked = error instanceof DOMException && error.name === "NotAllowedError";
-      if (!gone.current) setState(blocked ? "idle" : "failed");
+      if (gone.current) return;
+      setProblem(error instanceof VoiceError ? error.shown : T.voiceFailed);
+      setState(blocked ? "idle" : "failed");
     }
   };
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || silent) return;
     const start = setTimeout(() => void press()); // a timer, so React's double mount in development starts it once
     return () => clearTimeout(start);
     // Once only, when it appears.
   }, []);
+  if (silent) return null;
   const label = { idle: T.play, loading: T.preparingVoice, playing: T.stop, failed: T.play }[state];
   return (
     <>
@@ -95,7 +119,7 @@ export function PlayButton({ text, about, auto = false }: { text: string; about?
         </svg>
         {t(label)}
       </button>
-      {state === "failed" && <p role="alert" className="error">{t(T.voiceFailed)}</p>}
+      {state === "failed" && <p role="alert" className="error">{t(problem)}</p>}
     </>
   );
 }

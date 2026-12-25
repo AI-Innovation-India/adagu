@@ -3,6 +3,8 @@ import { Anek_Tamil } from "next/font/google";
 import type { ReactNode } from "react";
 import { Header } from "../components/header";
 import { LangProvider } from "../components/lang";
+import { SiteFooter, SiteProvider } from "../components/site";
+import { isDemoOnly } from "../lib/app/live";
 import "./globals.css";
 
 const anek = Anek_Tamil({ subsets: ["tamil", "latin", "latin-ext"], display: "swap", variable: "--font" });
@@ -19,8 +21,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ta" className={anek.variable}>
       <body>
         <LangProvider>
-          <Header />
-          {children}
+          <SiteProvider demoOnly={isDemoOnly()}>
+            <Header />
+            {children}
+            <SiteFooter />
+          </SiteProvider>
         </LangProvider>
       </body>
     </html>

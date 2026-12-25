@@ -161,7 +161,8 @@ describe("the check on the model's text", () => {
 
 describe("routes", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-  const request = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body) });
+  let visitors = 0; // each request from someone new, so the rate limit stays out of the way
+  const request = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "x-real-ip": `test-${visitors++}` } });
   function setUp(...replies: (() => Response)[]) {
     const logged: string[] = [];
     for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => void logged.push(a.join(" ")));

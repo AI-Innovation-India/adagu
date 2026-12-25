@@ -14,6 +14,7 @@
     "review:tamil": "tsx scripts/tamil_review.ts",
     "audio:check": "tsx scripts/audio_check.ts",
     "check:flow": "vitest run tests/confirm_flow.test.tsx",
+    "demo:files": "tsx scripts/demo_files.ts",
     "typecheck": "tsc --noEmit",
     "samples": "node scripts/prepare_samples.mjs",
     "eval:vision": "tsx scripts/eval_vision.ts"

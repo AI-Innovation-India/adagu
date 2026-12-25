@@ -5,7 +5,7 @@ import { jpegOrientation, sniff, stripMetadata } from "./image_meta.mjs";
 
 const ROOT = "data/samples";
 const images = readdirSync(ROOT, { recursive: true, withFileTypes: true })
-  .filter((e) => e.isFile() && !/\.(json|md)$/i.test(e.name) && e.name !== ".gitkeep")
+  .filter((e) => e.isFile() && !/\.(json|md|m4a)$/i.test(e.name) && e.name !== ".gitkeep")
   .map((e) => `${e.parentPath.replaceAll("\\", "/")}/${e.name}`)
   .sort();
 

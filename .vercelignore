@@ -1,0 +1,16 @@
+# Never uploaded to Vercel.
+.env
+.env.*
+/private
+/New folder
+/node_modules
+/.next
+/.git
+/.vercel
+/docs
+/tests
+/data/samples/photos
+/data/samples/testset
+/AGENTS.md
+*.log
+*.tsbuildinfo

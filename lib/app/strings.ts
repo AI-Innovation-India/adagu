@@ -60,11 +60,16 @@ export const ISSUE: Record<Issue, Text> = {
   agreed_too_short: { ta: "12 மாதத்துக்கு மேல், 120 மாதம் வரை எழுதவும். இல்லையென்றால் காலியாக விடவும்.", en: "Enter more than 12 months, up to 120. Otherwise leave it empty." },
 };
 
+const TOO_MANY: Text = { ta: "சிறிது நேரத்தில் பல முறை கேட்டுவிட்டீர்கள். ஒரு நிமிடம் கழித்து மீண்டும் முயற்சி செய்யவும்.", en: "Too many tries in a short time. Wait a minute and try again." };
+const LIVE_OFF: Text = { ta: "புதிய சீட்டுகளைப் படிப்பது இப்போது நிறுத்தி வைக்கப்பட்டுள்ளது. மாதிரிச் சீட்டுகளைப் பார்க்கலாம்.", en: "Reading new tickets is switched off for now. You can still try the samples." };
+
 export const READ_PROBLEM: Record<ReadProblem, Text> = {
   photo_unreadable: { ta: "இந்தப் படத்தைத் திறக்க முடியவில்லை. JPG அல்லது PNG படம் ஒன்றைத் தேர்ந்தெடுக்கவும்.", en: "This photo could not be opened. Choose a JPG or PNG photo." },
   read_failed: { ta: "சீட்டைப் படிக்க முடியவில்லை. உங்கள் படம் அப்படியே உள்ளது; மீண்டும் முயற்சி செய்யவும்.", en: "The document could not be read. Your photo is still here, so you can try again." },
   offline: { ta: "இணைய இணைப்பு கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யவும்.", en: "No connection. Check your internet and try again." },
   nothing_found: { ta: "படத்தில் எந்த விவரமும் கிடைக்கவில்லை. நல்ல வெளிச்சத்தில், முழுச் சீட்டும் தெரியும்படி படம் எடுக்கவும்.", en: "No details were found in the photo. Take it again in good light with the whole paper in view." },
+  too_many: TOO_MANY,
+  live_off: LIVE_OFF,
 };
 
 export const RULE_PROBLEM: Record<RuleProblem, Text> = {
@@ -79,6 +84,16 @@ export const T = {
   myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
   noTickets: { ta: "இன்னும் சீட்டு எதுவும் இல்லை. உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுத்துத் தொடங்குங்கள்.", en: "No tickets yet. Start with a photo of your pawn ticket or gold loan letter." },
   newTicket: { ta: "சீட்டைப் படம் எடு", en: "Scan a ticket" },
+  trySample: { ta: "மாதிரிச் சீட்டைப் பாருங்கள்", en: "Try a sample" },
+  demoNote: { ta: "கற்பனைச் சீட்டுகள். {date} நிலவரப்படி.", en: "Made-up documents, as of {date}." },
+  chooseSample: { ta: "ஒரு மாதிரியைத் தேர்ந்தெடுங்கள்", en: "Choose a sample" },
+  seeAllSamples: { ta: "எல்லா மாதிரிகளின் கணக்கையும் பார்", en: "See the results for all 8" },
+  allSamples: { ta: "ஒரு குடும்பத்தின் சீட்டுகள்", en: "One family's tickets" },
+  otherSample: { ta: "வேறு மாதிரி", en: "Other samples" },
+  demoNoVoice: { ta: "மாதிரியில் விவரங்களை மாற்றினால், அதற்குக் குரல் கிடையாது. மேலே உள்ளதைப் படிக்கலாம்.", en: "The sample has no saved voice for changed details. You can read the text above." },
+  liveOff: LIVE_OFF,
+  tooMany: TOO_MANY,
+  privacy: { ta: "படங்களை Sarvam AI படிக்கும். அவை எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Photos are read by Sarvam AI and are not stored on our server." },
   onlyOnPhone: { ta: "உங்கள் சீட்டுகள் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்.", en: "Your tickets are saved only on this phone." },
   photoIsSent: { ta: "படத்தில் உள்ளதைப் படிக்க, அது Sarvam AI சேவைக்கு அனுப்பப்படும். குரலுக்குத் தொகைகளும் தேதிகளும் மட்டும் அனுப்பப்படும். Adagu எதையும் சேமிக்காது.", en: "To be read, the photo is sent to Sarvam AI. For the voice, only amounts and dates are sent. Adagu's server keeps none of it." },
   storageFailed: { ta: "இந்த உலாவியில் சீட்டைச் சேமிக்க முடியவில்லை. Private / Incognito முறையில் இருந்தால் சாதாரண முறையில் திறக்கவும்.", en: "This browser could not save or open your tickets. If you are in a private window, use a normal one." },

@@ -8,10 +8,12 @@ import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { useLang } from "./lang";
 import { Law } from "./law";
+import { useSite } from "./site";
 import { PlayButton } from "./play_button";
 
 export function TicketCard({ card: { ticket, result, problem, urgent } }: { card: HomeCard }) {
   const { t, lang } = useLang();
+  const { demo } = useSite();
   const { draft, owner } = ticket;
   const name = (draft.fields.shop ?? draft.fields.lender)?.value || t(T.noName);
   const speech = result && cardSpeech(result);
@@ -19,7 +21,7 @@ export function TicketCard({ card: { ticket, result, problem, urgent } }: { card
   const rights = result?.notes.flags.find((f) => f.id === "past_window")?.laws ?? [];
   return (
     <li className={`card ${urgent ? "urgent" : ""}`} data-ticket={ticket.id}>
-      <Link href={`/ticket/${ticket.id}`}>
+      <Link href={`${demo ? "/demo" : "/ticket"}/${ticket.id}`}>
         <p>{owner && <strong className="owner">{owner}</strong>}{t(KIND[draft.kind])}</p>
         <h2>{name}</h2>
         {!result && <p className="todo">{t(problem ? RULE_PROBLEM[problem] : T.toConfirm)}</p>}

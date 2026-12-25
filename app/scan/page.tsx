@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLang } from "../../components/lang";
+import { LiveOff, useSite } from "../../components/site";
 import { Reading, useReader } from "../../components/reading";
 import { ReadError, readPhotos, shrink } from "../../lib/app/photo";
 import { saveTicket } from "../../lib/app/store";
@@ -57,6 +58,7 @@ export default function Scan() {
   const { t } = useLang();
   const router = useRouter();
   const reader = useReader();
+  const { demoOnly } = useSite();
   const [kind, setKind] = useState<DocumentKind | null>(null);
   const [front, setFront] = useState<Blob | null>(null);
   const [back, setBack] = useState<Blob | null>(null);
@@ -73,6 +75,7 @@ export default function Scan() {
     });
   };
 
+  if (demoOnly) return <main><h1>{t(T.newTicket)}</h1><LiveOff /></main>;
   if (reader.busy) return <main><Reading reader={reader} /></main>;
   return (
     <main>

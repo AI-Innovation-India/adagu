@@ -3,11 +3,12 @@ import { POST } from "../app/api/vision/route";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+let visitors = 0; // each request from someone new, so the rate limit stays out of the way
 function post(kind: string | null, ...files: Uint8Array<ArrayBuffer>[]) {
   const form = new FormData();
   if (kind) form.append("kind", kind);
   for (const f of files) form.append("page", new Blob([f]), "a persons name.jpg");
-  return POST(new Request("http://localhost/api/vision", { method: "POST", body: form }));
+  return POST(new Request("http://localhost/api/vision", { method: "POST", body: form, headers: { "x-real-ip": `test-${visitors++}` } }));
 }
 let logged: unknown[][];
 beforeEach(() => {

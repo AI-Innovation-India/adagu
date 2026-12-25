@@ -2,6 +2,7 @@
  * Reads one document with Sarvam Extract. Keeps nothing: the images and the fields exist only
  * for this request, and logs hold only the step, status and error code of a failure.
  */
+import { gate, withBody } from "../../../lib/app/live";
 import type { DocumentKind } from "../../../lib/documents/schemas";
 import { SarvamError } from "../../../lib/sarvam/client";
 import { readDocument, type Page } from "../../../lib/sarvam/vision";
@@ -19,8 +20,11 @@ function imageType(bytes: Uint8Array): Page["type"] | null {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (Number(request.headers.get("content-length")) > MAX_BYTES + 10_000) return reply({ error: "too_large" }, 413);
-  const form = await request.formData().catch(() => null);
+  const refused = gate(request, "vision");
+  if (refused) return refused;
+  const body = await withBody(request, MAX_BYTES + 10_000);
+  if (!body) return reply({ error: "too_large" }, 413);
+  const form = await body.formData().catch(() => null);
   const kind = form?.get("kind");
   const files = form?.getAll("page").filter((f) => f instanceof File) ?? [];
   const maxPages = kind === "pawn_ticket" ? 2 : 1;

@@ -10,6 +10,7 @@ import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
 import { CONVENTIONS } from "../lib/rules/pawn";
 import { useLang } from "./lang";
+import { useSite } from "./site";
 import { Reading, useReader } from "./reading";
 
 /** How our code understood the text, so 02/01/2026 is seen as 2 January before anything is worked out. */
@@ -116,6 +117,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
   /** What was entered under the other type, in case the person switches back. */
   const other = useRef<Partial<Record<DocumentKind, Draft>>>({});
   const reader = useReader();
+  const { live } = useSite();
 
   const spec = FIELDS[draft.kind];
   const checked = confirmDraft(draft, asOf);
@@ -166,7 +168,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
       {draft.kind !== readAs && (
         <div className="notice">
           <p>{t(T.typeChanged)}</p>
-          {photos.length > 0 && <button type="button" onClick={readAgain}>{t(T.readAgain)}</button>}
+          {live && photos.length > 0 && <button type="button" onClick={readAgain}>{t(T.readAgain)}</button>}
         </div>
       )}
       {reader.problem && <p role="alert" className="error">{reader.problem}</p>}

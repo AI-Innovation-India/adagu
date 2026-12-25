@@ -16,6 +16,13 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. The server keeps nothing and logs no field values or images.
 
+## Demo mode and limits
+
+"Try a sample" opens the 8 synthetic documents with what Sarvam really returned for them, kept in `data/samples/demo/`. Every demo screen is labelled "DEMO / மாதிரி" and uses 25 December 2026 as its date. The figures are still worked out by the rules in `lib/rules/`.
+
+- `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
+- Each visitor can make 4 readings and 10 voice requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
+
 ## Setup
 
 Needs Node 22 or later.
@@ -27,6 +34,7 @@ cp .env.example .env.local            # then fill in your own key
 npm test
 npm run dev                           # the app, on http://localhost:3000
 npm run build && npm run check:bundle # fails if a key could reach the browser
+npm run demo:files                    # remakes the demo files; uses credits and needs ffmpeg
 npm run eval:vision                   # calls Sarvam's API and uses credits
 ```
 

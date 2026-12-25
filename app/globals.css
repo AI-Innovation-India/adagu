@@ -120,3 +120,12 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .explain .words { font-size: 1.2rem; line-height: 1.6; }
 .play { gap: .6rem; min-height: 3.6rem; font-size: 1.15rem; }
 .play[data-state=loading] { opacity: .6; }
+
+.wide { width: 100%; }
+.demo-label { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0 .8rem; justify-content: center; padding: .45rem 1rem; background: var(--amber); border-bottom: 2px solid var(--amber-line); color: var(--ink); }
+.samples { list-style: none; display: grid; gap: .6rem; }
+.samples a { display: flex; align-items: center; gap: .9rem; padding: .6rem; color: inherit; text-decoration: none; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.samples img { flex: none; width: 4.5rem; height: 4.5rem; object-fit: cover; }
+.samples strong { display: block; }
+.site-footer { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--soft); font-size: .9rem; border-top: 1px solid var(--line); }
+main { padding-bottom: 2rem; }

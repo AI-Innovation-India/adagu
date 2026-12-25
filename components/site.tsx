@@ -1,0 +1,52 @@
+"use client";
+import Link from "next/link";
+import { createContext, useContext, type ReactNode } from "react";
+import { DEMO_DATE } from "../lib/app/demo_date";
+import { fill, T } from "../lib/app/strings";
+import { formatDate } from "../lib/rules/dates";
+import { useLang } from "./lang";
+
+interface Site {
+  /** DEMO_ONLY=true when the site was built: nothing on screen offers a live call. */
+  demoOnly: boolean;
+  /** On demo screens, the saved voice file for each text. Null elsewhere. */
+  voice: Record<string, string> | null;
+}
+const SiteContext = createContext<Site>({ demoOnly: false, voice: null });
+export const useSite = () => {
+  const site = useContext(SiteContext);
+  return { ...site, demo: site.voice !== null, live: !site.demoOnly && site.voice === null };
+};
+
+export const SiteProvider = ({ demoOnly, children }: { demoOnly: boolean; children: ReactNode }) =>
+  <SiteContext value={{ demoOnly, voice: null }}>{children}</SiteContext>;
+
+/** Everything inside is demo: labelled on screen, with saved readings and voice, and no live call. */
+export function DemoFrame({ voice, children }: { voice: Record<string, string>; children: ReactNode }) {
+  const { t, lang } = useLang();
+  const { demoOnly } = useContext(SiteContext);
+  return (
+    <SiteContext value={{ demoOnly, voice }}>
+      <div className="demo-label" role="note">
+        <strong>DEMO / மாதிரி</strong>
+        <span>{fill(t(T.demoNote), { date: formatDate(DEMO_DATE, lang) })}</span>
+      </div>
+      {children}
+    </SiteContext>
+  );
+}
+
+export function SiteFooter() {
+  const { t } = useLang();
+  return <footer className="site-footer"><p>{t(T.privacy)}</p></footer>;
+}
+
+export function LiveOff() {
+  const { t } = useLang();
+  return (
+    <div className="notice">
+      <p>{t(T.liveOff)}</p>
+      <Link href="/demo" className="button">{t(T.trySample)}</Link>
+    </div>
+  );
+}
