@@ -116,6 +116,9 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
   const [readAs, setReadAs] = useState(initial.kind);
   /** What was entered under the other type, in case the person switches back. */
   const other = useRef<Partial<Record<DocumentKind, Draft>>>({});
+  /** False in the page as first sent, where a press would only reload it (demo screens on a slow phone). */
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const reader = useReader();
   const { live } = useSite();
 
@@ -229,7 +232,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
 
       <div className="submit">
         <p role="status">{tried && !checked.ok && fill(t(T.fixFirst), { n: Object.keys(issues).length })}</p>
-        <button type="submit" className="main">{t(T.confirm)}</button>
+        <button type="submit" className="main" disabled={!ready}>{t(T.confirm)}</button>
       </div>
     </form>
   );

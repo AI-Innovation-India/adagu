@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import DemoLayout from "../app/demo/layout";
+import DemoTicketPage from "../app/demo/[id]/page";
 import DemoAll from "../app/demo/all/page";
 import { POST as explain } from "../app/api/explain/route";
 import { POST as speak } from "../app/api/speak/route";
@@ -41,6 +42,10 @@ describe("demo", () => {
     expect(html).toContain("DEMO / மாதிரி");
     expect(html).toContain("இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல.");
     expect(html).toContain('href="/demo/T1"');
+  });
+  test("Confirm cannot be pressed before the page is running", async () => {
+    const page = await DemoTicketPage({ params: Promise.resolve({ id: "T1" }) });
+    expect(renderToStaticMarkup(<LangProvider><DemoLayout>{page}</DemoLayout></LangProvider>)).toMatch(/<button type="submit" class="main" disabled="">/);
   });
 });
 
