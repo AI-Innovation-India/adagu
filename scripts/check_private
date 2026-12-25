@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Blocks a push that would publish private material. Called by .githooks/pre-push,
+# which passes git's "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+# Checks the tracked files, and every commit being pushed (contents, file names,
+# message, author), because a word added and later removed is still in the history.
+# Never prints a banned word, only where it was found. Any error blocks the push.
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+words_file=private/banned_words.txt
+failed=0
+block() { echo "check_private: BLOCKED: $1" >&2; failed=1; }
+
+if [ ! -r "$words_file" ]; then
+  block "$words_file is missing, so banned words cannot be checked"; exit 1
+fi
+# Drop CRs, surrounding spaces and blank lines (a blank pattern matches everything).
+words=$(tr -d '\r' < "$words_file" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d')
+if [ -z "$words" ]; then
+  block "$words_file has no words in it"; exit 1
+fi
+git check-ignore -q "$words_file" || block "$words_file is not gitignored"
+
+# has_word TEXT: 0 if found, 1 if clean; a grep error counts as found.
+has_word() {
+  grep -qiF -f <(printf '%s\n' "$words") <<< "$1"
+  [ $? -ne 1 ]
+}
+
+# scan_tree LABEL GREP_ARGS...: search file contents, reporting file names only.
+scan_tree() {
+  local label=$1 hits status file; shift
+  hits=$(printf '%s\n' "$words" | git grep -liF -f - "$@"); status=$?
+  if [ $status -eq 0 ]; then
+    while IFS= read -r file; do
+      if has_word "$file"; then file="(file whose name also has a banned word)"; fi
+      block "banned word in $label: $file"
+    done <<< "$hits"
+  elif [ $status -ne 1 ]; then
+    block "could not search $label"
+  fi
+}
+
+# scan_names LABEL NAMES: banned words in paths, and files that must never be tracked.
+scan_names() {
+  if has_word "$2"; then block "banned word in a file name in $1"; fi
+  if grep -iE '(^|/)private/|(^|/)\.env($|\.)' <<< "$2" | grep -qvE '(^|/)\.env\.example$'; then
+    block "a private/ or .env file is tracked in $1"
+  fi
+}
+
+# Tracked files: the working copy, then what is staged.
+scan_tree "tracked files" --
+scan_tree "staged files" --cached --
+names=$(git ls-files) || block "could not list tracked files"
+scan_names "tracked files" "$names"
+
+# Commits being pushed. Run by hand (terminal stdin), there are none to read.
+if [ ! -t 0 ]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${local_sha:-}" ] || continue
+    [[ $local_sha =~ ^0+$ ]] && continue # deleting a remote branch publishes nothing
+    if has_word "$local_ref $remote_ref"; then block "banned word in a branch or tag name"; fi
+    if [ "$(git cat-file -t "$local_sha")" = tag ]; then
+      if has_word "$(git cat-file tag "$local_sha")"; then block "banned word in a tag message"; fi
+    fi
+    # Skip only commits the remote already has at this ref; unknown remote sha = scan all.
+    range=("$local_sha")
+    if [[ ! $remote_sha =~ ^0+$ ]] && git cat-file -e "$remote_sha" 2>/dev/null; then
+      range+=("^$remote_sha")
+    fi
+    if ! commits=$(git rev-list "${range[@]}"); then
+      block "could not list the commits being pushed"; continue
+    fi
+    for commit in $commits; do
+      short=${commit:0:10}
+      if has_word "$(git cat-file commit "$commit")"; then block "banned word in the message of commit $short"; fi
+      scan_tree "commit $short" "$commit" --
+      names=$(git ls-tree -r --name-only "$commit") || block "could not list files in commit $short"
+      scan_names "commit $short" "$names"
+    done
+  done
+fi
+
+if [ $failed -ne 0 ]; then
+  echo "check_private: push stopped. Do not use --no-verify." >&2
+  exit 1
+fi
+echo "check_private: OK" >&2

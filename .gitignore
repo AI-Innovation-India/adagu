@@ -1,0 +1,18 @@
+# Private: real documents, raw Sarvam output, banned words. Never commit.
+/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build and dependencies
+node_modules/
+.next/
+out/
+coverage/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.DS_Store
