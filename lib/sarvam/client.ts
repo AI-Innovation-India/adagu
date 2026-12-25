@@ -21,6 +21,7 @@ function errorCode(body: unknown): string | null {
   return typeof code === "string" && /^[A-Za-z0-9_]{1,60}$/.test(code) ? code : null;
 }
 
+/** Pass a signal when someone is waiting and there is a fallback: it replaces the timeout and turns retries off. */
 export async function sarvamFetch(step: string, path: string, init: RequestInit = {}): Promise<unknown> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new SarvamError(step, null, "SARVAM_API_KEY_not_set");
@@ -30,7 +31,7 @@ export async function sarvamFetch(step: string, path: string, init: RequestInit 
       response = await fetch(BASE_URL + path, {
         ...init,
         headers: { ...init.headers, "api-subscription-key": key },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: init.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
       throw new SarvamError(step, null, error instanceof Error ? error.name : null);
@@ -44,7 +45,7 @@ export async function sarvamFetch(step: string, path: string, init: RequestInit 
     }
     const body = await response.json().catch(() => null);
     // 429 means the request was not accepted, so sending it again cannot create a second job.
-    if (response.status !== 429 || attempt >= 2) throw new SarvamError(step, response.status, errorCode(body));
+    if (response.status !== 429 || attempt >= (init.signal ? 0 : 2)) throw new SarvamError(step, response.status, errorCode(body));
     const wait = Number(response.headers.get("retry-after")) || 5;
     await new Promise((resolve) => setTimeout(resolve, Math.min(wait, 30) * 1000));
   }

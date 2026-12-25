@@ -5,6 +5,7 @@ import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE, type LawRow } from "../lib/rules/laws";
+import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
@@ -82,6 +83,7 @@ export function ResultView({ result }: { result: Result }) {
         <p>{t(KIND[result.kind])}{facts.number && <> · <span lang="en">{facts.number}</span></>}</p>
         <h1>{facts.name ?? t(T.noName)}</h1>
       </div>
+      <ExplainCard result={result} />
       <Figure id="total" label={t(T.total)} value={formatRupees(interest.totalPaise)} asOf={asOf} className="total">
         <p>{fill(t(T.principalPlus), { p: formatRupees(facts.principalPaise), i: formatRupees(interest.interestPaise) })}</p>
       </Figure>

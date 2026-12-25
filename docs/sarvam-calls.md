@@ -10,6 +10,9 @@ Base URL `https://api.sarvam.ai`, header `api-subscription-key`. Docs read on 25
 | Page to Markdown (fallback path) | `POST /doc-ai/v1/job/parse` | `sarvam-vision-v1` | `lib/sarvam/vision.ts` | [Parse guide](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/parse) |
 | Markdown download link | `GET /doc-ai/v1/job/{job_id}/download-url` | | `lib/sarvam/vision.ts` | [Parse guide](https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/parse) |
 | Markdown to fields (fallback path) | `POST /v2/chat/completions` with `json_schema` | `sarvam-105b` | `lib/sarvam/chat.ts` | [Chat completions](https://docs.sarvam.ai/api/token-factory/chat-completions) |
+| Word the explanation | `POST /v2/chat/completions` with `json_schema` | `sarvam-105b` | `lib/sarvam/chat.ts` | [Chat completions](https://docs.sarvam.ai/api/token-factory/chat-completions) |
+| Read the explanation aloud (public voice) | `POST /text-to-speech` | `bulbul:v4-flash`, speaker `thenmozhi_ta_customer` | `lib/sarvam/tts.ts` | [Convert text to speech](https://docs.sarvam.ai/api-reference/text-to-speech/convert), [Best practices](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/best-practices) |
+| Read the explanation aloud (tried first when set) | `POST /text-to-speech` | Sarvam's latest TTS model (ID from env) | `lib/sarvam/tts.ts` | |
 
 Choices made here:
 
@@ -19,3 +22,6 @@ Choices made here:
 - Table rows in the Extract schema use plain columns. With an object per cell, Extract found the rows but returned empty values.
 - The chat call repeats the field descriptions in the prompt, because the model followed the schema's shape but not its descriptions.
 - Status is polled every 2 seconds, so measured times can be up to 2 seconds above the real job time.
+- The explanation model writes placeholders, never values. `checkSentences` in `lib/rules/explanation.ts` checks its text. After two rejected or failed tries, our own template is used.
+- Amounts and dates are sent to the voice as Tamil words made by `lib/rules/tamil_numbers.ts`, with `enable_preprocessing` off. How "₹1,24,471.23" or "9/1/2027" is read aloud is then fixed by tested code, not left to the speech model. The screen still shows digits.
+- If `SARVAM_TTS_MODEL` is set, that model is tried first. If it fails or takes over 10 seconds, or the variable is empty, the public model is used. The log says only `preview` or `public`.

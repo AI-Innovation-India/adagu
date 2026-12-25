@@ -1,0 +1,25 @@
+/** Reads one explanation aloud. Keeps nothing, and logs only which voice was used or an error code. */
+import { SarvamError } from "../../../lib/sarvam/client";
+import { speakTamil } from "../../../lib/sarvam/tts";
+
+export const maxDuration = 45;
+const HEADERS = { "Cache-Control": "no-store" };
+const MAX_LENGTH = 900;
+/** Tamil letters and simple punctuation. A digit means an amount was not put into words. */
+const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u;
+
+export async function POST(request: Request): Promise<Response> {
+  const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
+  const text = body?.text;
+  if (typeof text !== "string" || !text.trim() || text.length > MAX_LENGTH || !SPEAKABLE.test(text) || /\p{N}/u.test(text)) {
+    return Response.json({ error: "bad_request" }, { status: 400, headers: HEADERS });
+  }
+  try {
+    const { audio, path } = await speakTamil(text);
+    console.info(`speak: ${path}`);
+    return new Response(audio, { headers: { ...HEADERS, "Content-Type": "audio/mpeg", "X-Voice": path } });
+  } catch (error) {
+    console.error("speak:", error instanceof SarvamError ? error.message : "unexpected error");
+    return Response.json({ error: "speech_failed" }, { status: 502, headers: HEADERS });
+  }
+}

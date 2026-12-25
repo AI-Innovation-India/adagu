@@ -45,7 +45,7 @@ export function parseIndianDate(text: string | null): string | null {
   return null;
 }
 
-const LONG_MONTHS = {
+export const LONG_MONTHS = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   ta: ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
 } as const;

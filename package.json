@@ -11,6 +11,8 @@
     "start": "next start",
     "test": "vitest run",
     "check:bundle": "node scripts/check_bundle.mjs",
+    "review:tamil": "tsx scripts/tamil_review.ts",
+    "audio:check": "tsx scripts/audio_check.ts",
     "check:flow": "vitest run tests/confirm_flow.test.tsx",
     "typecheck": "tsc --noEmit",
     "samples": "node scripts/prepare_samples.mjs",

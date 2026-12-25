@@ -107,3 +107,8 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .law-source a { display: inline-block; padding: .3rem 0; }
 .legal, .note { font-weight: 600; }
 .after { padding-top: 1rem; }
+
+.explain { background: var(--paper); border: 2px solid var(--green); border-radius: 10px; padding: 1rem; display: grid; gap: .8rem; }
+.explain .words { font-size: 1.2rem; line-height: 1.6; }
+.play { gap: .6rem; min-height: 3.6rem; font-size: 1.15rem; }
+.play[data-state=loading] { opacity: .6; }
