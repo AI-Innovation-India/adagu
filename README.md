@@ -16,7 +16,7 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 ## Privacy
 
-Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. The server keeps nothing and logs no field values or images.
+Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. The server never stores photos and logs no field values or images. It holds the fields it read in memory for up to 10 minutes, so that a retry after a lost connection is not read and paid for twice.
 
 ## Demo mode and limits
 
@@ -38,6 +38,7 @@ npm run dev                           # the app, on http://localhost:3000
 npm run build && npm run check:bundle # fails if a key could reach the browser
 npm run demo:files                    # remakes the demo files; uses credits and needs ffmpeg
 npm run eval:vision                   # calls Sarvam's API and uses credits
+npm run eval:vision -- --photos=DIR   # the same photos at another size; prints only
 ```
 
 The privacy check also needs two files of your own, `private/banned_words.txt` and `private/denylist.txt`. `private/` is never committed.

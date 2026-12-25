@@ -1,8 +1,10 @@
 /**
- * Reads one document with Sarvam Extract. Keeps nothing: the images and the fields exist only
- * for this request, and logs hold only the step, status and error code of a failure.
+ * Reads one document with Sarvam Extract. The images exist only for this request. When it
+ * carries a request ID, the fields stay in memory for 10 minutes so that a retry is not paid for
+ * twice (lib/app/recent_reads.ts). Nothing is written to storage, and logs hold only the step, status and error code of a failure.
  */
 import { gate, withBody } from "../../../lib/app/live";
+import { once, readingKey } from "../../../lib/app/recent_reads";
 import type { DocumentKind } from "../../../lib/documents/schemas";
 import { SarvamError } from "../../../lib/sarvam/client";
 import { readDocument, type Page } from "../../../lib/sarvam/vision";
@@ -10,8 +12,8 @@ import { readDocument, type Page } from "../../../lib/sarvam/vision";
 export const maxDuration = 120;
 const MAX_BYTES = 4_000_000; // Vercel refuses request bodies above 4.5 MB
 
-const reply = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
 function imageType(bytes: Uint8Array): Page["type"] | null {
   const starts = (...magic: number[]) => magic.every((b, i) => bytes[i] === b);
@@ -42,8 +44,15 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     // Extract only. A failure is reported, never covered by the other path or by made-up data.
-    const { document, seconds } = await readDocument(kind as DocumentKind, pages, "extract");
-    return reply({ document, seconds });
+    const read = async () => {
+      const { document, seconds } = await readDocument(kind as DocumentKind, pages, "extract");
+      return { document, seconds };
+    };
+    const id = form?.get("request_id");
+    const { result, shared } = typeof id === "string" && /^[0-9a-f]{32}$/.test(id)
+      ? once(readingKey(id, kind, pages.map((p) => p.bytes)), read)
+      : { result: read(), shared: false };
+    return reply(await result, 200, { "X-Reading": shared ? "shared" : "new" });
   } catch (error) {
     console.error("vision:", error instanceof SarvamError ? error.message : "unexpected error");
     return reply({ error: "read_failed" }, 502);

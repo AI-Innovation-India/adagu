@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "../../components/lang";
 import { LiveOff, useSite } from "../../components/site";
 import { Reading, useReader } from "../../components/reading";
-import { ReadError, readPhotos, shrink } from "../../lib/app/photo";
+import { randomId, ReadError, readPhotos, shrink } from "../../lib/app/photo";
 import { saveTicket } from "../../lib/app/store";
 import { KIND, KIND_HINT, READ_PROBLEM, T } from "../../lib/app/strings";
 import type { DocumentKind } from "../../lib/documents/schemas";
@@ -66,10 +66,9 @@ export default function Scan() {
   const read = () => {
     if (!kind || !front) return;
     const photos = kind === "pawn_ticket" && back ? [front, back] : [front];
-    void reader.start(async (signal) => {
-      const draft = await readPhotos(kind, photos, signal);
-      // Not randomUUID: browsers only offer that on https and localhost.
-      const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    void reader.start(async (signal, onRetry) => {
+      const draft = await readPhotos(kind, photos, signal, onRetry);
+      const id = randomId();
       await saveTicket({ id, createdAt: Date.now(), draft, confirmed: false, photos });
       router.replace(`/ticket/${id}`);
     });

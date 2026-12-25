@@ -17,6 +17,12 @@ const PHOTO_LIMITS: Record<string, string> = {
   L3: "The header is cut off in L3.jpg, so a missing lender name is not a misread",
 };
 
+/**
+ * --photos=DIR scores another copy of the photographed set, such as one shrunk by the app, with
+ * Extract only, which is what the app calls. It only prints: the M00 results are left alone.
+ */
+const PHOTOS = process.argv.find((a) => a.startsWith("--photos="))?.slice(9);
+
 interface Task { set: SetName; label: string; truth: Truth; pages: string[]; path: PathName }
 
 function loadTruth(file: string): Truth[] {
@@ -52,7 +58,7 @@ async function run(task: Task): Promise<Row> {
   const base = { set: task.set, id: task.label, kind, path: task.path };
   try {
     const result = await readDocument(kind, task.pages.map(toPage), task.path);
-    const dir = task.set === "real" ? "private/m00-real" : `private/m00-synthetic/${task.set}`;
+    const dir = PHOTOS ? `${PHOTOS}/results` : task.set === "real" ? "private/m00-real" : `private/m00-synthetic/${task.set}`;
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `${task.label}.${task.path.replace("+", "-")}.json`), JSON.stringify(result, null, 2));
     const rule = "interest_rule" in result.document ? ruleResult(task.truth, result.document) : null;
@@ -111,7 +117,7 @@ async function main() {
   };
   for (const truth of loadTruth("data/samples/testset/answer_key.json")) {
     const clean = findPages("data/samples/testset/images", truth);
-    const photo = findPages("data/samples/photos", truth);
+    const photo = findPages(PHOTOS ?? "data/samples/photos", truth);
     if (clean) add("clean", truth, truth.id, clean);
     else notes.push(`${truth.id}: clean image missing`);
     if (!photo) notes.push(`${truth.id}: photo missing`);
@@ -130,6 +136,7 @@ async function main() {
   // Optional: --set=clean or --set=photographed runs one set and keeps the others' last results.
   const only = process.argv.find((a) => a.startsWith("--set="))?.slice(6);
   if (only) tasks.splice(0, tasks.length, ...tasks.filter((t) => t.set === only));
+  if (PHOTOS) tasks.splice(0, tasks.length, ...tasks.filter((t) => t.set === "photographed" && t.path === "extract"));
   if (tasks.length === 0) throw new Error("there is nothing to run");
   const kept: Row[] = only && existsSync(ROWS_FILE)
     ? (JSON.parse(readFileSync(ROWS_FILE, "utf8")) as Row[]).filter((r) => r.set !== only)
@@ -146,6 +153,15 @@ async function main() {
       }
     }),
   );
+  if (PHOTOS) {
+    for (const row of fresh) for (const s of row.scores) if (!s.right) console.log(`${row.id} ${s.field}: expected ${s.expected}, read ${s.read}`);
+    const tally = (kind: Row["kind"]) => {
+      const list = fresh.filter((r) => r.kind === kind);
+      return `${list.filter(allRight).length}/${list.length}`;
+    };
+    console.log(`\n${PHOTOS}: ${tally("pawn_ticket")} tickets, ${tally("gold_loan_letter")} letters, median ${median(fresh.map((r) => r.seconds))!.toFixed(1)} s`);
+    return;
+  }
   const rows = [...kept, ...fresh];
   writeFileSync(ROWS_FILE, JSON.stringify(rows, null, 2));
   writeFileSync("docs/m00-results.md", report(rows, notes));

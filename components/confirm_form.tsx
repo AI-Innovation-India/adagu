@@ -135,10 +135,10 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     setDraft(other.current[kind] ?? changeKind(draft, kind));
     setTried(false);
   };
-  const readAgain = () => reader.start(async (signal) => {
+  const readAgain = () => reader.start(async (signal, onRetry) => {
     // A letter is read from one page.
     const pages = draft.kind === "pawn_ticket" ? photos : photos.slice(0, 1);
-    setDraft(await readPhotos(draft.kind, pages, signal));
+    setDraft(await readPhotos(draft.kind, pages, signal, onRetry));
     setReadAs(draft.kind);
   });
   const submit = () => {

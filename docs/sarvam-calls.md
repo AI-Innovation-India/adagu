@@ -21,6 +21,8 @@ Choices made here:
 - Extract returns a page and a box for each value but not its text, so the schema asks for a `source_text` with every field.
 - Table rows in the Extract schema use plain columns. With an object per cell, Extract found the rows but returned empty values.
 - The chat call repeats the field descriptions in the prompt, because the model followed the schema's shape but not its descriptions.
+- The app sends photos at most 1700 px on the longest side. [photo-size.md](photo-size.md) shows why.
+- A retried upload carries the same request ID, so a reading that is under way or up to 10 minutes old is shared, if the same server process gets the retry (`lib/app/recent_reads.ts`).
 - Status is polled every 2 seconds, so measured times can be up to 2 seconds above the real job time.
 - The app shows and speaks only our own Tamil templates. `/api/explain` and its checks are kept but no screen calls them. There, the model writes placeholders, never values. `checkSentences` in `lib/rules/explanation.ts` checks its text. After two rejected or failed tries, our own template is used.
 - Amounts and dates are sent to the voice as Tamil words made by `lib/rules/tamil_numbers.ts`, with `enable_preprocessing` off. How "₹1,24,471.23" or "9/1/2027" is read aloud is then fixed by tested code, not left to the speech model. The screen still shows digits.
