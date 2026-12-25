@@ -45,6 +45,17 @@ export function parseIndianDate(text: string | null): string | null {
   return null;
 }
 
+const LONG_MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ta: ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
+} as const;
+
+/** With the month in words, so a day and month can never be mistaken for each other. */
+export function formatDate(date: string, lang: "ta" | "en"): string {
+  const [y, m, d] = parts(date);
+  return `${d} ${LONG_MONTHS[lang][m - 1]} ${y}`;
+}
+
 const DAY_MS = 86_400_000;
 
 function parts(date: string): [number, number, number] {

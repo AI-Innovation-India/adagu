@@ -12,6 +12,10 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 **Every document in this repository is synthetic test data.** The shops, lenders, people, addresses, phone numbers and licence numbers are fictional.
 
+## Privacy
+
+Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. The server keeps nothing and logs no field values or images.
+
 ## Setup
 
 Needs Node 22 or later.
@@ -21,6 +25,8 @@ npm install
 git config core.hooksPath .githooks   # turns on the pre-push privacy check
 cp .env.example .env.local            # then fill in your own key
 npm test
+npm run dev                           # the app, on http://localhost:3000
+npm run build && npm run check:bundle # fails if a key could reach the browser
 npm run eval:vision                   # calls Sarvam's API and uses credits
 ```
 

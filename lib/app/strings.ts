@@ -1,0 +1,161 @@
+/** Every fixed word on screen, Tamil and English side by side. Legal wording is not here: see data/laws.json. */
+import type { DocumentKind } from "../documents/schemas";
+import type { Text } from "../rules/flags";
+import type { RuleProblem } from "../rules/interest";
+import type { RateUnit } from "../rules/normalise";
+import type { Convention } from "../rules/pawn";
+import type { Issue } from "./draft";
+import type { ReadProblem } from "./photo";
+
+export type Lang = "ta" | "en";
+
+export const KIND: Record<DocumentKind, Text> = {
+  pawn_ticket: { ta: "அடகுச் சீட்டு", en: "Pawn ticket" },
+  gold_loan_letter: { ta: "நகைக்கடன் கடிதம்", en: "Gold loan letter" },
+};
+export const KIND_HINT: Record<DocumentKind, Text> = {
+  pawn_ticket: { ta: "அடகுக் கடை தந்தது", en: "From a pawn shop" },
+  gold_loan_letter: { ta: "ஃபைனான்ஸ் கம்பெனி தந்தது", en: "From a finance company" },
+};
+
+export const FIELD: Record<string, Text> = {
+  shop: { ta: "கடையின் பெயர்", en: "Shop name" },
+  licence_no: { ta: "உரிம எண்", en: "Licence number" },
+  ticket_no: { ta: "சீட்டு எண்", en: "Ticket number" },
+  pawn_date: { ta: "அடகு வைத்த தேதி", en: "Pawn date" },
+  principal: { ta: "கடன் தொகை (அசல்)", en: "Loan amount (principal)" },
+  rate_number: { ta: "வட்டி விகிதம் (%)", en: "Interest rate (%)" },
+  rate_unit: { ta: "இந்த வட்டி எதற்கு?", en: "Rate is for" },
+  interest_rule: { ta: "வட்டி கணக்கிடும் முறை", en: "How interest is counted" },
+  lender: { ta: "நிறுவனத்தின் பெயர்", en: "Company name" },
+  loan_no: { ta: "கடன் எண்", en: "Loan number" },
+  loan_date: { ta: "கடன் வாங்கிய தேதி", en: "Loan date" },
+  processing_fee: { ta: "செயலாக்கக் கட்டணம்", en: "Processing charge" },
+  description: { ta: "பொருள்", en: "Item" },
+  gross_weight: { ta: "மொத்த எடை", en: "Gross weight" },
+  net_weight: { ta: "நிகர எடை", en: "Net weight" },
+  day_limit: { ta: "எத்தனை நாளுக்குள்", en: "Paid within" },
+};
+
+export const UNIT: Record<RateUnit, Text> = {
+  per_month: { ta: "மாதத்துக்கு", en: "Per month" },
+  per_annum: { ta: "ஆண்டுக்கு", en: "Per year" },
+};
+
+export const CONVENTION: Record<Convention, Text> = {
+  month_part_full: { ta: "மாதக் கணக்கு. சில நாள் கூடினாலும் முழு மாத வட்டி.", en: "By the month. Any extra days count as a full month." },
+  month_half_15: { ta: "மாதக் கணக்கு. கூடுதல் நாள் 15 வரை அரை மாதம்; அதற்கு மேல் முழு மாதம்.", en: "By the month. Up to 15 extra days count as half a month, more as a full month." },
+  annual_daily_365: { ta: "நாள் கணக்கு. ஆண்டுக்கு 365 நாள்.", en: "By the day, with 365 days in a year." },
+  monthly_daily_30: { ta: "நாள் கணக்கு. மாதத்துக்கு 30 நாள்.", en: "By the day, with 30 days in a month." },
+};
+
+export const ISSUE: Record<Issue, Text> = {
+  missing: { ta: "இதை நிரப்பவும்.", en: "Fill this in." },
+  unreadable: { ta: "இது புரியவில்லை. சீட்டைப் பார்த்து மீண்டும் எழுதவும்.", en: "This is not clear. Check the paper and type it again." },
+  after_today: { ta: "இந்தத் தேதி இன்னும் வரவில்லை. நாள்/மாதம்/ஆண்டு சரிபார்க்கவும்.", en: "This date is after today. Check the day, month and year." },
+  bad_amount: { ta: "இந்த எண்ணைச் சரிபார்க்கவும்.", en: "Check this number." },
+  fee_too_big: { ta: "கட்டணம் கடன் தொகையை விட அதிகமாக உள்ளது.", en: "The charge is more than the loan amount." },
+  no_rows: { ta: "கிடைக்கவில்லை. ஒரு வரியாவது சேர்க்கவும்.", en: "Not found. Add at least one row." },
+  slab_order: { ta: "நாட்களைச் சிறியதிலிருந்து பெரியதாக வரிசைப்படுத்தவும். “மேல்” என்ற வரி கடைசியில் வரவேண்டும்.", en: "Put the day limits in order, smallest first. The “above” row goes last." },
+  agreed_too_short: { ta: "12 மாதத்துக்கு மேல், 120 மாதம் வரை எழுதவும். இல்லையென்றால் காலியாக விடவும்.", en: "Enter more than 12 months, up to 120. Otherwise leave it empty." },
+};
+
+export const READ_PROBLEM: Record<ReadProblem, Text> = {
+  photo_unreadable: { ta: "இந்தப் படத்தைத் திறக்க முடியவில்லை. JPG அல்லது PNG படம் ஒன்றைத் தேர்ந்தெடுக்கவும்.", en: "This photo could not be opened. Choose a JPG or PNG photo." },
+  read_failed: { ta: "சீட்டைப் படிக்க முடியவில்லை. உங்கள் படம் அப்படியே உள்ளது; மீண்டும் முயற்சி செய்யவும்.", en: "The document could not be read. Your photo is still here, so you can try again." },
+  offline: { ta: "இணைய இணைப்பு கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சி செய்யவும்.", en: "No connection. Check your internet and try again." },
+  nothing_found: { ta: "படத்தில் எந்த விவரமும் கிடைக்கவில்லை. நல்ல வெளிச்சத்தில், முழுச் சீட்டும் தெரியும்படி படம் எடுக்கவும்.", en: "No details were found in the photo. Take it again in good light with the whole paper in view." },
+};
+
+export const RULE_PROBLEM: Record<RuleProblem, Text> = {
+  needs_convention: ISSUE.missing,
+  as_of_before_start: ISSUE.after_today,
+  past_last_slab: { ta: "கடிதத்தில் உள்ள கடைசி நாள் வரம்பு முடிந்துவிட்டது. அதற்குப் பிந்தைய வட்டி கடிதத்தில் இல்லாததால் கணக்கிட முடியவில்லை. நிறுவனத்தைக் கேளுங்கள்.", en: "The last day limit on the letter has passed, and the rate after it is not in the details. Ask the company, or check the rows." },
+  invalid_input: { ta: "இந்த விவரங்களை வைத்துக் கணக்கிட முடியவில்லை. விவரங்களைச் சரிபார்க்கவும்.", en: "These details cannot be worked out. Check them again." },
+};
+
+export const T = {
+  tagline: { ta: "அடகு நகைக்கு எவ்வளவு வட்டி, எப்போது கடைசித் தேதி என்று பாருங்கள்.", en: "See the interest and the last date for your pledged gold." },
+  myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
+  noTickets: { ta: "இன்னும் சீட்டு எதுவும் இல்லை. உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுத்துத் தொடங்குங்கள்.", en: "No tickets yet. Start with a photo of your pawn ticket or gold loan letter." },
+  newTicket: { ta: "சீட்டைப் படம் எடு", en: "Scan a ticket" },
+  onlyOnPhone: { ta: "உங்கள் சீட்டுகள் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்.", en: "Your tickets are saved only on this phone." },
+  photoIsSent: { ta: "படத்தில் உள்ளதைப் படிக்க, அது Sarvam AI சேவைக்கு அனுப்பப்படும். Adagu அதைச் சேமிக்காது.", en: "To be read, the photo is sent to Sarvam AI. Adagu's server does not keep it." },
+  storageFailed: { ta: "இந்த உலாவியில் சீட்டைச் சேமிக்க முடியவில்லை. Private / Incognito முறையில் இருந்தால் சாதாரண முறையில் திறக்கவும்.", en: "This browser could not save or open your tickets. If you are in a private window, use a normal one." },
+  toConfirm: { ta: "விவரங்களைச் சரிபார்க்க வேண்டும்", en: "Details still to be checked" },
+  whichPaper: { ta: "உங்களிடம் எது உள்ளது?", en: "Which paper do you have?" },
+  front: { ta: "முன்பக்கம்", en: "Front" },
+  back: { ta: "பின்பக்கம் (இருந்தால்)", en: "Back (if you have it)" },
+  letterPage: { ta: "வட்டி அட்டவணை உள்ள பக்கம்", en: "The page with the interest table" },
+  backHint: { ta: "வட்டி கணக்கிடும் முறை பெரும்பாலும் பின்பக்கத்தில் இருக்கும்.", en: "The way interest is counted is often on the back." },
+  camera: { ta: "படம் எடு", en: "Take photo" },
+  gallery: { ta: "ஃபோனிலிருந்து தேர்ந்தெடு", en: "Choose a photo" },
+  remove: { ta: "நீக்கு", en: "Remove" },
+  read: { ta: "படித்துக் காட்டு", en: "Read it" },
+  reading: { ta: "படிக்கிறது…", en: "Reading…" },
+  readingHint: { ta: "பொதுவாக 10 முதல் 20 நொடி ஆகும். இந்தத் திரையை மூட வேண்டாம்.", en: "This usually takes 10 to 20 seconds. Keep this screen open." },
+  seconds: { ta: "நொடி", en: "seconds" },
+  cancel: { ta: "நிறுத்து", en: "Cancel" },
+  retry: { ta: "மீண்டும் முயற்சி செய்", en: "Try again" },
+  checkTitle: { ta: "இது சரியா?", en: "Is this right?" },
+  checkIntro: { ta: "உங்கள் சீட்டுடன் ஒப்பிட்டுப் பாருங்கள். தவறு இருந்தால் திருத்துங்கள்.", en: "Compare each line with your paper. Correct anything that is wrong." },
+  paperType: { ta: "ஆவணத்தின் வகை", en: "Type of document" },
+  typeChanged: { ta: "வகையை மாற்றியுள்ளீர்கள். கிடைக்காத விவரங்களை நிரப்பவும், அல்லது படத்தை மீண்டும் படிக்கச் செய்யவும்.", en: "You changed the type. Fill in what is missing, or read the photo again." },
+  readAgain: { ta: "படத்தை மீண்டும் படி", en: "Read the photo again" },
+  printed: { ta: "படித்த வரி", en: "Read from" },
+  noSource: { ta: "படித்த வரி கிடைக்கவில்லை", en: "The line it came from was not returned" },
+  notFound: { ta: "கிடைக்கவில்லை / not found", en: "கிடைக்கவில்லை / not found" },
+  notMatched: { ta: "படித்த வரியைப் பார்த்துத் தேர்ந்தெடுக்கவும்", en: "Choose one, using the line that was read" },
+  notPrinted: { ta: "சீட்டில் இது இல்லை", en: "Not on the paper" },
+  choose: { ta: "தேர்ந்தெடுக்கவும்", en: "Choose" },
+  items: { ta: "அடகு வைத்த பொருட்கள்", en: "Pledged items" },
+  slabs: { ta: "வட்டி அட்டவணை", en: "Interest table" },
+  row: { ta: "வரி", en: "Row" },
+  addRow: { ta: "வரி சேர்", en: "Add a row" },
+  within: { ta: "{n} நாள் வரை", en: "Up to {n} days" },
+  after: { ta: "அதற்குப் பிறகு", en: "After that" },
+  optional: { ta: "விருப்பம் இருந்தால் சொல்லுங்கள்", en: "Optional questions" },
+  optionalHint: { ta: "தெரியாவிட்டால் காலியாக விடலாம்.", en: "Leave these empty if you are not sure." },
+  agreed: { ta: "ஒப்புக்கொண்ட மீட்புக் காலம் (மாதங்கள்)", en: "Agreed redemption period (months)" },
+  agreedHint: { ta: "ஓராண்டுக்கு மேல் கால அவகாசம் தர கடை ஒப்புக்கொண்டிருந்தால் மட்டும்.", en: "Only if the shop agreed to give you more than one year." },
+  received: { ta: "கையில் கிடைத்த தொகை", en: "Amount you were handed" },
+  extra: { ta: "வட்டி தவிர கேட்ட கூடுதல் கட்டணம்", en: "Extra charges, apart from interest" },
+  hasTamil: { ta: "சீட்டில் தமிழ் உள்ளதா?", en: "Is there Tamil on the ticket?" },
+  hasEnglish: { ta: "சீட்டில் ஆங்கிலம் உள்ளதா?", en: "Is there English on the ticket?" },
+  yes: { ta: "ஆம்", en: "Yes" },
+  no: { ta: "இல்லை", en: "No" },
+  unsure: { ta: "தெரியாது", en: "Not sure" },
+  fixFirst: { ta: "இன்னும் {n} இடங்களைச் சரிசெய்ய வேண்டும்.", en: "{n} to fix before you go on." },
+  confirm: { ta: "சரி, கணக்கிடு", en: "Confirm" },
+  asOf: { ta: "{date} நிலவரப்படி", en: "As of {date}" },
+  interestToday: { ta: "இன்று வரை வட்டி", en: "Interest owed today" },
+  total: { ta: "மொத்தம் கட்ட வேண்டியது", en: "Total to pay" },
+  principalPlus: { ta: "அசல் {p} + வட்டி {i}", en: "Principal {p} + interest {i}" },
+  daysSoFar: { ta: "{n} நாட்கள் ஆகின்றன", en: "{n} days so far" },
+  monthsCharged: { ta: "{n} மாத வட்டி", en: "{n} months charged" },
+  deadline: { ta: "மீட்கக் கடைசித் தேதி", en: "Redeem by" },
+  daysLeft: { ta: "இன்னும் {n} நாள்", en: "{n} days left" },
+  lastDay: { ta: "இன்றே கடைசி நாள்", en: "Today is the last day" },
+  daysPast: { ta: "{n} நாள் கடந்துவிட்டது", en: "{n} days ago" },
+  byAgreement: { ta: "நீங்கள் எழுதிய {n} மாத ஒப்பந்தக் காலத்தின்படி.", en: "Uses the agreed period of {n} months that you entered." },
+  nextSlab: { ta: "அடுத்த வட்டி விகிதம் தொடங்கும் தேதி", en: "Next interest slab starts" },
+  startsIn: { ta: "இன்னும் {n} நாளில்", en: "In {n} days" },
+  startsTomorrow: { ta: "நாளை", en: "Tomorrow" },
+  saveTitle: { ta: "முன்கூட்டியே கட்டினால் மிச்சம்", en: "You save by paying before then" },
+  payBy: { ta: "{date} அன்று கட்டினால் வட்டி", en: "Interest if you pay on {date}" },
+  payFrom: { ta: "{date} அன்று கட்டினால் வட்டி", en: "Interest if you pay on {date}" },
+  lastSlab: { ta: "நீங்கள் கடைசி வட்டி விகிதத்தில் உள்ளீர்கள். இதற்கு மேல் விகிதம் மாறாது என்று கடிதம் காட்டுகிறது.", en: "You are on the last rate in the letter's table. No later slab is listed." },
+  thingsToKnow: { ta: "கவனிக்க வேண்டியவை", en: "Things to know" },
+  lawSource: { ta: "சட்டத்தின் மூலம்", en: "Source" },
+  edit: { ta: "விவரங்களைத் திருத்து", en: "Edit details" },
+  delete: { ta: "இந்தச் சீட்டை நீக்கு", en: "Delete this ticket" },
+  deleteSure: { ta: "இந்தச் சீட்டும் அதன் படங்களும் நீக்கப்படும். தொடரலாமா?", en: "This deletes the ticket and its photos from this phone. Go ahead?" },
+  ticketMissing: { ta: "இந்தச் சீட்டு இந்த ஃபோனில் இல்லை.", en: "This ticket is not on this phone." },
+  loading: { ta: "திறக்கிறது…", en: "Opening…" },
+  noName: { ta: "பெயர் இல்லை", en: "No name" },
+  yourPhotos: { ta: "உங்கள் படம்", en: "Your photo" },
+} as const satisfies Record<string, Text>;
+
+/** Puts already worked-out values into a sentence. */
+export const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])).replace(/\b1 days\b/g, "1 day");

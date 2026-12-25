@@ -67,11 +67,19 @@ export interface Redemption {
   status: "OPEN" | "CLOSE" | "PAST";
 }
 
-/** Deadline = pawn date + 1 year + 7 days. On the deadline itself 0 days are left and it is still CLOSE. */
-export function redemption(pawnDate: string, asOf: string): RuleResult<Redemption> {
+/** An agreement can only lengthen the year, so a period of 12 months or less is refused. */
+export const isAgreedPeriod = (months: number) => Number.isSafeInteger(months) && months > 12 && months <= 120;
+
+/**
+ * Deadline = pawn date + 1 year + 7 days, or pawn date + the period agreed with the shop.
+ * No grace days are added to an agreed period, so the date shown is never too late.
+ * On the deadline itself 0 days are left and it is still CLOSE.
+ */
+export function redemption(pawnDate: string, asOf: string, agreedMonths: number | null = null): RuleResult<Redemption> {
   if (!isIsoDate(pawnDate) || !isIsoDate(asOf)) return problem("invalid_input");
+  if (agreedMonths !== null && !isAgreedPeriod(agreedMonths)) return problem("invalid_input");
   if (asOf < pawnDate) return problem("as_of_before_start");
-  const deadline = addDays(addMonths(pawnDate, 12), 7);
+  const deadline = agreedMonths === null ? addDays(addMonths(pawnDate, 12), 7) : addMonths(pawnDate, agreedMonths);
   const daysLeft = daysBetween(asOf, deadline);
   return { ok: true, deadline, daysLeft, status: daysLeft < 0 ? "PAST" : daysLeft <= CLOSE_DAYS ? "CLOSE" : "OPEN" };
 }

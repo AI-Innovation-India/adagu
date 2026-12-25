@@ -5,7 +5,7 @@ import { SarvamError, sarvamFetch } from "./client";
 
 export const VISION_MODEL = "sarvam-vision-v1";
 const POLL_MS = 2_000;
-const JOB_TIMEOUT_MS = 180_000;
+const JOB_TIMEOUT_MS = 90_000; // reads took 10 to 17 s in M00, and a person is waiting
 
 export interface Page {
   filename: string;

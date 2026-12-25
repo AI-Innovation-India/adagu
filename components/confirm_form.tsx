@@ -1,0 +1,248 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  changeKind, confirmDraft, emptyRow, FIELDS, parseField, type Answers, type Draft, type DraftField, type FieldSpec, type Issue,
+} from "../lib/app/draft";
+import { readPhotos } from "../lib/app/photo";
+import { CONVENTION, FIELD, fill, ISSUE, KIND, T, UNIT } from "../lib/app/strings";
+import type { DocumentKind } from "../lib/documents/schemas";
+import { formatDate } from "../lib/rules/dates";
+import { formatRupees } from "../lib/rules/interest";
+import { CONVENTIONS } from "../lib/rules/pawn";
+import { useLang } from "./lang";
+import { Reading, useReader } from "./reading";
+
+/** How our code understood the text, so 02/01/2026 is seen as 2 January before anything is worked out. */
+function useMeaning() {
+  const { lang, t } = useLang();
+  return (type: FieldSpec["type"], text: string): string | null => {
+    if (!text.trim()) return null;
+    const value = parseField(type, text);
+    if (value === undefined) return null;
+    if (type === "date") return formatDate(value as string, lang);
+    if (type === "money") return formatRupees(value as number);
+    if (type === "rate") return `${value}%`;
+    if (type === "limit") return value === null ? t(T.after) : fill(t(T.within), { n: value as number });
+    return null;
+  };
+}
+
+function FieldInput({ id, spec, field, issue, onChange }: {
+  id: string; spec: FieldSpec; field: DraftField; issue: Issue | undefined; onChange: (field: DraftField) => void;
+}) {
+  const { t } = useLang();
+  const meaning = useMeaning()(spec.type, field.value);
+  const empty = !field.value.trim() && !field.absent;
+  const set = (value: string) => onChange({ source: field.source, value });
+  // Amber as soon as it is known to be missing; other issues appear after Confirm is pressed.
+  const amber = empty || issue !== undefined;
+  const common = { id, "aria-invalid": amber, "aria-describedby": `${id}-help` };
+  const label = t(FIELD[spec.name]!);
+  return (
+    <div className={`field ${amber ? "amber" : ""}`} data-field={id}>
+      {spec.type === "convention" ? (
+        <fieldset id={id} tabIndex={-1} aria-describedby={`${id}-help`}>
+          <legend>{label}</legend>
+          {CONVENTIONS.map((c) => (
+            <label key={c} className="choice">
+              <input type="radio" name={id} value={c} checked={field.value === c} onChange={() => set(c)} />
+              <span>{t(CONVENTION[c])}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <>
+          <label htmlFor={id}>{label}</label>
+          {spec.type === "unit" ? (
+            <select {...common} value={field.value} onChange={(e) => set(e.target.value)}>
+              <option value="">{t(T.choose)}</option>
+              {(["per_month", "per_annum"] as const).map((u) => <option key={u} value={u}>{t(UNIT[u])}</option>)}
+            </select>
+          ) : (
+            <input {...common} type="text" autoComplete="off" value={field.value} disabled={field.absent}
+              placeholder={spec.type === "date" ? "dd/mm/yyyy" : undefined}
+              inputMode={spec.type === "rate" ? "decimal" : undefined} onChange={(e) => set(e.target.value)} />
+          )}
+        </>
+      )}
+      <div id={`${id}-help`}>
+        {meaning && <p className="meaning">= {meaning}</p>}
+        {empty && <p className="problem">{field.source ? t(T.notMatched) : t(T.notFound)}</p>}
+        {!empty && issue && <p className="problem">{t(ISSUE[issue])}</p>}
+        {field.source
+          ? <p className="source"><span>{t(T.printed)}:</span> <q>{field.source}</q></p>
+          : !empty && !field.absent && <p className="source">{t(T.noSource)}</p>}
+      </div>
+      {spec.canBeAbsent && (empty || field.absent) && (
+        <label className="choice small">
+          <input type="checkbox" checked={field.absent ?? false}
+            onChange={(e) => onChange({ value: "", source: field.source, ...(e.target.checked && { absent: true }) })} />
+          <span>{t(T.notPrinted)}</span>
+        </label>
+      )}
+    </div>
+  );
+}
+
+function AnswerInput({ name, label, hint, value, issue, type, onChange }: {
+  name: keyof Answers; label: string; hint?: string; value: string; issue: Issue | undefined; type: "money" | "months"; onChange: (value: string) => void;
+}) {
+  const { t } = useLang();
+  const meaning = useMeaning()(type === "money" ? "money" : "text", value);
+  const id = `answers.${name}`;
+  return (
+    <div className={`field ${issue ? "amber" : ""}`} data-field={id}>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="text" inputMode={type === "money" ? "decimal" : "numeric"} autoComplete="off" value={value}
+        aria-invalid={issue !== undefined} aria-describedby={`${id}-help`} onChange={(e) => onChange(e.target.value)} />
+      <div id={`${id}-help`}>
+        {hint && <p className="hint">{hint}</p>}
+        {meaning && <p className="meaning">= {meaning}</p>}
+        {issue && <p className="problem">{t(ISSUE[issue])}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmForm({ initial, photos, asOf, onConfirm }: {
+  initial: Draft; photos: Blob[]; asOf: string; onConfirm: (draft: Draft) => void;
+}) {
+  const { t } = useLang();
+  const [draft, setDraft] = useState(initial);
+  const [tried, setTried] = useState(false);
+  /** The type the photo was last read as. */
+  const [readAs, setReadAs] = useState(initial.kind);
+  /** What was entered under the other type, in case the person switches back. */
+  const other = useRef<Partial<Record<DocumentKind, Draft>>>({});
+  const reader = useReader();
+
+  const spec = FIELDS[draft.kind];
+  const checked = confirmDraft(draft, asOf);
+  const issues = checked.ok ? {} : checked.issues;
+  const shown = (key: string) => (tried ? issues[key] : undefined);
+  const setAnswer = (name: keyof Answers) => (value: string) =>
+    setDraft((d) => ({ ...d, answers: { ...d.answers, [name]: value } as Answers }));
+
+  const switchTo = (kind: DocumentKind) => {
+    if (kind === draft.kind) return;
+    other.current[draft.kind] = draft;
+    setDraft(other.current[kind] ?? changeKind(draft, kind));
+    setTried(false);
+  };
+  const readAgain = () => reader.start(async (signal) => {
+    // A letter is read from one page.
+    const pages = draft.kind === "pawn_ticket" ? photos : photos.slice(0, 1);
+    setDraft(await readPhotos(draft.kind, pages, signal));
+    setReadAs(draft.kind);
+  });
+  const submit = () => {
+    if (checked.ok) return onConfirm(draft);
+    setTried(true);
+    const key = Object.keys(issues)[0]!;
+    requestAnimationFrame(() => {
+      const target = document.getElementById(key);
+      target?.scrollIntoView({ block: "center" });
+      target?.focus({ preventScroll: true });
+    });
+  };
+
+  if (reader.busy) return <Reading reader={reader} />;
+  return (
+    <form className="confirm" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <h1>{t(T.checkTitle)}</h1>
+      <p>{t(T.checkIntro)}</p>
+      <Photos photos={photos} />
+
+      <fieldset className="kinds">
+        <legend>{t(T.paperType)}</legend>
+        {(Object.keys(FIELDS) as DocumentKind[]).map((kind) => (
+          <label key={kind} className="choice">
+            <input type="radio" name="kind" value={kind} checked={draft.kind === kind} onChange={() => switchTo(kind)} />
+            <span>{t(KIND[kind])}</span>
+          </label>
+        ))}
+      </fieldset>
+      {draft.kind !== readAs && (
+        <div className="notice">
+          <p>{t(T.typeChanged)}</p>
+          {photos.length > 0 && <button type="button" onClick={readAgain}>{t(T.readAgain)}</button>}
+        </div>
+      )}
+      {reader.problem && <p role="alert" className="error">{reader.problem}</p>}
+
+      {spec.fields.map((s) => (
+        <FieldInput key={`${draft.kind}.${s.name}`} id={s.name} spec={s} field={draft.fields[s.name]!} issue={shown(s.name)}
+          onChange={(field) => setDraft((d) => ({ ...d, fields: { ...d.fields, [s.name]: field } }))} />
+      ))}
+
+      <section id="rows" tabIndex={-1} className="rows">
+        <h2>{t(spec.rows === "items" ? T.items : T.slabs)}</h2>
+        {(draft.rows.length === 0 || shown("rows")) && (
+          <p className="problem boxed">{t(ISSUE[draft.rows.length === 0 ? "no_rows" : shown("rows")!])}</p>
+        )}
+        {draft.rows.map((row, i) => (
+          <fieldset key={i} className="row">
+            <legend>{t(T.row)} {i + 1}</legend>
+            {spec.columns.map((s) => (
+              <FieldInput key={s.name} id={`rows.${i}.${s.name}`} spec={s} field={row[s.name]!} issue={shown(`rows.${i}.${s.name}`)}
+                onChange={(field) => setDraft((d) => ({ ...d, rows: d.rows.map((r, j) => (j === i ? { ...r, [s.name]: field } : r)) }))} />
+            ))}
+            <button type="button" className="quiet" aria-label={`${t(T.row)} ${i + 1}: ${t(T.remove)}`}
+              onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, j) => j !== i) }))}>{t(T.remove)}</button>
+          </fieldset>
+        ))}
+        <button type="button" onClick={() => setDraft((d) => ({ ...d, rows: [...d.rows, emptyRow(d.kind)] }))}>{t(T.addRow)}</button>
+      </section>
+
+      {draft.kind === "pawn_ticket" && (
+        <section className="optional">
+          <h2>{t(T.optional)}</h2>
+          <p>{t(T.optionalHint)}</p>
+          <AnswerInput name="agreedMonths" type="months" label={t(T.agreed)} hint={t(T.agreedHint)} value={draft.answers.agreedMonths}
+            issue={shown("answers.agreedMonths")} onChange={setAnswer("agreedMonths")} />
+          <AnswerInput name="received" type="money" label={t(T.received)} value={draft.answers.received}
+            issue={shown("answers.received")} onChange={setAnswer("received")} />
+          <AnswerInput name="extraCharges" type="money" label={t(T.extra)} value={draft.answers.extraCharges}
+            issue={shown("answers.extraCharges")} onChange={setAnswer("extraCharges")} />
+          {(["hasTamil", "hasEnglish"] as const).map((name) => (
+            <fieldset key={name} className="inline">
+              <legend>{t(T[name])}</legend>
+              {([["yes", T.yes], ["no", T.no], ["", T.unsure]] as const).map(([value, text]) => (
+                <label key={value} className="choice">
+                  <input type="radio" name={name} checked={draft.answers[name] === value} onChange={() => setAnswer(name)(value)} />
+                  <span>{t(text)}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </section>
+      )}
+
+      <div className="submit">
+        <p role="status">{tried && !checked.ok && fill(t(T.fixFirst), { n: Object.keys(issues).length })}</p>
+        <button type="submit" className="main">{t(T.confirm)}</button>
+      </div>
+    </form>
+  );
+}
+
+function Photos({ photos }: { photos: Blob[] }) {
+  const { t } = useLang();
+  const [urls, setUrls] = useState<string[]>([]);
+  useEffect(() => {
+    const made = photos.map((p) => URL.createObjectURL(p));
+    setUrls(made);
+    return () => made.forEach((u) => URL.revokeObjectURL(u));
+  }, [photos]);
+  if (urls.length === 0) return null;
+  return (
+    <div className="photos">
+      {urls.map((url, i) => (
+        <details key={url}>
+          <summary>{t(T.yourPhotos)} {i + 1}</summary>
+          <img src={url} alt={`${t(T.yourPhotos)} ${i + 1}`} />
+        </details>
+      ))}
+    </div>
+  );
+}

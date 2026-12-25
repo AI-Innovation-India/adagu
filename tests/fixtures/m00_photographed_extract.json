@@ -1,0 +1,551 @@
+{
+ "about": "Fields Sarvam Extract returned in M00 for phone photos of the synthetic documents. Fictional data only.",
+ "documents": {
+  "T1": {
+   "shop": {
+    "value": "SRI VELLIMALALAI PAWN BROKERS",
+    "source_text": "SRI VELLIMALALAI PAWN BROKERS"
+   },
+   "licence_no": {
+    "value": "PB/TEST/0411/2024",
+    "source_text": "உரிம எண் / Licence No: PB/TEST/0411/2024 · தொலைபேசி / Ph: 00000 00001"
+   },
+   "ticket_no": {
+    "value": "VM-2026-0817-031",
+    "source_text": "Ticket No: VM-2026-0817-031"
+   },
+   "pawn_date": {
+    "value": "17-08-2026",
+    "source_text": "சீட்டு எண் / Ticket No: | VM-2026-0817-031 | தேதி / Date: | 17-08-2026"
+   },
+   "principal": {
+    "value": "45,000/-",
+    "source_text": "Principal"
+   },
+   "rate_number": {
+    "value": "1.25%",
+    "source_text": "வட்டி / Interest: 1.25% மாதம் / per month"
+   },
+   "rate_unit": {
+    "value": "per month",
+    "source_text": "வட்டி / Interest: 1.25% மாதம் / per month"
+   },
+   "interest_rule": {
+    "value": "Interest is per month. Any part of a month is charged as a full month.",
+    "source_text": "Interest is per month. Any part of a month is charged as a full month."
+   },
+   "items": [
+    {
+     "description": {
+      "value": "தங்கச் சங்கிலி / Gold chain",
+      "source_text": "Gold chain | 22K"
+     },
+     "gross_weight": {
+      "value": "16.400",
+      "source_text": "Gold chain | 22K"
+     },
+     "net_weight": {
+      "value": "15.900",
+      "source_text": "Gold chain | 22K"
+     }
+    },
+    {
+     "description": {
+      "value": "தங்க வளையல் / Gold bangles (2)",
+      "source_text": "Gold bangles (2) | 22K"
+     },
+     "gross_weight": {
+      "value": "20.150",
+      "source_text": "Gold bangles (2) | 22K"
+     },
+     "net_weight": {
+      "value": "19.600",
+      "source_text": "Gold bangles (2) | 22K"
+     }
+    }
+   ]
+  },
+  "T2": {
+   "shop": {
+    "value": "Annai Thangam Adagu Kadai",
+    "source_text": "Annai Thangam Adagu Kadai"
+   },
+   "licence_no": {
+    "value": "TPB-9999-TEST",
+    "source_text": "Lic No. TPB-9999-TEST Ph. 00000 00002"
+   },
+   "ticket_no": {
+    "value": "1287",
+    "source_text": "No."
+   },
+   "pawn_date": {
+    "value": "02/01/2026",
+    "source_text": "Date"
+   },
+   "principal": {
+    "value": "28,500/-",
+    "source_text": "Amount"
+   },
+   "rate_number": {
+    "value": "14%",
+    "source_text": "1. வட்டி ஆண்டுக்கு 14%, நாள் கணக்கில் (ஆண்டுக்கு 365 நாள்)."
+   },
+   "rate_unit": {
+    "value": "ஆண்டுக்கு",
+    "source_text": "1. வட்டி ஆண்டுக்கு 14%, நாள் கணக்கில் (ஆண்டுக்கு 365 நாள்)."
+   },
+   "interest_rule": {
+    "value": "Interest is 14% per annum, charged by the day on a 365-day year.",
+    "source_text": "Interest is 14% per annum, charged by the day on a 365-day year."
+   },
+   "items": [
+    {
+     "description": {
+      "value": "தாலிக்கொடி 22K",
+      "source_text": "நகை / Article | தாலிக்கொடி 22K மொத்த எடை / Gross wt | 24.300 g நிகர எடை / Net wt | 22.800 g"
+     },
+     "gross_weight": {
+      "value": "24.300 g",
+      "source_text": "நகை / Article | தாலிக்கொடி 22K மொத்த எடை / Gross wt | 24.300 g நிகர எடை / Net wt | 22.800 g"
+     },
+     "net_weight": {
+      "value": "22.800 g",
+      "source_text": "நகை / Article | தாலிக்கொடி 22K மொத்த எடை / Gross wt | 24.300 g நிகர எடை / Net wt | 22.800 g"
+     }
+    }
+   ]
+  },
+  "T3": {
+   "shop": {
+    "value": "K.V.S. BANKERS (PAWN)",
+    "source_text": "K.V.S. BANKERS (PAWN)"
+   },
+   "licence_no": {
+    "value": "TEST/00/1987",
+    "source_text": "LIC.No.TEST/00/1987 Ph 00000 00003"
+   },
+   "ticket_no": {
+    "value": "B-4471",
+    "source_text": "TKT NO B-4471"
+   },
+   "pawn_date": {
+    "value": "10.11.2025",
+    "source_text": "DATE 10.11.2025"
+   },
+   "principal": {
+    "value": "12,000.00",
+    "source_text": "LOAN Rs. 12,000.00"
+   },
+   "rate_number": {
+    "value": "2%",
+    "source_text": "INTEREST 2% P.M."
+   },
+   "rate_unit": {
+    "value": "P.M.",
+    "source_text": "INTEREST 2% P.M."
+   },
+   "interest_rule": {
+    "value": "Interest per month. Up to 15 days = half monthly more than 15 days = full month.",
+    "source_text": null
+   },
+   "items": [
+    {
+     "description": {
+      "value": "மோதிரம் / Ring 22K",
+      "source_text": "Ring 22K"
+     },
+     "gross_weight": {
+      "value": "4.120",
+      "source_text": "Ring 22K"
+     },
+     "net_weight": {
+      "value": "3.950",
+      "source_text": "Ring 22K"
+     }
+    },
+    {
+     "description": {
+      "value": "தோடு (ஜோடி) / Ear studs (pair) 22K",
+      "source_text": "Ear studs (pair) 22K"
+     },
+     "gross_weight": {
+      "value": "3.600",
+      "source_text": "Ear studs (pair) 22K"
+     },
+     "net_weight": {
+      "value": "3.200",
+      "source_text": "Ear studs (pair) 22K"
+     }
+    }
+   ]
+  },
+  "T4": {
+   "shop": {
+    "value": "Mayil Jewel Loan Centre",
+    "source_text": "Mayil Jewel Loan Centre"
+   },
+   "licence_no": {
+    "value": "PBL-TEST-5521",
+    "source_text": "Licence: PBL-TEST-5521"
+   },
+   "ticket_no": {
+    "value": "MJ/25-26/00918",
+    "source_text": "Ticket: MJ/25-26/00918"
+   },
+   "pawn_date": {
+    "value": "04 Mar 2026",
+    "source_text": "Date / தேதி | 04 Mar 2026 | Name / பெயர் | A. Joseph Arulraj (அ. ஜோசப் அருள்ராஜ்)"
+   },
+   "principal": {
+    "value": "86,000.00",
+    "source_text": "₹ 86,000.00"
+   },
+   "rate_number": {
+    "value": "18%",
+    "source_text": "1. ஆண்டு வட்டி 18%, நாள் கணக்கில் (365 நாள்)."
+   },
+   "rate_unit": {
+    "value": "p.a.",
+    "source_text": "Interest / வட்டி: 18% p.a."
+   },
+   "interest_rule": {
+    "value": "18% per annum, calculated per day on 365 days.",
+    "source_text": "18% per annum, calculated per day on 365 days."
+   },
+   "items": [
+    {
+     "description": {
+      "value": "Gold மோதிரம் stone வைத்தது - 2 nos",
+      "source_text": "1 | Gold மோதிரம் stone வைத்தது - 2 nos | 22K | 9.840 | 8.900"
+     },
+     "gross_weight": {
+      "value": "9.840",
+      "source_text": "1 | Gold மோதிரம் stone வைத்தது - 2 nos | 22K | 9.840 | 8.900"
+     },
+     "net_weight": {
+      "value": "8.900",
+      "source_text": "1 | Gold மோதிரம் stone வைத்தது - 2 nos | 22K | 9.840 | 8.900"
+     }
+    },
+    {
+     "description": {
+      "value": "Chain with dollar (டாலர்)",
+      "source_text": "2 | Chain with dollar (டாலர்) | 22K | 21.500 | 20.700"
+     },
+     "gross_weight": {
+      "value": "21.500",
+      "source_text": "2 | Chain with dollar (டாலர்) | 22K | 21.500 | 20.700"
+     },
+     "net_weight": {
+      "value": "20.700",
+      "source_text": "2 | Chain with dollar (டாலர்) | 22K | 21.500 | 20.700"
+     }
+    },
+    {
+     "description": {
+      "value": "ஜிமிக்கி jhumka 1 pair",
+      "source_text": "jhumka 1 pair | 22K"
+     },
+     "gross_weight": {
+      "value": "11.260",
+      "source_text": "jhumka 1 pair | 22K"
+     },
+     "net_weight": {
+      "value": "10.150",
+      "source_text": "jhumka 1 pair | 22K"
+     }
+    },
+    {
+     "description": {
+      "value": "Baby bracelet கை காப்பு",
+      "source_text": "4 | Baby bracelet கை காப்பு | 18K | 5.400 | 5.100"
+     },
+     "gross_weight": {
+      "value": "5.400",
+      "source_text": "4 | Baby bracelet கை காப்பு | 18K | 5.400 | 5.100"
+     },
+     "net_weight": {
+      "value": "5.100",
+      "source_text": "4 | Baby bracelet கை காப்பு | 18K | 5.400 | 5.100"
+     }
+    }
+   ]
+  },
+  "T5": {
+   "shop": {
+    "value": "Thiruvarul Finance & Pawn",
+    "source_text": "Thiruvarul Finance & Pawn - 0000/TEST/PB/2023"
+   },
+   "licence_no": {
+    "value": null,
+    "source_text": null
+   },
+   "ticket_no": {
+    "value": "TF 2026 / 552",
+    "source_text": "TF 2026 / 552"
+   },
+   "pawn_date": {
+    "value": "20 ஜூன் 2026",
+    "source_text": "20 ஜூன் 2026"
+   },
+   "principal": {
+    "value": "36,750/-",
+    "source_text": "36,750/-"
+   },
+   "rate_number": {
+    "value": "1.5%",
+    "source_text": "1. மாத வட்டி 1.5%. நாள் ஒன்றுக்கு மாத வட்டியில் 1/30 பங்கு."
+   },
+   "rate_unit": {
+    "value": "per month",
+    "source_text": "1.5% per month, charged per day at 1/30 of the monthly rate."
+   },
+   "interest_rule": {
+    "value": "1.5% per month, charged per day at 1/30 of the monthly rate.",
+    "source_text": "1.5% per month, charged per day at 1/30 of the monthly rate."
+   },
+   "items": [
+    {
+     "description": {
+      "value": "தங்க நெக்லஸ் Gold necklace - 22K",
+      "source_text": "1. தங்க நெக்லஸ் Gold necklace - 22K மொ.எடை / Gross 28.000 g நி.எடை / Net 26.400 g"
+     },
+     "gross_weight": {
+      "value": "28.000 g",
+      "source_text": "1. தங்க நெக்லஸ் Gold necklace - 22K மொ.எடை / Gross 28.000 g நி.எடை / Net 26.400 g"
+     },
+     "net_weight": {
+      "value": "26.400 g",
+      "source_text": "1. தங்க நெக்லஸ் Gold necklace - 22K மொ.எடை / Gross 28.000 g நி.எடை / Net 26.400 g"
+     }
+    },
+    {
+     "description": {
+      "value": "வெள்ளிக் கொலுசு (ஜோடி) Silver anklets (pair) 925 silver",
+      "source_text": "2. வெள்ளிக் கொலுசு (ஜோடி) Silver anklets (pair) 925 silver மொ.எடை / Gross 62.500 g நி.எடை / Net 60.000 g"
+     },
+     "gross_weight": {
+      "value": "62.500 g",
+      "source_text": "2. வெள்ளிக் கொலுசு (ஜோடி) Silver anklets (pair) 925 silver மொ.எடை / Gross 62.500 g நி.எடை / Net 60.000 g"
+     },
+     "net_weight": {
+      "value": "60.000 g",
+      "source_text": "2. வெள்ளிக் கொலுசு (ஜோடி) Silver anklets (pair) 925 silver மொ.எடை / Gross 62.500 g நி.எடை / Net 60.000 g"
+     }
+    }
+   ]
+  },
+  "L1": {
+   "lender": {
+    "value": "Ponnoli Gold Finance Ltd",
+    "source_text": "Ponnoli Gold Finance Ltd"
+   },
+   "loan_no": {
+    "value": "GL/TEST/2026/04418",
+    "source_text": "Name | K. Vasanthi | Loan No | GL/TEST/2026/04418"
+   },
+   "loan_date": {
+    "value": "01/10/2026",
+    "source_text": "Customer ID | PG-TEST-000123 | Date | 01/10/2026"
+   },
+   "principal": {
+    "value": "Rs. 1,20,000.00",
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 1,20,000.00"
+   },
+   "processing_fee": {
+    "value": "0",
+    "source_text": "Processing charge Rs. 0"
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "30 days",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_number": {
+      "value": "13.5%",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_number": {
+      "value": "16%",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_number": {
+      "value": "20%",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_number": {
+      "value": "24%",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     }
+    }
+   ]
+  },
+  "L2": {
+   "lender": {
+    "value": "Venmugil Gold Credit Pvt Ltd",
+    "source_text": "Venmugil Gold Credit Pvt Ltd"
+   },
+   "loan_no": {
+    "value": "VGC/NZP/26/00071",
+    "source_text": "Loan No / கடன் எண் | VGC/NZP/26/00071"
+   },
+   "loan_date": {
+    "value": "10-07-2026",
+    "source_text": "Date"
+   },
+   "principal": {
+    "value": "Rs. 75,500.00",
+    "source_text": "Loan Amount / கடன் தொகை | Rs. 75,500.00"
+   },
+   "processing_fee": {
+    "value": "Rs. 377.50",
+    "source_text": "Processing Charge | செயலாக்க கட்டணம் Rs. 377 50"
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     },
+     "rate_number": {
+      "value": "1.25%",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     },
+     "rate_number": {
+      "value": "1.5%",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     },
+     "rate_number": {
+      "value": "2%",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     }
+    }
+   ]
+  },
+  "L3": {
+   "lender": {
+    "value": "Kalvarayan Gold Loans Ltd",
+    "source_text": "Rs. 2,40,000.00. On demand, I promise to pay Kalvarayan Gold Loans Ltd or order the sum of Rupees Two Lakh Forty Thousand only, with interest at the rate stated in this letter, for value received."
+   },
+   "loan_no": {
+    "value": "KG-TP-2026-0214-09",
+    "source_text": "Name | S. Farida Begum | Loan No | KG-TP-2026-0214-09"
+   },
+   "loan_date": {
+    "value": "14 Feb 2026",
+    "source_text": "Customer ID | KGL-TEST-55102 | Date | 14 Feb 2026"
+   },
+   "principal": {
+    "value": "2,40,000/-",
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 2,40,000/-"
+   },
+   "processing_fee": {
+    "value": "1200",
+    "source_text": null
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     },
+     "rate_number": {
+      "value": "18%",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     },
+     "rate_number": {
+      "value": "22%",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     },
+     "rate_number": {
+      "value": "26%",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     }
+    }
+   ]
+  }
+ }
+}

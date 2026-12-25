@@ -33,6 +33,8 @@ export interface TicketFacts {
   principalPaise: number;
   pawnDate: string;
   asOf: string;
+  /** Longer redemption period agreed with the shop, in months. */
+  agreedMonths?: number | null;
   /** What the user says they were handed. Null if they did not answer. */
   receivedPaise: number | null;
   /** Total of the extra charges the user typed. */
@@ -65,7 +67,7 @@ export function documentNotes(facts: DocumentFacts, laws: readonly LawRow[] = LA
   if (!isPrincipal(principalPaise) || !isAmount(extraChargesPaise) || (receivedPaise !== null && !isAmount(receivedPaise))) {
     return problem("invalid_input");
   }
-  const window = redemption(facts.pawnDate, facts.asOf);
+  const window = redemption(facts.pawnDate, facts.asOf, facts.agreedMonths);
   if (!window.ok) return window;
 
   const flags: Flag[] = [];

@@ -10,6 +10,8 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "check:bundle": "node scripts/check_bundle.mjs",
+    "check:flow": "vitest run tests/confirm_flow.test.tsx",
     "typecheck": "tsc --noEmit",
     "samples": "node scripts/prepare_samples.mjs",
     "eval:vision": "tsx scripts/eval_vision.ts"
