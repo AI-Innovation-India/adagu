@@ -30,8 +30,11 @@ function looksSecret(text) {
   return false;
 }
 
-/** Remove the long hashes that are supposed to be there: npm integrity and manifest SHA-256s. */
+const INDIA_CODE_FILE = /https:\/\/indiacode\.gov\.in\/server\/api\/core\/bitstreams\/[0-9a-f-]{36}\/content/g;
+
+/** Remove long ids that are supposed to be there: npm integrity, manifest SHA-256s, India Code file links. */
 function withoutKnownHashes(path, text) {
+  if (path === "data/laws.json") return text.replace(INDIA_CODE_FILE, "");
   if (path === "package-lock.json") return text.replace(/"integrity": "sha(?:512|384|256|1)-[^"]*"/g, "");
   if (path === MANIFEST) return text.replace(/"sha256": "[0-9a-f]{64}"/g, "");
   return text;

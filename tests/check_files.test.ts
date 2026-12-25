@@ -19,6 +19,13 @@ describe("text", () => {
     expect(text("ab12".repeat(10)).join()).toMatch(/token/);
     expect(text("x my-key y", { secrets: ["my-key"] }).join()).toMatch(/environment/);
   });
+  test("an India Code file link is allowed only in laws.json, and only the link", () => {
+    const id = ["a1b2c3d4", "a1b2", "a1b2", "a1b2", "a1b2c3d4e5f6"].join("-");
+    const link = `https://indiacode.gov.in/server/api/core/bitstreams/${id}/content`;
+    expect(checkText("data/laws.json", link)).toEqual([]);
+    expect(checkText("data/laws.json", id).join()).toMatch(/token/);
+    expect(text(link).join()).toMatch(/token/);
+  });
   test("allows ordinary text", () => {
     for (const s of ["00000 00001", "2026-12-25T00:00:00Z", "GL/TEST/2026/04418", "https://docs.sarvam.ai/api/api-guides-tutorials/document-ai/how-to/extract", "5876543210"])
       expect(text(s)).toEqual([]);

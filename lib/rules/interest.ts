@@ -38,6 +38,12 @@ export function interestPaise(principalPaise: number, annual: Fraction, yearsNum
 /** Whole paise, more than zero, up to 100 crore rupees so sums stay exact. */
 export const isPrincipal = (paise: number) => Number.isSafeInteger(paise) && paise > 0 && paise <= 1e11;
 
+/** Paise for display, grouped the Indian way: 12447123 is "₹1,24,471.23". */
+export function formatRupees(paise: number): string {
+  const [whole, decimals] = formatPaise(paise).split(".") as [string, string];
+  return `${whole.startsWith("-") ? "-" : ""}₹${whole.replace("-", "").replace(/\B(?=(\d{2})*\d{3}$)/g, ",")}.${decimals}`;
+}
+
 /** Paise as rupees with two decimals: 281250 is "2812.50". */
 export function formatPaise(paise: number): string {
   if (!Number.isSafeInteger(paise)) throw new RangeError("paise must be a whole number");
