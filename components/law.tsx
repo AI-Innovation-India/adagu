@@ -1,0 +1,19 @@
+"use client";
+import { T } from "../lib/app/strings";
+import type { LawRow } from "../lib/rules/laws";
+import { useLang } from "./lang";
+
+/** A row of data/laws.json with its citation. The screen that shows it must also show LEGAL_NOTICE. */
+export function Law({ row }: { row: LawRow }) {
+  const { lang, t } = useLang();
+  return (
+    <div className="law">
+      <p>{lang === "ta" ? row.plain_ta : row.plain_en}</p>
+      <p className="law-source">
+        <a href={row.source_url} target="_blank" rel="noreferrer" aria-label={`${t(T.lawSource)}: ${row.act}, ${row.section}`}>
+          <span lang="en">{row.act}, {row.section}</span>
+        </a>
+      </p>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { TEMPLATES } from "../lib/rules/templates_ta";
+import { STEP_LINES, TEMPLATES } from "../lib/rules/templates_ta";
 
 export function reviewDocument(): { text: string; count: number } {
   const lines = new Map<string, { meaning: string; cases: string[] }>();
@@ -8,10 +8,11 @@ export function reviewDocument(): { text: string; count: number } {
       if (seen) seen.cases.push(when);
       else lines.set(ta, { meaning, cases: [when] });
     }
+  for (const { when, ta, en } of Object.values(STEP_LINES)) lines.set(ta, { meaning: en, cases: [when] });
   const rows = [...lines].map(([ta, { meaning, cases }], i) => `| ${i + 1} | ${ta} | ${meaning} | ${cases.join("; ")} | [ ] |`);
   const text = [
     "# Tamil lines to review", "",
-    `${rows.length} lines, written by Claude and not yet checked by a Tamil reader. Generated from \`lib/rules/templates_ta.ts\` by \`npm run review:tamil\`, so make corrections in that file.`, "",
+    `${rows.length} lines, to be checked by a Tamil reader. Generated from \`lib/rules/templates_ta.ts\` by \`npm run review:tamil\`, so make corrections in that file.`, "",
     "Code fills in the words in curly braces. A line used in several cases is listed once.", "",
     "| No. | Tamil | Meaning | Used for | OK |", "| --- | --- | --- | --- | --- |", ...rows, "",
   ].join("\n");

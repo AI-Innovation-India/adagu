@@ -52,8 +52,8 @@ describe("flags", () => {
     const [flag] = notes(T3).flags;
     const en = [flag!.message.en, ...flag!.laws.map((l) => l.plain_en)].join(" ");
     const ta = [flag!.message.ta, ...flag!.laws.map((l) => l.plain_ta)].join(" ");
-    expect(en).toContain("you can still redeem the article until it is actually sold");
-    expect(ta).toContain("விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம்");
+    expect(en).toContain("you can still redeem the article until it is actually sold at auction");
+    expect(ta).toContain("நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம்");
     expect(en).not.toMatch(/lost|forfeit|too late|no longer/i);
     expect(ta).not.toMatch(/இழந்|பறிபோ|பறிமுதல்/);
   });

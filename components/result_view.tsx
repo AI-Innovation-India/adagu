@@ -4,9 +4,11 @@ import type { LetterResult, Result, TicketResult } from "../lib/app/result";
 import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
-import { LEGAL_NOTICE, type LawRow } from "../lib/rules/laws";
+import { LEGAL_NOTICE } from "../lib/rules/laws";
+import type { NextStep } from "../lib/rules/next_step";
 import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
+import { Law } from "./law";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
 function Figure({ label, value, asOf, children, className = "", id }: {
@@ -19,20 +21,6 @@ function Figure({ label, value, asOf, children, className = "", id }: {
       <p className="amount">{value}</p>
       <p className="as-of">{fill(t(T.asOf), { date: formatDate(asOf, lang) })}</p>
       {children}
-    </div>
-  );
-}
-
-function Law({ row }: { row: LawRow }) {
-  const { lang, t } = useLang();
-  return (
-    <div className="law">
-      <p>{lang === "ta" ? row.plain_ta : row.plain_en}</p>
-      <p className="law-source">
-        <a href={row.source_url} target="_blank" rel="noreferrer" aria-label={`${t(T.lawSource)}: ${row.act}, ${row.section}`}>
-          <span lang="en">{row.act}, {row.section}</span>
-        </a>
-      </p>
     </div>
   );
 }
@@ -50,25 +38,34 @@ function Deadline({ result: { window, windowLaw, facts, asOf } }: { result: Tick
   );
 }
 
+/** What waiting costs: before and from the next dearer date, or the daily growth. */
+function Waiting({ step, asOf }: { step: NextStep; asOf: string }) {
+  const { t, lang } = useLang();
+  if (step.kind === "daily") {
+    return (
+      <Figure id="per-30-days" label={t(T.addedPer30)} value={formatRupees(step.per30DaysPaise)} asOf={asOf}>
+        <p>{fill(t(T.addedPerDay), { amount: formatRupees(step.perDayPaise) })}</p>
+      </Figure>
+    );
+  }
+  const date = (iso: string) => formatDate(iso, lang);
+  return (
+    <Figure id="saving" label={t(T.saveTitle)} value={formatRupees(step.savingPaise)} asOf={asOf} className="saving">
+      <dl>
+        <div><dt>{fill(t(T.payBy), { date: date(step.payBy) })}</dt><dd>{formatRupees(step.interestIfPaidByPaise)}</dd></div>
+        <div><dt>{fill(t(T.payFrom), { date: date(step.starts) })}</dt><dd>{formatRupees(step.interestFromStartPaise)}</dd></div>
+      </dl>
+    </Figure>
+  );
+}
+
 function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResult }) {
   const { t, lang } = useLang();
   if (!next) return <p className="note">{t(T.lastSlab)}</p>;
-  const date = (iso: string) => formatDate(iso, lang);
-  const saves = next.savingPaise > 0;
   return (
-    <>
-      <Figure id="next-slab" label={t(T.nextSlab)} value={date(next.starts)} asOf={asOf} className={`date ${next.daysUntil <= 30 ? "close" : ""}`}>
-        <p className="count">{next.daysUntil === 1 ? t(T.startsTomorrow) : fill(t(T.startsIn), { n: next.daysUntil })}</p>
-      </Figure>
-      {saves && (
-        <Figure id="saving" label={t(T.saveTitle)} value={formatRupees(next.savingPaise)} asOf={asOf} className="saving">
-          <dl>
-            <div><dt>{fill(t(T.payBy), { date: date(next.payBy) })}</dt><dd>{formatRupees(next.interestIfPaidByPaise)}</dd></div>
-            <div><dt>{fill(t(T.payFrom), { date: date(next.starts) })}</dt><dd>{formatRupees(next.interestFromStartPaise)}</dd></div>
-          </dl>
-        </Figure>
-      )}
-    </>
+    <Figure id="next-slab" label={t(T.nextSlab)} value={formatDate(next.starts, lang)} asOf={asOf} className={`date ${next.daysUntil <= 30 ? "close" : ""}`}>
+      <p className="count">{next.daysUntil === 1 ? t(T.startsTomorrow) : fill(t(T.startsIn), { n: next.daysUntil })}</p>
+    </Figure>
   );
 }
 
@@ -95,6 +92,7 @@ export function ResultView({ result }: { result: Result }) {
         {result.kind === "pawn_ticket" && <p>{t(CONVENTION[result.facts.convention])}</p>}
       </Figure>
       {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <NextSlab result={result} />}
+      {result.step && <Waiting step={result.step} asOf={asOf} />}
       {notes.flags.length > 0 && (
         <section className="flags">
           <h2>{t(T.thingsToKnow)}</h2>

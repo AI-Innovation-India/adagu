@@ -21,7 +21,7 @@ export interface ExplainRequest {
 const MONEY = /^₹\d{1,3}(,\d{2,3})*\.\d{2}$/;
 const DATE = new RegExp(`^\\d{1,2} (${LONG_MONTHS.ta.join("|")}) \\d{4}$`);
 const FORM: Partial<Record<Placeholder, RegExp>> = {
-  INTEREST: MONEY, TOTAL: MONEY, SAVE: MONEY, DEADLINE: DATE, NEXT_DATE: DATE, PAY_BY: DATE, DAYS_LEFT: /^\d{1,5} (நாள்|நாட்கள்)$/,
+  INTEREST: MONEY, TOTAL: MONEY, SAVE: MONEY, DEADLINE: DATE, NEXT_SLAB_DATE: DATE, PAY_BY: DATE, DAYS_LEFT: /^\d{1,5} (நாள்|நாட்கள்)$/,
 };
 
 /** Accepts only a known case with well-formed values, so nothing else can be passed on to the model. */

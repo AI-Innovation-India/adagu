@@ -1,10 +1,12 @@
-/** Tickets, and the wording and audio made for them, live only here, in this browser's IndexedDB. */
+/** Tickets, and the audio made for them, live only here, in this browser's IndexedDB. */
 import type { Draft } from "./draft";
 
 export interface SavedTicket {
   id: string;
   createdAt: number;
   draft: Draft;
+  /** Whose it is, such as Amma. Never leaves the phone. */
+  owner?: string;
   /** False until the person has pressed Confirm. */
   confirmed: boolean;
   /** Already shrunk. Kept so the person can compare, or read again as the other document type. */
@@ -61,9 +63,9 @@ interface Cached {
 }
 
 /** SHA-256 of the text (and voice path), so a changed amount, date or wording can never play old audio. */
-export async function cacheKey(kind: "text" | "audio", text: string): Promise<string> {
+export async function cacheKey(text: string): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return `${kind}:${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  return `audio:${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** The value under the first key that has one, or the made one, which is kept if it names a key. */

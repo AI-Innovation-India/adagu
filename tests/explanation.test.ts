@@ -77,14 +77,14 @@ describe("which case, with which values", () => {
   test("nothing that names a person or a ticket is sent", () => {
     for (const id of ["T1", "T3", "L1"]) expect(Object.keys(explainBody(explained(id)))).toEqual(["case", "facts"]);
     expect(explainBody(explained("L1")).facts).toEqual({
-      INTEREST: "₹4,471.23", TOTAL: "₹1,24,471.23", NEXT_DATE: "31 டிசம்பர் 2026", PAY_BY: "30 டிசம்பர் 2026", SAVE: "₹1,249.31",
+      INTEREST: "₹4,471.23", TOTAL: "₹1,24,471.23", NEXT_SLAB_DATE: "31 டிசம்பர் 2026", PAY_BY: "30 டிசம்பர் 2026", SAVE: "₹1,249.31",
     });
   });
 });
 
 const GOOD = ["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் கட்ட வேண்டியது {TOTAL}.", "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}.", "இன்னும் {DAYS_LEFT} இருக்கிறது."];
 const PAST = ["கடைசித் தேதி {DEADLINE} முடிந்துவிட்டது.", "{STILL_REDEEMABLE}.", "இன்று வரை வட்டி {INTEREST}.", "மொத்தம் {TOTAL}."];
-const NEXT = ["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் {TOTAL}.", "அடுத்த வட்டி விகிதம் {NEXT_DATE} அன்று தொடங்கும்.", "{PAY_BY} அன்று கட்டினால் மிச்சம் {SAVE}."];
+const NEXT = ["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் {TOTAL}.", "அடுத்த வட்டி விகிதம் {NEXT_SLAB_DATE} அன்று தொடங்கும்.", "{PAY_BY} அன்று கட்டினால் மிச்சம் {SAVE}."];
 const reason = (sentences: unknown, name: ExplainCase = "ticket_open") => { const c = checkSentences(name, sentences); return c.ok ? "ok" : c.reason; };
 const swap = (i: number, text: string, from = GOOD) => from.map((s, j) => (i === j ? text : s));
 
@@ -119,7 +119,7 @@ describe("the check on the model's text", () => {
     expect(reason(swap(3, "இன்னும் {DAYS_LEFT} நாட்கள் இருக்கிறது."))).toBe("placeholder_misused");
     expect(reason(swap(2, "கடைசித் தேதி {DEADLINE} முடிந்துவிட்டது."))).toBe("placeholder_misused");
     expect(reason(swap(0, "கடைசித் தேதி {DEADLINE}.", PAST), "ticket_past")).toBe("placeholder_misused");
-    expect(reason(["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் {TOTAL}.", "வட்டி விகிதம் {NEXT_DATE} அன்று கட்டினால் மிச்சம் {SAVE}.", "{PAY_BY} அன்று கட்டுங்கள்."], "letter_next")).toBe("placeholder_misused");
+    expect(reason(["இன்று வரை வட்டி {INTEREST}.", "மொத்தம் {TOTAL}.", "வட்டி விகிதம் {NEXT_SLAB_DATE} அன்று கட்டினால் மிச்சம் {SAVE}.", "{PAY_BY} அன்று கட்டுங்கள்."], "letter_next")).toBe("placeholder_misused");
   });
   test("claims about law or loss, other scripts, and wrong shapes", () => {
     for (const claim of ["நகையை இழப்பீர்கள்", "நகை ஏலம் போகும்", "பிறகு மீட்க முடியாது", "சட்டம் சொல்கிறது"]) expect(reason(swap(3, `இன்னும் {DAYS_LEFT} இருக்கிறது, ${claim}.`)), claim).toBe("forbidden_claim");

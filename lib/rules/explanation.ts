@@ -3,8 +3,9 @@ import type { Result } from "../app/result";
 import { formatDate } from "./dates";
 import { formatRupees } from "./interest";
 import { LAWS } from "./laws";
+import type { NextStep } from "./next_step";
 import { spokenDate, spokenDays, spokenRupees } from "./tamil_numbers";
-import { TEMPLATES, type ExplainCase, type Placeholder } from "./templates_ta";
+import { STEP_LINES, TEMPLATES, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
 import { clean } from "./text";
 
 /** The same value for the screen (digits) and for the voice (Tamil words). */
@@ -34,8 +35,8 @@ export function explanationFor(result: Result, laws = LAWS): Explanation | null 
   if (result.kind === "gold_loan_letter") {
     const { next } = result.interest;
     if (!next) return { case: "letter_top", values: base };
-    const values = { ...base, NEXT_DATE: date(next.starts) };
-    if (next.savingPaise <= 0) return { case: "letter_next_no_saving", values };
+    const values = { ...base, NEXT_SLAB_DATE: date(next.starts) };
+    if (!next.dearer) return { case: "letter_next_no_saving", values };
     return { case: "letter_next", values: { ...values, PAY_BY: date(next.payBy), SAVE: rupees(next.savingPaise) } };
   }
   const { deadline, daysLeft, status } = result.window;
@@ -52,8 +53,9 @@ export function explanationFor(result: Result, laws = LAWS): Explanation | null 
 
 export const templateSentences = (name: ExplainCase) => TEMPLATES[name].lines.map((l) => l.ta);
 
-export function fillIn(sentences: readonly string[], { values }: Explanation, as: keyof Value): string {
-  return sentences.join(" ").replace(/\{(\w+)\}/g, (_, name: Placeholder) => {
+export function fillIn(sentences: readonly string[], { values }: Pick<Explanation, "values">, as: keyof Value): string {
+  const text = sentences.join(" ");
+  return (as === "spoken" ? text.replaceAll("}-", "}") : text).replace(/\{(\w+)\}/g, (_, name: Placeholder) => {
     const value = values[name];
     if (!value) throw new Error(`no value for ${name}`);
     return value[as];
@@ -88,7 +90,7 @@ const UNIT_WORD = /ரூபாய்|ரூபா|பைசா|காசு|₹
 /** What a sentence must say for its placeholder to mean what we computed. The label comes before the amount. */
 const ABOUT: Partial<Record<Placeholder, RegExp>> = {
   INTEREST: /^(?=.*வரை).*வட்டி[^{]*\{INTEREST/u, TOTAL: /மொத்த[^{]*\{TOTAL/u, DEADLINE: /கடைசி[^{]*\{DEADLINE/u, DAYS_LEFT: /இன்னும்|மீதி|உள்ளது|உள்ளன|இருக்/u,
-  NEXT_DATE: /விகித/u, PAY_BY: /கட்ட|செலுத்/u, SAVE: /மிச்ச|சேமி|சேமிக்/u,
+  NEXT_SLAB_DATE: /விகித/u, PAY_BY: /கட்ட|செலுத்/u, SAVE: /மிச்ச|சேமி|சேமிக்/u,
 };
 
 export type Checked = { ok: true; sentences: string[] } | { ok: false; reason: Rejection };
@@ -123,7 +125,7 @@ export function checkSentences(name: ExplainCase, raw: unknown): Checked {
     const both = here.includes("INTEREST") && here.includes("TOTAL"); // so the two can never be swapped
     if (glued || both || here.some((p) => ABOUT[p] && !ABOUT[p].test(s))) return reject("placeholder_misused");
     // The saving belongs to paying on PAY_BY. With the other date it would say the opposite.
-    if (here.includes("SAVE") !== here.includes("PAY_BY") || (here.includes("SAVE") && here.includes("NEXT_DATE"))) return reject("placeholder_misused");
+    if (here.includes("SAVE") !== here.includes("PAY_BY") || (here.includes("SAVE") && here.includes("NEXT_SLAB_DATE"))) return reject("placeholder_misused");
     if (/அன்று[.!?]$/u.test(s)) return reject("placeholder_misused"); // "on that date" and then nothing
     if (here.includes("INTEREST") && /மொத்த/u.test(s)) return reject("placeholder_misused");
     if (here.includes("STILL_REDEEMABLE") && !/^\{STILL_REDEEMABLE\}[.!]$/.test(s)) return reject("placeholder_misused");
@@ -136,4 +138,26 @@ export function checkSentences(name: ExplainCase, raw: unknown): Checked {
 export function explainBody({ case: name, values }: Explanation) {
   const facts = Object.entries(values).filter(([p]) => p !== "STILL_REDEEMABLE").map(([p, v]) => [p, v.shown]);
   return { case: name, facts: Object.fromEntries(facts) as Partial<Record<Placeholder, string>> };
+}
+
+// ---- the home page card ----
+
+/** One line on what waiting costs, for the screen or the voice. */
+export function stepLine(step: NextStep, lang: "ta" | "en", as: keyof Value = "shown"): string {
+  const name: StepCase = step.kind === "daily" ? "per_month" : step.daysUntil === 1 ? "pay_today" : "pay_by";
+  const values: Explanation["values"] = step.kind === "daily"
+    ? { PER_30_DAYS: rupees(step.per30DaysPaise) }
+    : { SAVE: rupees(step.savingPaise), PAY_BY: { shown: formatDate(step.payBy, lang), spoken: spokenDate(step.payBy) } };
+  return fillIn([STEP_LINES[name][lang]], { values }, as);
+}
+
+/** What the card's play button says, always in Tamil: the deadline of a pawn ticket, and what waiting costs. */
+export function cardSpeech(result: Result): string | null {
+  const step = result.step ? [stepLine(result.step, "ta", "spoken")] : [];
+  if (result.kind === "gold_loan_letter") return step[0] ?? null;
+  const explanation = explanationFor(result);
+  if (!explanation) return null;
+  const window = templateSentences(explanation.case).filter((s) => /\{(?:DEADLINE|DAYS_LEFT|STILL_REDEEMABLE)\}/.test(s));
+  const deadline = fillIn(window, explanation, "spoken");
+  return (result.window.status === "OPEN" ? [...step, deadline] : [deadline, ...step]).join(" ");
 }

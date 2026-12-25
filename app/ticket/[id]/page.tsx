@@ -28,8 +28,8 @@ export default function Ticket() {
     return <main><p>{t(ticket === "missing" ? T.ticketMissing : T.storageFailed)}</p><Link className="button" href="/">{t(T.myTickets)}</Link></main>;
   }
 
-  const confirm = async (draft: Draft) => {
-    const next = { ...ticket, draft, confirmed: true };
+  const confirm = async (draft: Draft, owner: string) => {
+    const next = { ...ticket, draft, owner, confirmed: true };
     setSaveFailed(false);
     try {
       await saveTicket(next);
@@ -55,7 +55,7 @@ export default function Ticket() {
   if (!checked?.ok) {
     return (
       <main>
-        <ConfirmForm initial={ticket.draft} photos={ticket.photos} asOf={today} onConfirm={confirm} />
+        <ConfirmForm initial={ticket.draft} initialOwner={ticket.owner ?? ""} photos={ticket.photos} asOf={today} onConfirm={confirm} />
         <button type="button" className="quiet" onClick={remove}>{t(T.delete)}</button>
       </main>
     );
@@ -64,6 +64,7 @@ export default function Ticket() {
   return (
     <main>
       {saveFailed && <p role="alert" className="error">{t(T.storageFailed)}</p>}
+      {ticket.owner && <p><strong className="owner">{ticket.owner}</strong></p>}
       {worked.ok ? <ResultView result={worked.result} /> : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>}
       <div className="buttons after">
         <button type="button" onClick={() => { setEditing(true); window.scrollTo(0, 0); }}>{t(T.edit)}</button>

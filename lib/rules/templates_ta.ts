@@ -1,5 +1,5 @@
 /**
- * Our own Tamil explanation for each case, used whenever the model's text fails a check.
+ * The Tamil shown and spoken for each case. Also what /api/explain returns when a model's text fails a check.
  * Code fills in the placeholders. After changing a line run `npm run review:tamil`, which
  * rewrites docs/tamil_review.md.
  */
@@ -7,7 +7,7 @@ export type ExplainCase =
   | "ticket_open" | "ticket_close" | "ticket_last_day" | "ticket_past" | "letter_next" | "letter_next_no_saving" | "letter_top";
 
 export type Placeholder =
-  | "INTEREST" | "TOTAL" | "DEADLINE" | "DAYS_LEFT" | "STILL_REDEEMABLE" | "NEXT_DATE" | "PAY_BY" | "SAVE";
+  | "INTEREST" | "TOTAL" | "DEADLINE" | "DAYS_LEFT" | "STILL_REDEEMABLE" | "NEXT_SLAB_DATE" | "PAY_BY" | "SAVE" | "PER_30_DAYS";
 
 export interface TemplateLine {
   ta: string;
@@ -20,7 +20,6 @@ const TOTAL: TemplateLine = {
   ta: "அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது {TOTAL}.",
   meaning: "Principal and interest together, the total to pay is {TOTAL}.",
 };
-const NEXT: TemplateLine = { ta: "அடுத்த வட்டி விகிதம் {NEXT_DATE} அன்று தொடங்கும்.", meaning: "The next interest rate starts on {NEXT_DATE}." };
 
 export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly TemplateLine[] }> = {
   ticket_open: {
@@ -51,7 +50,7 @@ export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly Temp
     when: "Pawn ticket, past the redemption date",
     lines: [
       { ta: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது முடிந்துவிட்டது.", meaning: "The last date to redeem the jewel was {DEADLINE}; it has passed." },
-      { ta: "{STILL_REDEEMABLE}.", meaning: "Filled from the s.11(2) row of data/laws.json: even after that time, you can still redeem the article until it is actually sold." },
+      { ta: "{STILL_REDEEMABLE}.", meaning: "Filled from the s.11(2) row of data/laws.json: even after that time, you can still redeem the article until it is actually sold at auction." },
       INTEREST,
       { ta: "மொத்தம் கட்ட வேண்டியது {TOTAL}; நகை இருக்கிறதா என்று இன்றே கடையில் கேளுங்கள்.", meaning: "The total to pay is {TOTAL}; ask at the shop today whether the jewel is still there." },
     ],
@@ -59,11 +58,15 @@ export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly Temp
   letter_next: {
     when: "Gold loan letter, a dearer slab is ahead",
     lines: [
-      INTEREST, TOTAL, NEXT,
-      { ta: "அதற்குப் பதிலாக {PAY_BY} அன்று கட்டினால், வட்டியில் {SAVE} மிச்சமாகும்.", meaning: "If you pay on {PAY_BY} instead, you save {SAVE} in interest." },
+      INTEREST, TOTAL,
+      { ta: "{NEXT_SLAB_DATE} முதல் அதிக வட்டி விகிதம் வரும்.", meaning: "From {NEXT_SLAB_DATE} a higher interest rate applies." },
+      { ta: "அதற்கு முன், {PAY_BY} அன்றே வட்டியைக் கட்டினால், {SAVE} மிச்சமாகும்.", meaning: "If you pay the interest before that, on {PAY_BY} itself, you save {SAVE}." },
     ],
   },
-  letter_next_no_saving: { when: "Gold loan letter, a slab is ahead but it does not cost more", lines: [INTEREST, TOTAL, NEXT] },
+  letter_next_no_saving: {
+    when: "Gold loan letter, a slab is ahead but its rate is not higher",
+    lines: [INTEREST, TOTAL, { ta: "அடுத்த வட்டி விகிதம் {NEXT_SLAB_DATE} அன்று தொடங்கும்.", meaning: "The next interest rate starts on {NEXT_SLAB_DATE}." }],
+  },
   letter_top: {
     when: "Gold loan letter, already in the last slab",
     lines: [
@@ -72,4 +75,15 @@ export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly Temp
       { ta: "நாள் கூடக் கூட வட்டியும் கூடும்; முடிந்தவரை சீக்கிரம் கட்டுவது நல்லது.", meaning: "The interest grows with every day; it is better to pay as soon as you can." },
     ],
   },
+};
+
+/**
+ * What waiting costs, on each card of the home page. Shown in the chosen language, spoken in Tamil.
+ * The hyphen before an ending is for reading only: fillIn drops it for the voice.
+ */
+export type StepCase = "pay_by" | "pay_today" | "per_month";
+export const STEP_LINES: Record<StepCase, { when: string; ta: string; en: string }> = {
+  pay_by: { when: "Home card, a dearer date is ahead", ta: "{PAY_BY}-க்குள் கட்டினால், {SAVE} மிச்சமாகும்.", en: "Pay by {PAY_BY} to save {SAVE}." },
+  pay_today: { when: "Home card, it costs more from tomorrow", ta: "இன்றே கட்டினால், {SAVE} மிச்சமாகும்.", en: "Pay today to save {SAVE}." },
+  per_month: { when: "Home card, interest grows daily (the amount is for 30 days)", ta: "காத்திருக்கும் ஒவ்வொரு மாதமும் {PER_30_DAYS} வட்டி கூடும்.", en: "{PER_30_DAYS} is added every month you wait." },
 };

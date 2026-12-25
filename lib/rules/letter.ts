@@ -24,6 +24,8 @@ export interface NextSlab {
   payBy: string;
   interestIfPaidByPaise: number;
   interestFromStartPaise: number;
+  /** True when the next slab's rate is higher than today's. */
+  dearer: boolean;
   /** Difference between the two rounded figures above, so the three always add up on screen. */
   savingPaise: number;
 }
@@ -70,7 +72,9 @@ export function letterInterest(input: LetterInput): RuleResult<LetterInterest> {
     const starts = addDays(loanDate, slab.withinDays + 1);
     const interestIfPaidByPaise = interestFor(slab, slab.withinDays);
     const interestFromStartPaise = interestFor(following, slab.withinDays + 1);
+    const [now, later] = [annualRate(slab)!, annualRate(following)!];
     next = {
+      dearer: later.num * now.den > now.num * later.den,
       starts, daysUntil: daysBetween(asOf, starts), payBy: addDays(starts, -1),
       interestIfPaidByPaise, interestFromStartPaise, savingPaise: interestFromStartPaise - interestIfPaidByPaise,
     };

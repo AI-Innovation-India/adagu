@@ -3,9 +3,10 @@ import { SarvamError, sarvamFetch } from "./client";
 export const TTS_MODEL = "bulbul:v4-flash";
 export type VoicePath = "preview" | "public";
 
-/** Tamil voices, slowed a little for an elderly listener. The two models do not accept the same voices. */
-export const VOICE: Record<VoicePath, string> = { preview: "gokul_ta_narration", public: "thenmozhi_ta_customer" };
-export const PACE = 0.9;
+/** Tamil voices. The two models do not accept the same ones. */
+export const VOICE: Record<VoicePath, string> = { preview: "vijay_ta_narration", public: "thenmozhi_ta_customer" };
+/** The public voice is slowed a little for an elderly listener. Slowing the preview voice made it sound flat. */
+export const PACE: Record<VoicePath, number> = { preview: 1, public: 0.9 };
 const PREVIEW_TIMEOUT_MS = 10_000;
 const PUBLIC_TIMEOUT_MS = 30_000;
 const PREVIEW_MAX_LENGTH = 500;
@@ -20,7 +21,7 @@ async function request(path: VoicePath, model: string, text: string, codec: Code
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text, language_code: "ta-IN", model, speaker: VOICE[path], pace: PACE, ...settings,
+      text, language_code: "ta-IN", model, speaker: VOICE[path], pace: PACE[path], ...settings,
       speech_sample_rate: 24000, output_audio_codec: codec,
     }),
     signal,

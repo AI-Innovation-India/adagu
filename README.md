@@ -14,7 +14,7 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 ## Privacy
 
-Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil explanation and voice, only amounts and dates are sent, never a name or a ticket number. The server keeps nothing and logs no field values or images.
+Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. The server keeps nothing and logs no field values or images.
 
 ## Setup
 

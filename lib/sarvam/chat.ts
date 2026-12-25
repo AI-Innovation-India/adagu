@@ -45,13 +45,13 @@ export async function chatJson(options: {
   }
 }
 
-const MEANING: Record<Placeholder, string> = {
+const MEANING: Partial<Record<Placeholder, string>> = {
   INTEREST: "interest in rupees (use the word வட்டி)",
   TOTAL: "total in rupees (use the word மொத்தம்)",
   DEADLINE: "the last date (use the words கடைசித் தேதி)",
   DAYS_LEFT: "the days left (write இன்னும் before it)",
   STILL_REDEEMABLE: "a finished Tamil sentence we wrote",
-  NEXT_DATE: "a date (use the words வட்டி விகிதம், and அன்று தொடங்கும் after it)",
+  NEXT_SLAB_DATE: "a date (use the words வட்டி விகிதம் in the same sentence)",
   PAY_BY: "a date (write அன்று கட்டினால் after it)",
   SAVE: "rupees saved (use the word மிச்சம்)",
 };
@@ -63,8 +63,8 @@ const PLAN: Record<ExplainCase, { situation: string; sentences: string[] }> = {
   ticket_close: { situation: "A pawn ticket whose last date is near", sentences: [ONE, TWO, "the last date to redeem the jewel: DEADLINE, and only this long is left: DAYS_LEFT", "please get the money ready and go to the shop before then"] },
   ticket_last_day: { situation: "A pawn ticket whose last date is today", sentences: [ONE, TWO, "the last date to redeem the jewel: DEADLINE, which is today", "please go to the shop today and redeem it"] },
   ticket_past: { situation: "A pawn ticket whose last date has passed", sentences: ["the last date to redeem the jewel: DEADLINE, and then say it has passed with the word முடிந்துவிட்டது", "only the placeholder {STILL_REDEEMABLE} and a full stop, nothing else", ONE, "the total to pay: TOTAL, and please go to the shop today"] },
-  letter_next: { situation: "A gold loan letter from a finance company, with a higher interest rate starting soon", sentences: [ONE, TWO, "the next interest rate starts on NEXT_DATE", "if they pay on PAY_BY instead, they save SAVE"] },
-  letter_next_no_saving: { situation: "A gold loan letter from a finance company, with another interest rate starting later", sentences: [ONE, TWO, "the next interest rate starts on NEXT_DATE"] },
+  letter_next: { situation: "A gold loan letter from a finance company, with a higher interest rate starting soon", sentences: [ONE, TWO, "from NEXT_SLAB_DATE a higher interest rate applies", "if they pay the interest before that, on PAY_BY, they save SAVE"] },
+  letter_next_no_saving: { situation: "A gold loan letter from a finance company, with another interest rate starting later", sentences: [ONE, TWO, "the next interest rate starts on NEXT_SLAB_DATE"] },
   letter_top: { situation: "A gold loan letter from a finance company, already on its last interest rate", sentences: [ONE, TWO, "the last interest rate in the letter applies now", "interest grows every day, so paying soon is better"] },
 };
 

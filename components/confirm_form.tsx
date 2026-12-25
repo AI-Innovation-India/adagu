@@ -104,11 +104,12 @@ function AnswerInput({ name, label, hint, value, issue, type, onChange }: {
   );
 }
 
-export function ConfirmForm({ initial, photos, asOf, onConfirm }: {
-  initial: Draft; photos: Blob[]; asOf: string; onConfirm: (draft: Draft) => void;
+export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: {
+  initial: Draft; initialOwner: string; photos: Blob[]; asOf: string; onConfirm: (draft: Draft, owner: string) => void;
 }) {
   const { t } = useLang();
   const [draft, setDraft] = useState(initial);
+  const [owner, setOwner] = useState(initialOwner);
   const [tried, setTried] = useState(false);
   /** The type the photo was last read as. */
   const [readAs, setReadAs] = useState(initial.kind);
@@ -136,7 +137,7 @@ export function ConfirmForm({ initial, photos, asOf, onConfirm }: {
     setReadAs(draft.kind);
   });
   const submit = () => {
-    if (checked.ok) return onConfirm(draft);
+    if (checked.ok) return onConfirm(draft, owner.trim());
     setTried(true);
     const key = Object.keys(issues)[0]!;
     requestAnimationFrame(() => {
@@ -217,6 +218,12 @@ export function ConfirmForm({ initial, photos, asOf, onConfirm }: {
           ))}
         </section>
       )}
+
+      <div className="field">
+        <label htmlFor="owner">{t(T.owner)}</label>
+        <input id="owner" type="text" autoComplete="off" maxLength={30} value={owner} aria-describedby="owner-help" onChange={(e) => setOwner(e.target.value)} />
+        <p id="owner-help" className="hint">{t(T.ownerHint)}</p>
+      </div>
 
       <div className="submit">
         <p role="status">{tried && !checked.ok && fill(t(T.fixFirst), { n: Object.keys(issues).length })}</p>
