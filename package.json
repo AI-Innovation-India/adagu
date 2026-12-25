@@ -20,6 +20,7 @@
     "eval:vision": "tsx scripts/eval_vision.ts"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "fflate": "^0.8.4",
     "next": "^16.5.3",
     "react": "^19.3.1",

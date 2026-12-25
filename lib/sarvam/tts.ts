@@ -54,6 +54,9 @@ export async function speakPreview(text: string, codec: Codec = "mp3"): Promise<
 export const speakPublic = (text: string, codec: Codec = "mp3") =>
   request("public", TTS_MODEL, text, codec, AbortSignal.timeout(PUBLIC_TIMEOUT_MS));
 
+/** The most calls speakTamil can make for a text: one for the public voice, and one a part if a preview model is tried first. */
+export const mostCalls = (text: string) => 1 + (process.env.SARVAM_TTS_MODEL?.trim() ? splitText(text).length : 0);
+
 /** Reads Tamil text aloud as MP3: the preview model if one is set and working, otherwise the public one. */
 export async function speakTamil(text: string): Promise<{ audio: Bytes; path: VoicePath }> {
   const preview = await speakPreview(text).catch(() => null);

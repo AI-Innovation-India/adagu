@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ReadError, type Progress, type ReadProblem } from "../lib/app/photo";
 import { READ_PROBLEM, STEP, T } from "../lib/app/strings";
@@ -65,12 +66,15 @@ export function Reading({ reader: { problem, progress, again } }: { reader: Pick
   if (problem) {
     const text = problem === "storage" ? T.storageFailed : READ_PROBLEM[problem];
     // Reading the same photo again would find nothing again, and be paid for again.
-    const retry = problem !== "nothing_found" && problem !== "live_off";
+    const closed = problem === "live_off" || problem === "daily_cap";
+    const retry = problem !== "nothing_found" && !closed;
     return (
       <div className="reading failed">
-        <div role="alert" className="error"><p lang="ta">{text.ta}</p><p lang="en">{text.en}</p></div>
+        <div role="alert" className={closed ? "notice" : "error"}><p lang="ta">{text.ta}</p><p lang="en">{text.en}</p></div>
         {retry && <button type="button" className="main" onClick={again}>{t(T.retry)}</button>}
-        <button type="button" className={retry ? "wide" : "main"} onClick={goBack}>{t(T.changePhoto)}</button>
+        {closed
+          ? <Link href="/demo" className="button main">{t(T.trySample)}</Link>
+          : <button type="button" className={retry ? "wide" : "main"} onClick={goBack}>{t(T.changePhoto)}</button>}
       </div>
     );
   }

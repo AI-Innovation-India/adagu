@@ -6,7 +6,7 @@ import { draftFromRead, type Draft } from "./draft";
 const LONG_EDGE = 1700;
 const JPEG_QUALITY = 0.8;
 
-export type ReadProblem = "photo_unreadable" | "read_failed" | "offline" | "no_reply" | "nothing_found" | "too_many" | "live_off";
+export type ReadProblem = "photo_unreadable" | "read_failed" | "offline" | "no_reply" | "nothing_found" | "too_many" | "live_off" | "daily_cap";
 export class ReadError extends Error {
   constructor(readonly problem: ReadProblem) {
     super(problem);
@@ -117,9 +117,9 @@ const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((done, fai
   else signal?.addEventListener("abort", stop, { once: true });
 });
 
-function refusal({ status }: Answer): ReadError {
+function refusal({ status, body }: Answer): ReadError {
   if (status === 429) return new ReadError("too_many");
-  if (status === 503) return new ReadError("live_off");
+  if (status === 503) return new ReadError(body?.error === "daily_cap" ? "daily_cap" : "live_off");
   unanswered = null; // it failed for good, so trying again needs a new job
   return new ReadError("read_failed");
 }

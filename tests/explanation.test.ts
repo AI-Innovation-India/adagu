@@ -165,7 +165,7 @@ describe("routes", () => {
   const request = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "x-real-ip": `test-${visitors++}` } });
   function setUp(...replies: (() => Response)[]) {
     const logged: string[] = [];
-    for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => void logged.push(a.join(" ")));
+    for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => { if (!/^(daily voice: \d+\/200$|Runtime Cache unavailable)/.test(a.join(" "))) logged.push(a.join(" ")); }); // the day's count has its own tests
     vi.stubEnv("SARVAM_API_KEY", "test-key");
     const sent: any[] = [];
     vi.stubGlobal("fetch", async (_: string, init: RequestInit) => { sent.push(JSON.parse(init.body as string)); return replies[Math.min(sent.length, replies.length) - 1]!(); });

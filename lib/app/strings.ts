@@ -78,6 +78,7 @@ export const READ_PROBLEM: Record<ReadProblem, Text> = {
   nothing_found: { ta: "படத்தில் எந்த விவரமும் கிடைக்கவில்லை. நல்ல வெளிச்சத்தில், முழுச் சீட்டும் தெரியும்படி படம் எடுக்கவும்.", en: "No details were found in the photo. Take it again in good light with the whole paper in view." },
   too_many: TOO_MANY,
   live_off: LIVE_OFF,
+  daily_cap: { ta: "இன்று படிக்கக்கூடிய சீட்டுகளின் எண்ணிக்கை முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள். இப்போது மாதிரிச் சீட்டுகளைப் பார்க்கலாம்.", en: "Today's free readings are all used up. Please come back tomorrow. You can try the samples now." },
 };
 
 export const RULE_PROBLEM: Record<RuleProblem, Text> = {
@@ -101,6 +102,7 @@ export const T = {
   demoNoVoice: { ta: "மாதிரியில் விவரங்களை மாற்றினால், அதற்குக் குரல் கிடையாது. மேலே உள்ளதைப் படிக்கலாம்.", en: "The sample has no saved voice for changed details. You can read the text above." },
   liveOff: LIVE_OFF,
   tooMany: TOO_MANY,
+  voiceCap: { ta: "இன்றைய குரல் சேவையின் அளவு முடிந்துவிட்டது. இந்தத் திரையில் உள்ள கணக்கு சரியானதே. மாதிரிச் சீட்டுகளில் குரலைக் கேட்கலாம்.", en: "Today's free voice is all used up. The figures on this screen are still right. You can hear the voice in the samples." },
   privacy: { ta: "படங்களை Sarvam AI படிக்கும். அவை எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Photos are read by Sarvam AI and are not stored on our server." },
   onlyOnPhone: { ta: "உங்கள் சீட்டுகள் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்.", en: "Your tickets are saved only on this phone." },
   photoIsSent: { ta: "படத்தில் உள்ளதைப் படிக்க, அது Sarvam AI சேவைக்கு அனுப்பப்படும். குரலுக்குத் தொகைகளும் தேதிகளும் மட்டும் அனுப்பப்படும். Adagu எதையும் சேமிக்காது.", en: "To be read, the photo is sent to Sarvam AI. For the voice, only amounts and dates are sent. Adagu's server keeps none of it." },

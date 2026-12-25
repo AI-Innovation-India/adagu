@@ -3,6 +3,7 @@
  * then asks /api/vision/{id} until it is done. The images exist only for this request, nothing
  * is kept on our server, and logs hold only the step, status and error code of a failure.
  */
+import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
 import { jobToken, submissionKey } from "../../../lib/app/job_token";
 import type { DocumentKind } from "../../../lib/documents/schemas";
@@ -49,6 +50,7 @@ export async function POST(request: Request): Promise<Response> {
     // Extract only. A failure is reported, never covered by the other path or by made-up data.
     // Sarvam gives the first job back for a key it has seen, so a retry is not paid for twice.
     const key = submissionKey(requestId, kind as DocumentKind, pages.map((p) => p.bytes));
+    if (!(await allowToday("vision", 1, key))) return capReached();
     const jobId = await startExtract(kind as DocumentKind, pages, { key, signal: AbortSignal.timeout(WAIT_MS) });
     return reply({ id: jobToken(kind as DocumentKind, jobId) }, 202);
   } catch (error) {

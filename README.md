@@ -24,6 +24,7 @@ Tickets and photos are saved only in the phone's own browser storage. To be read
 
 - `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
 - Each visitor can make 6 uploads and 10 voice requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
+- A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set) and `DAILY_VOICE_CAP` voice calls (200) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
 
 ## Setup
 

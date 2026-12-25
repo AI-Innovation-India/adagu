@@ -1,7 +1,8 @@
-/** Reads one explanation aloud. Keeps nothing, and logs only which voice was used or an error code. */
+/** Reads one explanation aloud. Keeps nothing, and logs only which voice was used, the day's count or an error code. */
+import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
 import { SarvamError } from "../../../lib/sarvam/client";
-import { speakTamil } from "../../../lib/sarvam/tts";
+import { mostCalls, speakTamil } from "../../../lib/sarvam/tts";
 
 export const maxDuration = 45;
 const HEADERS = { "Cache-Control": "no-store" };
@@ -18,6 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof text !== "string" || !text.trim() || text.length > MAX_LENGTH || !SPEAKABLE.test(text) || /\p{N}/u.test(text)) {
     return Response.json({ error: "bad_request" }, { status: 400, headers: HEADERS });
   }
+  if (!(await allowToday("voice", mostCalls(text)))) return capReached();
   try {
     const { audio, path } = await speakTamil(text);
     console.info(`speak: ${path}`);

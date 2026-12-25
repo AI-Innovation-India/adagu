@@ -17,11 +17,11 @@ beforeEach(() => {
   logged = [];
   vi.stubEnv("SARVAM_API_KEY", "test-key");
   vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
-  for (const level of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, level).mockImplementation((...a) => void logged.push(a));
+  for (const level of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, level).mockImplementation((...a) => { if (!String(a[0]).startsWith("Runtime Cache unavailable")) logged.push(a); }); // that is the library, off Vercel
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-test("replies with a job ID as soon as Sarvam has the pages, and logs nothing", async () => {
+test("replies with a job ID as soon as Sarvam has the pages, and logs only the day's count", async () => {
   const calls: [string, RequestInit][] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { calls.push([url, init]); return json({ job_id: "j" }, 201); });
   const response = await post("pawn_ticket", JPEG, JPEG);
@@ -30,7 +30,7 @@ test("replies with a job ID as soon as Sarvam has the pages, and logs nothing", 
   expect(Object.keys(await response.json())).toEqual(["id"]);
   expect(calls).toHaveLength(1); // it does not wait for the reading
   expect((calls[0]![1].body as FormData).getAll("file").map((f) => (f as File).name)).toEqual(["page1.jpg", "page2.jpg"]);
-  expect(logged).toEqual([]);
+  expect(logged.map((l) => l.join(" "))).toEqual([expect.stringMatching(/^daily vision: \d+\/60$/)]);
 });
 
 test("a failed Extract is an error: no fallback, no data, nothing private in the reply or the log", async () => {
@@ -40,7 +40,7 @@ test("a failed Extract is an error: no fallback, no data, nothing private in the
   expect(response.status).toBe(502);
   expect(await response.json()).toEqual({ error: "read_failed" });
   expect(urls).toEqual(["https://api.sarvam.ai/doc-ai/v1/job/extract"]);
-  expect(logged).toEqual([["vision:", "Sarvam extract failed (422, BAD_FILE)"]]);
+  expect(logged.filter(([first]) => !String(first).startsWith("daily vision: "))).toEqual([["vision:", "Sarvam extract failed (422, BAD_FILE)"]]);
 });
 
 test("bad requests never reach Sarvam", async () => {

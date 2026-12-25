@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cached, cacheKey } from "../lib/app/store";
 import { T } from "../lib/app/strings";
@@ -36,6 +37,7 @@ async function voiceFor(text: string, saved: Record<string, string> | null): Pro
     const response = await fetch("/api/speak", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45_000),
     });
+    if (response.status === 503 && (await response.json().catch(() => null))?.error === "daily_cap") throw new VoiceError(T.voiceCap);
     if (!response.ok) throw new VoiceError(response.status === 429 ? T.tooMany : T.voiceFailed);
     const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
     return { value: await response.blob(), key: keyFor(path) };
@@ -119,7 +121,10 @@ export function PlayButton({ text, about, auto = false }: { text: string; about?
         </svg>
         {t(label)}
       </button>
-      {state === "failed" && <p role="alert" className="error">{t(problem)}</p>}
+      {state === "failed" && problem !== T.voiceCap && <p role="alert" className="error">{t(problem)}</p>}
+      {state === "failed" && problem === T.voiceCap && (
+        <div role="alert" className="notice"><p lang="ta">{problem.ta}</p><p lang="en">{problem.en}</p><Link href="/demo" className="button">{t(T.trySample)}</Link></div>
+      )}
     </>
   );
 }
