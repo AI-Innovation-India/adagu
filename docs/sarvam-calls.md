@@ -24,6 +24,7 @@ Choices made here:
 - The app sends photos at most 1700 px on the longest side. [photo-size.md](photo-size.md) shows why.
 - The app reads as a job. `POST /api/vision` submits to Extract and replies at once with Sarvam's job ID, signed. The phone asks `GET /api/vision/{id}` every 2 seconds. Sarvam holds the job, so any server process can answer any poll, and our server keeps nothing.
 - Each submission sends an `Idempotency-Key` made from the phone's request ID, the document type and the photos ([Extract configuration](https://docs.sarvam.ai/doc-ai/extract/configuration), [API reference](https://docs.sarvam.ai/api-reference/doc-ai/job/extract)). Tested on 25 December 2026: the same key sent twice at once, again during the reading and again after it gave the same job each time. The docs do not say how long a key is remembered.
+- Submissions to Extract and calls to text to speech are counted against a daily cap (`lib/app/daily_cap.ts`). Status and results calls are not counted.
 - "Almost done" is shown once `usage.pages_processed` in the job status is above 0.
 - Status is polled every 2 seconds in the evaluation script too, so measured times can be up to 2 seconds above the real job time.
 - The app shows and speaks only our own Tamil templates. `/api/explain` and its checks are kept but no screen calls them. There, the model writes placeholders, never values. `checkSentences` in `lib/rules/explanation.ts` checks its text. After two rejected or failed tries, our own template is used.
