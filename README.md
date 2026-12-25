@@ -1,5 +1,7 @@
 # Adagu
 
+**Live app: https://adagu.vercel.app** (press "Try a sample" to see it without a ticket of your own)
+
 Adagu is a Tamil-first mobile web app for people who have pledged gold. You photograph a Tamil Nadu pawn ticket or a finance-company gold loan letter, check what was read, and see:
 
 - the interest owed today and the total to pay
