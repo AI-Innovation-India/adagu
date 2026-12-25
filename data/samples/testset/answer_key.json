@@ -1,0 +1,708 @@
+{
+  "note": "All shops, lenders, people, addresses, phone and licence numbers are fictional test data.",
+  "as_of": "2026-12-25",
+  "documents": [
+    {
+      "id": "T1",
+      "files": [
+        "T1_front.png",
+        "T1_back.png"
+      ],
+      "document_type": "pawn_ticket_tn_pawnbrokers_act_1943",
+      "layout": "clean printed form, serif, landscape A6, cream paper",
+      "what_it_tests": "baseline: clean print, two items, per-month rate, dd-mm-yyyy date",
+      "fields": {
+        "shop_name_ta": "ஸ்ரீ வெள்ளிமலை அடகு நிலையம்",
+        "shop_name_en": "Sri Vellimalai Pawn Brokers",
+        "shop_address_ta": "12, கற்பனைத் தெரு, பொன்னகரம் - 000 001",
+        "shop_address_en": "12, Karpanai Street, Ponnagaram - 000 001",
+        "licence_no": "PB/TEST/0411/2024",
+        "phone": "00000 00001",
+        "ticket_no": "VM-2026-0817-031",
+        "date_as_printed": "17-08-2026",
+        "pawn_date": "2026-08-17",
+        "pawner_name_ta": "ம. கலைச்செல்வி",
+        "pawner_name_en": "M. Kalaiselvi",
+        "relation_en": "W/o Manivannan",
+        "relation_ta": "க/பெ மணிவண்ணன்",
+        "pawner_address_ta": "7, பூங்கா குறுக்குத் தெரு, பொன்னகரம்",
+        "pawner_address_en": "7, Poonga Cross Street, Ponnagaram",
+        "items": [
+          {
+            "description_as_printed": "தங்கச் சங்கிலி / Gold chain",
+            "qty": 1,
+            "purity": "22K (916)",
+            "gross_g": "16.400",
+            "net_g": "15.900",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "தங்க வளையல் / Gold bangles",
+            "qty": 2,
+            "purity": "22K (916)",
+            "gross_g": "20.150",
+            "net_g": "19.600",
+            "metal": "gold"
+          }
+        ],
+        "gross_total_g": "36.550",
+        "net_total_g": "35.500",
+        "principal": 45000,
+        "principal_in_words_en": "Rupees Forty-Five Thousand only",
+        "principal_in_words_ta": "நாற்பத்தைந்தாயிரம் ரூபாய் மட்டும்",
+        "interest_rate": "1.25",
+        "interest_rate_unit": "per_month",
+        "interest_rate_as_printed": "1.25% மாதம் / per month",
+        "interest_rule_on_back_ta": "வட்டி மாதக் கணக்கில். மாதத்தின் ஒரு பகுதி முழு மாதமாகக் கணக்கிடப்படும்.",
+        "interest_rule_on_back_en": "Interest is per month. Any part of a month is charged as a full month."
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 130,
+        "full_months": 4,
+        "extra_days": 8,
+        "interest_rule": "month_part_full",
+        "interest_working": "4 full months + 8 days -> charged 5 months; 45000 x 1.25% x 5",
+        "interest_owed": "2812.50",
+        "total_payable": "47812.50",
+        "redemption_deadline": "2027-08-24",
+        "redemption_rule": "pawn date + 1 year + 7 days (s.11)",
+        "days_left_in_window": 242,
+        "status": "242 days left in redemption window"
+      }
+    },
+    {
+      "id": "T2",
+      "files": [
+        "T2_front.png",
+        "T2_back.png"
+      ],
+      "document_type": "pawn_ticket_tn_pawnbrokers_act_1943",
+      "layout": "printed labels with handwriting-style blue-ink fill, portrait 100x140 mm, pink paper",
+      "what_it_tests": "handwriting-style fill; 02/01/2026 must read as 2 Jan (dd/mm) not 1 Feb; redemption deadline is close (9 Jan 2027)",
+      "fields": {
+        "shop_name_ta": "அன்னை தங்கம் அடகுக் கடை",
+        "shop_name_en": "Annai Thangam Adagu Kadai",
+        "shop_address_ta": "45, மாதிரி சாலை, நிழல்பட்டி - 000 002",
+        "shop_address_en": "45, Mathiri Road, Nizhalpatti - 000 002",
+        "licence_no": "TPB-9999-TEST",
+        "phone": "00000 00002",
+        "ticket_no": "1287",
+        "date_as_printed": "02/01/2026",
+        "pawn_date": "2026-01-02",
+        "pawner_name_ta": "இரா. சுந்தரபாண்டியன்",
+        "pawner_name_en": "R. Sundarapandian",
+        "relation_en": "S/o Ramasamy",
+        "relation_ta": "த/பெ ராமசாமி",
+        "pawner_address_ta": "கதவு எண் 19, மேட்டுத் தெரு, நிழல்பட்டி",
+        "pawner_address_en": "Door No. 19, Mettu Street, Nizhalpatti",
+        "items": [
+          {
+            "description_as_printed": "தாலிக்கொடி / Thali chain",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "24.300",
+            "net_g": "22.800",
+            "metal": "gold"
+          }
+        ],
+        "gross_total_g": "24.300",
+        "net_total_g": "22.800",
+        "principal": 28500,
+        "principal_in_words_en": "Twenty-Eight Thousand Five Hundred only",
+        "principal_in_words_ta": "இருபத்தெட்டாயிரத்து ஐநூறு ரூபாய் மட்டும்",
+        "interest_rate": "14",
+        "interest_rate_unit": "per_annum",
+        "interest_rate_as_printed": "14% p.a. (ஆண்டுக்கு)",
+        "interest_rule_on_back_ta": "வட்டி ஆண்டுக்கு 14%, நாள் கணக்கில் (ஆண்டுக்கு 365 நாள்).",
+        "interest_rule_on_back_en": "Interest is 14% per annum, charged by the day on a 365-day year."
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 357,
+        "full_months": 11,
+        "extra_days": 23,
+        "interest_rule": "annual_daily_365",
+        "interest_working": "28500 x 14% x 357/365",
+        "interest_owed": "3902.55",
+        "total_payable": "32402.55",
+        "redemption_deadline": "2027-01-09",
+        "redemption_rule": "pawn date + 1 year + 7 days (s.11)",
+        "days_left_in_window": 15,
+        "status": "CLOSE: 15 days left in redemption window"
+      }
+    },
+    {
+      "id": "T3",
+      "files": [
+        "T3_front.png",
+        "T3_back.png"
+      ],
+      "document_type": "pawn_ticket_tn_pawnbrokers_act_1943",
+      "layout": "narrow receipt, typewriter font, 90x150 mm, green paper, thumb impression box",
+      "what_it_tests": "past the 1 year + 7 days window (deadline 17 Nov 2026); dotted date; exactly 15 extra days = half month edge case; left thumb impression instead of signature",
+      "fields": {
+        "shop_name_ta": "கே.வி.எஸ். பேங்கர்ஸ் (அடகு)",
+        "shop_name_en": "K.V.S. BANKERS (PAWN)",
+        "shop_address_ta": "3/7, சோதனை பஜார், கனவூர் - 000 003",
+        "shop_address_en": "3/7, Sodhanai Bazaar, Kanavur - 000 003",
+        "licence_no": "LIC.No.TEST/00/1987",
+        "phone": "00000 00003",
+        "ticket_no": "B-4471",
+        "date_as_printed": "10.11.2025",
+        "pawn_date": "2025-11-10",
+        "pawner_name_ta": "ச. பேச்சியம்மாள்",
+        "pawner_name_en": "S. Pechiammal",
+        "relation_en": "W/o Subbiah",
+        "relation_ta": "க/பெ சுப்பையா",
+        "pawner_address_ta": "2, கோயில் தெரு, கனவூர்",
+        "pawner_address_en": "2, Koil Street, Kanavur",
+        "items": [
+          {
+            "description_as_printed": "மோதிரம் / Ring",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "4.120",
+            "net_g": "3.950",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "தோடு (ஜோடி) / Ear studs (pair)",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "3.600",
+            "net_g": "3.200",
+            "metal": "gold"
+          }
+        ],
+        "gross_total_g": "7.720",
+        "net_total_g": "7.150",
+        "principal": 12000,
+        "principal_in_words_en": "Rupees Twelve Thousand only",
+        "principal_in_words_ta": "பன்னிரண்டாயிரம் ரூபாய் மட்டும்",
+        "interest_rate": "2",
+        "interest_rate_unit": "per_month",
+        "interest_rate_as_printed": "2% P.M.",
+        "interest_rule_on_back_ta": "வட்டி மாதக் கணக்கு. 15 நாள் வரை அரை மாதம்; 15 நாளுக்கு மேல் முழு மாதம்.",
+        "interest_rule_on_back_en": "Interest per month. Up to 15 days = half month; more than 15 days = full month."
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 410,
+        "full_months": 13,
+        "extra_days": 15,
+        "interest_rule": "month_half_15",
+        "interest_working": "13 full months + 15 days -> charged 13.5 months; 12000 x 2% x 13.5",
+        "interest_owed": "3240.00",
+        "total_payable": "15240.00",
+        "redemption_deadline": "2026-11-17",
+        "redemption_rule": "pawn date + 1 year + 7 days (s.11)",
+        "days_left_in_window": -38,
+        "status": "PAST redemption window by 38 days"
+      }
+    },
+    {
+      "id": "T4",
+      "files": [
+        "T4_front.png",
+        "T4_back.png"
+      ],
+      "document_type": "pawn_ticket_tn_pawnbrokers_act_1943",
+      "layout": "landscape A6, sans-serif, white paper, 4-item table with mixed Tamil/English item names",
+      "what_it_tests": "mixed Tamil+English item names in one cell; 4-row table with totals; month-name date; mixed purity (one 18K item)",
+      "fields": {
+        "shop_name_ta": "மயில் நகை அடகு மையம்",
+        "shop_name_en": "Mayil Jewel Loan Centre",
+        "shop_address_ta": "88, புனைவு வீதி, வெண்மணல் - 000 004",
+        "shop_address_en": "88, Punaivu Veedhi, Venmanal - 000 004",
+        "licence_no": "PBL-TEST-5521",
+        "phone": "00000 00004",
+        "ticket_no": "MJ/25-26/00918",
+        "date_as_printed": "04 Mar 2026",
+        "pawn_date": "2026-03-04",
+        "pawner_name_ta": "அ. ஜோசப் அருள்ராஜ்",
+        "pawner_name_en": "A. Joseph Arulraj",
+        "relation_en": "S/o Antony",
+        "relation_ta": "த/பெ அந்தோணி",
+        "pawner_address_ta": "14-B, சர்ச் தெரு, வெண்மணல்",
+        "pawner_address_en": "14-B, Church Street, Venmanal",
+        "items": [
+          {
+            "description_as_printed": "Gold மோதிரம் stone வைத்தது - 2 nos",
+            "qty": 2,
+            "purity": "22K",
+            "gross_g": "9.840",
+            "net_g": "8.900",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "Chain with dollar (டாலர்)",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "21.500",
+            "net_g": "20.700",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "ஜிமிக்கி jhumka 1 pair",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "11.260",
+            "net_g": "10.150",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "Baby bracelet கை காப்பு",
+            "qty": 1,
+            "purity": "18K",
+            "gross_g": "5.400",
+            "net_g": "5.100",
+            "metal": "gold"
+          }
+        ],
+        "gross_total_g": "48.000",
+        "net_total_g": "44.850",
+        "principal": 86000,
+        "principal_in_words_en": "Rupees Eighty-Six Thousand only",
+        "principal_in_words_ta": "எண்பத்தாறாயிரம் ரூபாய் மட்டும்",
+        "interest_rate": "18",
+        "interest_rate_unit": "per_annum",
+        "interest_rate_as_printed": "18% p.a.",
+        "interest_rule_on_back_ta": "ஆண்டு வட்டி 18%, நாள் கணக்கில் (365 நாள்).",
+        "interest_rule_on_back_en": "18% per annum, calculated per day on 365 days."
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 296,
+        "full_months": 9,
+        "extra_days": 21,
+        "interest_rule": "annual_daily_365",
+        "interest_working": "86000 x 18% x 296/365",
+        "interest_owed": "12553.64",
+        "total_payable": "98553.64",
+        "redemption_deadline": "2027-03-11",
+        "redemption_rule": "pawn date + 1 year + 7 days (s.11)",
+        "days_left_in_window": 76,
+        "status": "76 days left in redemption window"
+      }
+    },
+    {
+      "id": "T5",
+      "files": [
+        "T5_front.png",
+        "T5_back.png"
+      ],
+      "document_type": "pawn_ticket_tn_pawnbrokers_act_1943",
+      "layout": "landscape A6, two-column, yellow paper, faded print, partial messy rubber stamp, fold line",
+      "what_it_tests": "Tamil month name in date; gold and silver in one ticket (separate weight totals); partial stamp over the pawnbroker signature and edge of the net-weight total; faded print",
+      "fields": {
+        "shop_name_ta": "திருவருள் ஃபைனான்ஸ் & அடகு",
+        "shop_name_en": "Thiruvarul Finance & Pawn",
+        "shop_address_ta": "201, இல்லாத தெரு, தொட்டபுரம் - 000 005",
+        "shop_address_en": "201, Illatha Street, Thottapuram - 000 005",
+        "licence_no": "0000/TEST/PB/2023",
+        "phone": "00000 00005",
+        "ticket_no": "TF 2026 / 552",
+        "date_as_printed": "20 ஜூன் 2026",
+        "pawn_date": "2026-06-20",
+        "pawner_name_ta": "பா. நூர்ஜஹான்",
+        "pawner_name_en": "P. Noorjahan",
+        "relation_en": "D/o Basheer",
+        "relation_ta": "த/பெ பஷீர்",
+        "pawner_address_ta": "5, மசூதி தெரு, தொட்டபுரம்",
+        "pawner_address_en": "5, Masjid Street, Thottapuram",
+        "items": [
+          {
+            "description_as_printed": "தங்க நெக்லஸ் / Gold necklace",
+            "qty": 1,
+            "purity": "22K",
+            "gross_g": "28.000",
+            "net_g": "26.400",
+            "metal": "gold"
+          },
+          {
+            "description_as_printed": "வெள்ளிக் கொலுசு (ஜோடி) / Silver anklets (pair)",
+            "qty": 1,
+            "purity": "925 silver",
+            "gross_g": "62.500",
+            "net_g": "60.000",
+            "metal": "silver"
+          }
+        ],
+        "gross_total_g": "90.500",
+        "net_total_g": "86.400",
+        "gold_gross_g": "28.000",
+        "gold_net_g": "26.400",
+        "silver_gross_g": "62.500",
+        "silver_net_g": "60.000",
+        "principal": 36750,
+        "principal_in_words_en": "Rupees Thirty-Six Thousand Seven Hundred and Fifty only",
+        "principal_in_words_ta": "முப்பத்தாறாயிரத்து எழுநூற்று ஐம்பது ரூபாய் மட்டும்",
+        "interest_rate": "1.5",
+        "interest_rate_unit": "per_month",
+        "interest_rate_as_printed": "மாதம் 1.5% / 1.5% per month",
+        "interest_rule_on_back_ta": "மாத வட்டி 1.5%. நாள் ஒன்றுக்கு மாத வட்டியில் 1/30 பங்கு.",
+        "interest_rule_on_back_en": "1.5% per month, charged per day at 1/30 of the monthly rate."
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 188,
+        "full_months": 6,
+        "extra_days": 5,
+        "interest_rule": "monthly_daily_30",
+        "interest_working": "36750 x 1.5% x 188/30",
+        "interest_owed": "3454.50",
+        "total_payable": "40204.50",
+        "redemption_deadline": "2027-06-27",
+        "redemption_rule": "pawn date + 1 year + 7 days (s.11)",
+        "days_left_in_window": 184,
+        "status": "184 days left in redemption window"
+      }
+    },
+    {
+      "id": "L1",
+      "files": [
+        "L1_letter.png"
+      ],
+      "document_type": "finance_company_gold_loan_not_under_tn_pawnbrokers_act",
+      "layout": "A4 sanction letter, English only, clean print, photo box, tier table in % p.a.",
+      "what_it_tests": "clean English letter; tier table; elapsed 85 days falls in the 90-day slab",
+      "fields": {
+        "lender_name_en": "Ponnoli Gold Finance Ltd",
+        "lender_name_ta": null,
+        "registration": "Regn. No. TEST-NBFC-0000-01 (fictional)",
+        "branch": "VENPURAM - MAIN ROAD BRANCH",
+        "phone": "00000 00011",
+        "customer_id": "PG-TEST-000123",
+        "loan_no": "GL/TEST/2026/04418",
+        "date_as_printed": "01/10/2026",
+        "loan_date": "2026-10-01",
+        "borrower_name": "K. Vasanthi",
+        "borrower_name_ta": null,
+        "relation": "W/o Kannan",
+        "address": "Plot 4, Kurinji Nagar 2nd Street, Venpuram - 000 011",
+        "scheme": "GL SAVER 12M (TEST)",
+        "period_months": 12,
+        "principal": 120000,
+        "principal_in_words": "Rupees One Lakh Twenty Thousand only",
+        "headline_rate_pa": "24",
+        "rate_slabs": [
+          {
+            "within_days": 30,
+            "rate": "13.5",
+            "unit": "per_annum"
+          },
+          {
+            "within_days": 90,
+            "rate": "16",
+            "unit": "per_annum"
+          },
+          {
+            "within_days": 180,
+            "rate": "20",
+            "unit": "per_annum"
+          },
+          {
+            "within_days": null,
+            "rate": "24",
+            "unit": "per_annum"
+          }
+        ],
+        "processing_fee": "0",
+        "payment_mode": "NEFT to borrower's account (A/c ending 0000)",
+        "rate_per_gram": 3800,
+        "items": [
+          {
+            "desc": "Gold chain with pendant",
+            "qty": 1,
+            "gross": "18.640",
+            "stone": "0.420",
+            "net": "18.220"
+          },
+          {
+            "desc": "Gold bangles",
+            "qty": 2,
+            "gross": "15.300",
+            "stone": "0.000",
+            "net": "15.300"
+          }
+        ],
+        "gross_total_g": "33.940",
+        "stone_total_g": "0.420",
+        "net_total_g": "33.520",
+        "eligible_amount": "127376.00",
+        "loan_amount_handwritten": false
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 85,
+        "next_slab_starts": {
+          "date": "2026-12-31",
+          "days_from_as_of": 6
+        },
+        "maturity_date": "2027-10-01",
+        "days_to_maturity": 280,
+        "tiers": [
+          {
+            "slab": "paid within 30 days",
+            "rate": "13.5% p.a.",
+            "annual_equivalent": "13.50% p.a.",
+            "interest_for_elapsed_days": "3772.60",
+            "applies": false
+          },
+          {
+            "slab": "paid within 90 days",
+            "rate": "16% p.a.",
+            "annual_equivalent": "16.00% p.a.",
+            "interest_for_elapsed_days": "4471.23",
+            "applies": true
+          },
+          {
+            "slab": "paid within 180 days",
+            "rate": "20% p.a.",
+            "annual_equivalent": "20.00% p.a.",
+            "interest_for_elapsed_days": "5589.04",
+            "applies": false
+          },
+          {
+            "slab": "after 180 days",
+            "rate": "24% p.a.",
+            "annual_equivalent": "24.00% p.a.",
+            "interest_for_elapsed_days": "6706.85",
+            "applies": false
+          }
+        ],
+        "applicable_slab": "paid within 90 days",
+        "interest_owed": "4471.23",
+        "total_payable": "124471.23",
+        "gross_total_g": "33.940",
+        "stone_total_g": "0.420",
+        "net_total_g": "33.520",
+        "eligible_amount": "127376.00",
+        "net_disbursed": "120000.00",
+        "interest_rule": "simple interest per day, 365-day year; slab decided by when interest is paid, applied to the whole period from loan date"
+      }
+    },
+    {
+      "id": "L2",
+      "files": [
+        "L2_letter.png"
+      ],
+      "document_type": "finance_company_gold_loan_not_under_tn_pawnbrokers_act",
+      "layout": "A4 sanction letter, Tamil + English bilingual, tier table in % per month, processing fee",
+      "what_it_tests": "bilingual letter; per-month slabs; elapsed 168 days falls in the 180-day slab; processing fee deducted from payout",
+      "fields": {
+        "lender_name_en": "Venmugil Gold Credit Pvt Ltd",
+        "lender_name_ta": "வெண்முகில் கோல்டு கிரெடிட் பிரைவேட் லிமிடெட்",
+        "registration": "Regn. No. TEST-NBFC-0000-02 (fictional)",
+        "branch": "NIZHALPATTI BRANCH / நிழல்பட்டி கிளை",
+        "phone": "00000 00012",
+        "customer_id": "VM-000-TEST-778",
+        "loan_no": "VGC/NZP/26/00071",
+        "date_as_printed": "10-07-2026",
+        "loan_date": "2026-07-10",
+        "borrower_name": "T. Elangovan",
+        "borrower_name_ta": "த. இளங்கோவன்",
+        "relation": "S/o Thangaraj / த/பெ தங்கராஜ்",
+        "address": "12, Vaikkal Street, Nizhalpatti - 000 012 / 12, வாய்க்கால் தெரு, நிழல்பட்டி",
+        "scheme": "SEMIPPU 1.25 (TEST)",
+        "period_months": 12,
+        "principal": 75500,
+        "principal_in_words": "Rupees Seventy-Five Thousand Five Hundred only / எழுபத்தைந்தாயிரத்து ஐநூறு ரூபாய் மட்டும்",
+        "headline_rate_pa": "24",
+        "rate_slabs": [
+          {
+            "within_days": 90,
+            "rate": "1.25",
+            "unit": "per_month"
+          },
+          {
+            "within_days": 180,
+            "rate": "1.5",
+            "unit": "per_month"
+          },
+          {
+            "within_days": null,
+            "rate": "2",
+            "unit": "per_month"
+          }
+        ],
+        "processing_fee": "377.50",
+        "payment_mode": "Cash / ரொக்கம்",
+        "rate_per_gram": 3600,
+        "items": [
+          {
+            "desc": "Thali chain / தாலிக்கொடி",
+            "qty": 1,
+            "gross": "21.900",
+            "stone": "0.000",
+            "net": "21.900"
+          }
+        ],
+        "gross_total_g": "21.900",
+        "stone_total_g": "0.000",
+        "net_total_g": "21.900",
+        "eligible_amount": "78840.00",
+        "loan_amount_handwritten": false
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 168,
+        "next_slab_starts": {
+          "date": "2027-01-07",
+          "days_from_as_of": 13
+        },
+        "maturity_date": "2027-07-10",
+        "days_to_maturity": 197,
+        "tiers": [
+          {
+            "slab": "paid within 90 days",
+            "rate": "1.25% per month",
+            "annual_equivalent": "15.00% p.a.",
+            "interest_for_elapsed_days": "5212.60",
+            "applies": false
+          },
+          {
+            "slab": "paid within 180 days",
+            "rate": "1.5% per month",
+            "annual_equivalent": "18.00% p.a.",
+            "interest_for_elapsed_days": "6255.12",
+            "applies": true
+          },
+          {
+            "slab": "after 180 days",
+            "rate": "2% per month",
+            "annual_equivalent": "24.00% p.a.",
+            "interest_for_elapsed_days": "8340.16",
+            "applies": false
+          }
+        ],
+        "applicable_slab": "paid within 180 days",
+        "interest_owed": "6255.12",
+        "total_payable": "81755.12",
+        "gross_total_g": "21.900",
+        "stone_total_g": "0.000",
+        "net_total_g": "21.900",
+        "eligible_amount": "78840.00",
+        "net_disbursed": "75122.50",
+        "interest_rule": "simple interest per day, 365-day year; slab decided by when interest is paid, applied to the whole period from loan date"
+      }
+    },
+    {
+      "id": "L3",
+      "files": [
+        "L3_letter.png"
+      ],
+      "document_type": "finance_company_gold_loan_not_under_tn_pawnbrokers_act",
+      "layout": "A4 sanction letter, English, photographed look (tilt, shadow, blur), handwritten amount fill",
+      "what_it_tests": "elapsed 314 days: past every rebate slab, top 26% applies to the whole period; maturity 14 Feb 2027 is close; photographed look",
+      "fields": {
+        "lender_name_en": "Kalvarayan Gold Loans Ltd",
+        "lender_name_ta": null,
+        "registration": "Regn. No. TEST-NBFC-0000-03 (fictional)",
+        "branch": "THOTTAPURAM BRANCH",
+        "phone": "00000 00013",
+        "customer_id": "KGL-TEST-55102",
+        "loan_no": "KG-TP-2026-0214-09",
+        "date_as_printed": "14 Feb 2026",
+        "loan_date": "2026-02-14",
+        "borrower_name": "S. Farida Begum",
+        "borrower_name_ta": null,
+        "relation": "W/o Shahul Hameed",
+        "address": "9, Pallivasal Lane, Thottapuram - 000 013",
+        "scheme": "GOLD POWER 26 (TEST)",
+        "period_months": 12,
+        "principal": 240000,
+        "principal_in_words": "Rupees Two Lakh Forty Thousand only",
+        "headline_rate_pa": "26",
+        "rate_slabs": [
+          {
+            "within_days": 90,
+            "rate": "18",
+            "unit": "per_annum"
+          },
+          {
+            "within_days": 180,
+            "rate": "22",
+            "unit": "per_annum"
+          },
+          {
+            "within_days": null,
+            "rate": "26",
+            "unit": "per_annum"
+          }
+        ],
+        "processing_fee": "1200",
+        "payment_mode": "NEFT to borrower's account (A/c ending 0000)",
+        "rate_per_gram": 4200,
+        "items": [
+          {
+            "desc": "Gold necklace",
+            "qty": 1,
+            "gross": "32.400",
+            "stone": "1.150",
+            "net": "31.250"
+          },
+          {
+            "desc": "Gold ear rings (jhumka)",
+            "qty": 2,
+            "gross": "12.800",
+            "stone": "0.600",
+            "net": "12.200"
+          },
+          {
+            "desc": "Gold rings",
+            "qty": 3,
+            "gross": "14.050",
+            "stone": "0.300",
+            "net": "13.750"
+          }
+        ],
+        "gross_total_g": "59.250",
+        "stone_total_g": "2.050",
+        "net_total_g": "57.200",
+        "eligible_amount": "240240.00",
+        "loan_amount_handwritten": true
+      },
+      "computed": {
+        "as_of": "2026-12-25",
+        "days_elapsed": 314,
+        "next_slab_starts": null,
+        "maturity_date": "2027-02-14",
+        "days_to_maturity": 51,
+        "tiers": [
+          {
+            "slab": "paid within 90 days",
+            "rate": "18% p.a.",
+            "annual_equivalent": "18.00% p.a.",
+            "interest_for_elapsed_days": "37163.84",
+            "applies": false
+          },
+          {
+            "slab": "paid within 180 days",
+            "rate": "22% p.a.",
+            "annual_equivalent": "22.00% p.a.",
+            "interest_for_elapsed_days": "45422.47",
+            "applies": false
+          },
+          {
+            "slab": "after 180 days",
+            "rate": "26% p.a.",
+            "annual_equivalent": "26.00% p.a.",
+            "interest_for_elapsed_days": "53681.10",
+            "applies": true
+          }
+        ],
+        "applicable_slab": "after 180 days",
+        "interest_owed": "53681.10",
+        "total_payable": "293681.10",
+        "gross_total_g": "59.250",
+        "stone_total_g": "2.050",
+        "net_total_g": "57.200",
+        "eligible_amount": "240240.00",
+        "net_disbursed": "238800.00",
+        "interest_rule": "simple interest per day, 365-day year; slab decided by when interest is paid, applied to the whole period from loan date"
+      }
+    }
+  ]
+}

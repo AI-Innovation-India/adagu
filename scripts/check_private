@@ -58,7 +58,9 @@ names=$(git ls-files) || block "could not list tracked files"
 scan_names "tracked files" "$names"
 
 # Commits being pushed. Run by hand (terminal stdin), there are none to read.
-if [ ! -t 0 ]; then
+pushed=""
+if [ ! -t 0 ]; then pushed=$(cat); fi
+if [ -n "$pushed" ]; then
   while read -r local_ref local_sha remote_ref remote_sha; do
     [ -n "${local_sha:-}" ] || continue
     [[ $local_sha =~ ^0+$ ]] && continue # deleting a remote branch publishes nothing
@@ -81,8 +83,11 @@ if [ ! -t 0 ]; then
       names=$(git ls-tree -r --name-only "$commit") || block "could not list files in commit $short"
       scan_names "commit $short" "$names"
     done
-  done
+  done <<< "$pushed"
 fi
+
+# Images, EXIF, manifest, secrets, phone numbers, 12-digit numbers and denylisted names.
+node scripts/check_files.mjs <<< "$pushed" || block "file checks failed (see above)"
 
 if [ $failed -ne 0 ]; then
   echo "check_private: push stopped. Do not use --no-verify." >&2

@@ -1,0 +1,57 @@
+{
+  "note": "Synthetic test documents only. Metadata stripped.",
+  "files": [
+    {
+      "path": "data/samples/testset/images/L1_letter.png",
+      "sha256": "429016c8b10ea5fcf5f80a824a52a035e2f33a8afde2c503e1cfb1fe6886a02b"
+    },
+    {
+      "path": "data/samples/testset/images/L2_letter.png",
+      "sha256": "1ecbea558f563f09bdeeae5ee9a7db2f7d45042aa7afdd9feaf101fdcf075018"
+    },
+    {
+      "path": "data/samples/testset/images/L3_letter.png",
+      "sha256": "9a8818ac048aec942488651a58393be2c04ff0e96dc0afa97257fc7cb3395a29"
+    },
+    {
+      "path": "data/samples/testset/images/T1_back.png",
+      "sha256": "90b8b4e1a507a0f44b4732643270f83c4bea2eec70cdd5e304c7fcd4fbe39cb0"
+    },
+    {
+      "path": "data/samples/testset/images/T1_front.png",
+      "sha256": "526122f584f036643e3aebaae1ccfcb4dcb90749c74c301422ef5866e2349a32"
+    },
+    {
+      "path": "data/samples/testset/images/T2_back.png",
+      "sha256": "e2a116e843c17cb6c98c3491a3d3e558c590ab8fc141b18dc6caf66f2c6ef12f"
+    },
+    {
+      "path": "data/samples/testset/images/T2_front.png",
+      "sha256": "a0b3ff8fd92af149695972cceeec5ec72a4a35bf4127a8b012c14018880dcc08"
+    },
+    {
+      "path": "data/samples/testset/images/T3_back.png",
+      "sha256": "6bf54ccb3e7935638c5bf195a73c75d3b1325788461e0610f7b48bfcc0332c0c"
+    },
+    {
+      "path": "data/samples/testset/images/T3_front.png",
+      "sha256": "98e5c9d671180e197ac56a56be576262e093c86a67ea6f043d78727d5b8941b0"
+    },
+    {
+      "path": "data/samples/testset/images/T4_back.png",
+      "sha256": "222d9b98935f6ec033b8a8729178351af365021752dac5f752a95b4d61064b18"
+    },
+    {
+      "path": "data/samples/testset/images/T4_front.png",
+      "sha256": "f219d4a0cd12f9c04a4947f9e403d4d1be8d86249e625fe271074256c57fb0a6"
+    },
+    {
+      "path": "data/samples/testset/images/T5_back.png",
+      "sha256": "42cb95ef1be604528bcfc2264dfa7f6223a436a648ff2e19c8887d70a83ab1de"
+    },
+    {
+      "path": "data/samples/testset/images/T5_front.png",
+      "sha256": "00ce8325d28fdc2af7fcf14dfd765f8ad3a2a46ea2a35babe635f44abf10ca7f"
+    }
+  ]
+}
