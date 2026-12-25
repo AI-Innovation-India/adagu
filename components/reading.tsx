@@ -7,7 +7,7 @@ import type { Text } from "../lib/rules/flags";
 import { useLang } from "./lang";
 import { openScreen, useScreen } from "./nav";
 
-type Work = (signal: AbortSignal, onProgress: (progress: Progress) => void) => Promise<"leaving" | void>;
+type Work = (signal: AbortSignal, onProgress: (progress: Progress) => void) => Promise<void>;
 const START: Progress = { step: "uploading", retrying: false };
 
 /**
@@ -38,14 +38,13 @@ export function useReader() {
     setProgress(START);
     setProblem(null);
     openScreen("reading");
-    let leaving = false;
     try {
-      leaving = (await work(controller.signal, setProgress)) === "leaving";
+      await work(controller.signal, setProgress);
     } catch (error) {
       if (!controller.signal.aborted) setProblem(error instanceof ReadError ? error.problem : "storage");
     } finally {
       abort.current = null;
-      if (!leaving) setBusy(false); // otherwise keep this screen until the next page is there
+      setBusy(false);
     }
   };
   return { busy, progress, problem, shown: here && (busy || problem !== null), start, again: () => { if (last.current) void start(last.current); } };

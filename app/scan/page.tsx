@@ -1,11 +1,11 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLang } from "../../components/lang";
-import { NavBar } from "../../components/nav";
+import { NavBar, openTicket, useTicketId } from "../../components/nav";
 import { LiveOff, useSite } from "../../components/site";
 import { Reading, useReader } from "../../components/reading";
 import { randomId, ReadError, readPhotos, samePhotos, shrink } from "../../lib/app/photo";
+import { TicketScreen } from "../../components/ticket_screen";
 import { keepScan, lastScan } from "../../lib/app/scan_memory";
 import { getTicket, saveTicket } from "../../lib/app/store";
 import { KIND, KIND_HINT, READ_PROBLEM, T } from "../../lib/app/strings";
@@ -56,9 +56,17 @@ function PhotoPicker({ id, label, hint, photo, onPhoto }: {
   );
 }
 
+/**
+ * After a reading, this page shows the ticket itself and only the address changes. Opening the
+ * ticket's own page would ask the server for it, over a connection that may have died meanwhile.
+ */
 export default function Scan() {
+  const ticket = useTicketId();
+  return ticket ? <TicketScreen key={ticket} id={ticket} /> : <ScanForm />;
+}
+
+function ScanForm() {
   const { t } = useLang();
-  const router = useRouter();
   const reader = useReader();
   const { demoOnly } = useSite();
   const [kind, setKind] = useState<DocumentKind | null>(null);
@@ -75,7 +83,7 @@ export default function Scan() {
     // Back from the confirm screen with nothing changed: open that ticket, not a second one.
     const { read: before } = lastScan();
     if (before?.kind === kind && samePhotos(before.photos, photos) && await getTicket(before.id).catch(() => undefined)) {
-      return router.push(`/ticket/${before.id}?screen=check`);
+      return openTicket(before.id, "push");
     }
     void reader.start(async (signal, onProgress) => {
       const draft = await readPhotos(kind, photos, signal, onProgress);
@@ -83,8 +91,7 @@ export default function Scan() {
       await saveTicket({ id, createdAt: Date.now(), draft, confirmed: false, photos });
       if (signal.aborted) return; // the person went back while it was being saved; it is on the home screen
       keepScan({ read: { id, kind, photos } });
-      router.replace(`/ticket/${id}?screen=check`);
-      return "leaving";
+      openTicket(id, "replace"); // in place of the reading screen
     });
   };
 

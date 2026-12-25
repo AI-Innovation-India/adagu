@@ -22,6 +22,17 @@ const current = () => new URLSearchParams(window.location.search).get("screen");
 /** The screen named in the address, or null for the page's first one. */
 export const useScreen = () => useSyncExternalStore(subscribe, current, () => null);
 
+const ticketId = () => /^\/ticket\/(\w+)$/.exec(window.location.pathname)?.[1] ?? null;
+/** The ticket named in the address. */
+export const useTicketId = () => useSyncExternalStore(subscribe, ticketId, () => null);
+
+/** Shows a ticket's confirm screen from the scan page, without loading another page. */
+export function openTicket(id: string, how: "push" | "replace"): void {
+  window.history[how === "push" ? "pushState" : "replaceState"](null, "", `/ticket/${id}?screen=check`);
+  window.dispatchEvent(new Event(CHANGED));
+  window.scrollTo(0, 0);
+}
+
 export function openScreen(screen: Screen | null): void {
   if (current() === screen) return;
   window.history.pushState(null, "", window.location.pathname + (screen ? `?screen=${screen}` : ""));
