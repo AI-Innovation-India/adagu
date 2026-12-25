@@ -31,8 +31,8 @@ async function aProcess() {
     },
     speak: (text = "வணக்கம்.") => speak.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ text }), headers: headers() })),
     explain: () => explain.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify(FACTS), headers: headers() })),
-    fault: (body?: string, who = headers()) => fault.POST(new Request("http://localhost/", { method: "POST", body, headers: who })),
-    faults: async () => (await (await fault.GET(new Request("http://localhost/", { headers: headers() }))).json()).result_faults as Record<string, number>,
+    fault: (body = '{"event":"result_error"}', who = headers()) => fault.POST(new Request("http://localhost/", { method: "POST", body, headers: who })),
+    faults: async () => (await (await fault.GET(new Request("http://localhost/", { headers: headers() }))).json()).result_faults as Record<string, unknown>,
     poll: () => { const id = token.jobToken("pawn_ticket", "j"); return poll.GET(new Request("http://localhost/", { headers: headers() }), { params: Promise.resolve({ id }) }); },
   };
 }
@@ -107,23 +107,28 @@ test("chat has its own cap, and each try is counted", async () => {
   expect((await p.speak()).status).toBe(200);
 });
 
-test("result faults are counted by day, across processes, and nothing sent with them is kept or logged", async () => {
+test("result faults are counted by day, across processes, and only the fixed names are accepted", async () => {
   await (await aProcess()).fault();
   const p = await aProcess();
-  expect((await p.fault("principal 40000")).status).toBe(204);
+  for (const bad of ["", "principal 40000", "null", "[]", "{}", '"result_error"', '["result_error"]', '{"event":"toString"}', '{"event":["result_error"]}', '{"event":"result_error","total":"1"}', `{"event":"result_error"}${" ".repeat(100)}`])
+    expect((await p.fault(bad)).status, bad).toBe(400);
+  expect((await p.fault('{"event":"result_missing"}')).status).toBe(204);
   vi.stubEnv("DEMO_ONLY", "true"); // costs nothing, so it still counts
   await p.fault();
   vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
   await p.fault();
   const counts = await (await aProcess()).faults();
   expect(Object.keys(counts)).toHaveLength(7);
-  expect(counts).toMatchObject({ "2026-12-26": 1, "2026-12-25": 3, "2026-12-24": 0 });
-  expect(logged).toEqual([1, 2, 3, 1].map((n) => `result faults today: ${n}`));
-  expect([...cache.items]).toEqual([["adagu-faults:2026-12-25", 3], ["adagu-faults:2026-12-26", 1]]);
+  expect(counts).toMatchObject({ "2026-12-26": { result_error: 1, result_missing: 0 }, "2026-12-25": { result_error: 2, result_missing: 1 }, "2026-12-24": { result_error: 0, result_missing: 0 } });
+  expect(logged).toEqual(["result_error today: 1", "result_missing today: 1", "result_error today: 2", "result_error today: 1"]);
+  expect([...cache.items]).toEqual([["adagu-faults:2026-12-25:result_error", 2], ["adagu-faults:2026-12-25:result_missing", 1], ["adagu-faults:2026-12-26:result_error", 1]]);
   expect(paid).toEqual([]);
   const one = { "x-real-ip": "one-visitor" };
-  const all = await statuses(11, () => p.fault(undefined, one));
-  expect(all.at(-1)).toBe(429);
+  expect(await statuses(6, () => p.fault(undefined, one))).toEqual([204, 204, 204, 204, 204, 429]);
+  vi.setSystemTime(new Date("2026-12-26T10:59:00Z"));
+  expect((await p.fault(undefined, one)).status).toBe(429);
+  vi.setSystemTime(new Date("2026-12-26T11:00:01Z"));
+  expect((await p.fault(undefined, one)).status).toBe(204);
 });
 
 test("60, 200 and 100 unless a whole number is set; 0 allows none", async () => {

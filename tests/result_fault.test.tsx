@@ -27,16 +27,17 @@ test("details that no longer pass the check are a fault, and the error has no va
   expect(Catch.getDerivedStateFromError()).toEqual({ failed: true });
 });
 
-test("a fault is reported with an empty request, and tried again if the connection is bad", async () => {
+test("a fault is reported by name only, and tried again if the connection is bad", async () => {
   vi.useFakeTimers();
   const sent: unknown[][] = [];
   vi.stubGlobal("fetch", async (...args: unknown[]) => { sent.push(args); if (sent.length < 3) throw new TypeError("offline"); return new Response(null, { status: 204 }); });
-  const done = reportFault();
+  const done = reportFault("result_missing");
   await vi.advanceTimersByTimeAsync(40_000);
   await done;
   expect(sent).toHaveLength(3);
   for (const [url, init] of sent) {
     expect(url).toBe("/api/fault");
-    expect(Object.keys(init as object).sort()).toEqual(["keepalive", "method", "signal"]);
+    expect(Object.keys(init as object).sort()).toEqual(["body", "keepalive", "method", "signal"]);
+    expect((init as RequestInit).body).toBe('{"event":"result_missing"}');
   }
 });

@@ -7,6 +7,7 @@
  * seen. If the cache cannot be reached, that memory alone does the counting.
  */
 import { getCache } from "@vercel/functions";
+import { FAULTS, type Fault } from "./fault";
 import { todayInIndia } from "./result";
 
 export type Capped = "vision" | "voice" | "chat";
@@ -65,30 +66,33 @@ export function allowToday(what: Capped, calls = 1, once?: string): Promise<bool
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FAULT_DAYS = 7;
-const faultKey = (day: string) => `adagu-faults:${day}`;
+const faultKey = (day: string, fault: Fault) => `adagu-faults:${day}:${fault}`;
 
-/** One more time that a result could not be shown. A number per day is all that is kept. */
-export function countFault(): Promise<void> {
+async function faultsAt(key: string): Promise<number> {
+  const shared = await read(key);
+  return Math.max(typeof shared === "number" ? shared : 0, seen.get(key) ?? 0);
+}
+
+/** One more time that a result could not be shown. A number per day and kind is all that is kept. */
+export function countFault(fault: Fault): Promise<void> {
   const mine = queue.then(async () => {
-    const day = todayInIndia();
-    const shared = await read(faultKey(day));
-    const count = Math.max(typeof shared === "number" ? shared : 0, seen.get(faultKey(day)) ?? 0) + 1;
-    seen.set(faultKey(day), count);
-    await write(faultKey(day), count, FAULT_DAYS * DAY_MS / 1000);
-    console.info(`result faults today: ${count}`);
+    const key = faultKey(todayInIndia(), fault);
+    const count = (await faultsAt(key)) + 1;
+    seen.set(key, count);
+    await write(key, count, FAULT_DAYS * DAY_MS / 1000);
+    console.info(`${fault} today: ${count}`);
   });
   queue = mine.catch(() => {});
   return mine;
 }
 
-/** The count for each of the last 7 days in India, today first. */
-export async function faultCounts(now = Date.now()): Promise<Record<string, number>> {
+/** The counts for each of the last 7 days in India, today first. */
+export async function faultCounts(now = Date.now()): Promise<Record<string, Record<Fault, number>>> {
   const days = Array.from({ length: FAULT_DAYS }, (_, i) => todayInIndia(new Date(now - i * DAY_MS)));
-  const counts = await Promise.all(days.map(async (day) => {
-    const shared = await read(faultKey(day));
-    return Math.max(typeof shared === "number" ? shared : 0, seen.get(faultKey(day)) ?? 0);
-  }));
-  return Object.fromEntries(days.map((day, i) => [day, counts[i]!]));
+  return Object.fromEntries(await Promise.all(days.map(async (day) => {
+    const counts = await Promise.all(FAULTS.map(async (fault) => [fault, await faultsAt(faultKey(day, fault))]));
+    return [day, Object.fromEntries(counts)];
+  })));
 }
 
 export const capReached = () =>

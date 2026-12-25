@@ -3,13 +3,18 @@
 /** The emergency switch: DEMO_ONLY=true turns off every live Sarvam call. */
 export const isDemoOnly = () => process.env.DEMO_ONLY?.trim().toLowerCase() === "true";
 
-const WINDOW_MS = 60_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 /**
  * Live calls one visitor may make in any 60 seconds. A reading is one upload, up to three if it
  * is sent again, and about 8 polls, which cost nothing. Phones on one mobile network can share an address.
  */
-export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, fault: 10 } as const;
-export type LiveRoute = keyof typeof PER_MINUTE;
+export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, fault_counts: 10 } as const;
+/** Reports of a failed result. A real phone sends one or two. */
+export const PER_HOUR = { fault: 5 } as const;
+export type LiveRoute = keyof typeof PER_MINUTE | keyof typeof PER_HOUR;
+const limitOf = (route: LiveRoute): [most: number, within: number] =>
+  route === "fault" ? [PER_HOUR[route], HOUR_MS] : [PER_MINUTE[route], MINUTE_MS];
 
 /**
  * Recent calls, in this server process's memory only, and never logged. Vercel can run several
@@ -35,9 +40,10 @@ export const gate = (request: Request, route: LiveRoute, now = Date.now()): Resp
 /** The per-visitor limit alone, for a route that never calls Sarvam. */
 export function slowDown(request: Request, route: LiveRoute, now = Date.now()): Response | null {
   const key = `${route} ${visitor(request)}`;
-  const calls = (recent.get(key) ?? []).filter((at) => at > now - WINDOW_MS);
-  if (calls.length >= PER_MINUTE[route]) {
-    return refuse("too_many", 429, { "Retry-After": String(Math.ceil((calls[0]! + WINDOW_MS - now) / 1000)) });
+  const [most, within] = limitOf(route);
+  const calls = (recent.get(key) ?? []).filter((at) => at > now - within);
+  if (calls.length >= most) {
+    return refuse("too_many", 429, { "Retry-After": String(Math.ceil((calls[0]! + within - now) / 1000)) });
   }
   recent.delete(key); // so the map stays in order of last use
   recent.set(key, [...calls, now]);

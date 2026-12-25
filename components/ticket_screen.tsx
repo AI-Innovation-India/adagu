@@ -56,7 +56,7 @@ function Ticket({ id }: { id: string }) {
     const timer = setTimeout(() => {
       setWaiting(false);
       setMissing(true);
-      reportFault();
+      reportFault("result_missing");
     }, RESULT_WAIT_MS);
     return () => clearTimeout(timer);
   }, [waiting]);

@@ -18,7 +18,7 @@ Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon
 
 Tickets and photos are saved only in the phone's own browser storage. To be read, a photo goes through the app's server to Sarvam AI. For the Tamil voice, only our own sentence with its amounts and dates is sent, never a name or a ticket number. Our server stores no ticket data and logs no field values or images. Sarvam AI [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention), and its public API has no way to delete a finished reading sooner. The scan screen says this before the photo is taken, and that you can cover your name and address first.
 
-If a result cannot be shown, the app shows a Recalculate button and adds one to a daily count. Only the number is sent and kept. `GET /api/fault` shows the last 7 days. Anyone can call that address, so treat the number as a hint.
+If a result cannot be shown, the app shows a Recalculate button and adds one to a daily count. The phone sends only one of two fixed names, `result_error` or `result_missing`, and only the counts are kept. `GET /api/fault` shows the last 7 days. Each visitor can add about 5 an hour. That limit is per server process, and anyone can call the address, so treat the counts as a hint.
 
 ## Demo mode and limits
 

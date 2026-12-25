@@ -51,7 +51,7 @@ export function Recover({ children, onFault }: { children: ReactNode; onFault?: 
   const [attempt, setAttempt] = useState(0);
   return (
     <Catch key={attempt} fallback={<ResultFault onRecalculate={() => setAttempt((n) => n + 1)} />}
-      onFault={() => { onFault?.(); reportFault(); }}>
+      onFault={() => { onFault?.(); reportFault("result_error"); }}>
       {children}
     </Catch>
   );
