@@ -24,7 +24,8 @@ git check-ignore -q "$words_file" || block "$words_file is not gitignored"
 
 # has_word TEXT: 0 if found, 1 if clean; a grep error counts as found.
 has_word() {
-  grep -qiF -f <(printf '%s\n' "$words") <<< "$1"
+  # Lowercase first instead of grep -i: Git for Windows' grep can crash on -i with -F.
+  LC_ALL=C grep -qF -f <(LC_ALL=C tr 'A-Z' 'a-z' <<< "$words") <<< "$(LC_ALL=C tr 'A-Z' 'a-z' <<< "$1")"
   [ $? -ne 1 ]
 }
 
