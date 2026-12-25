@@ -10,6 +10,7 @@ import { letterInterest, type Slab } from "../rules/letter";
 import { parseDayLimit, parseRateNumber, parseRateUnit, parseRupeesToPaise, type RateUnit } from "../rules/normalise";
 import { CONVENTIONS, isAgreedPeriod, type Convention } from "../rules/pawn";
 import { clean } from "../rules/text";
+import { mismatchIn, type Mismatch } from "./wrong_type";
 
 export interface DraftField {
   value: string;
@@ -79,6 +80,8 @@ export interface Draft {
   fields: Fields;
   rows: Fields[];
   answers: Answers;
+  /** The reading looks like the other type of document. Nothing is worked out from it. */
+  mismatch?: Mismatch;
 }
 
 const NO_ANSWERS: Answers = { agreedMonths: "", received: "", extraCharges: "", hasTamil: "", hasEnglish: "" };
@@ -111,7 +114,9 @@ export function draftFromRead<K extends DocumentKind>(kind: K, document: Documen
   const read = document as unknown as Record<string, ReadField> & Record<string, Record<string, ReadField>[]>;
   const pick = (specs: FieldSpec[], from: Record<string, ReadField>) =>
     Object.fromEntries(specs.map((spec) => [spec.name, draftField(spec, from[spec.name]!)]));
+  const mismatch = mismatchIn(kind, document);
   return {
+    ...(mismatch && { mismatch }),
     kind,
     fields: pick(fields, read),
     rows: (read[rows] as unknown as Record<string, ReadField>[]).map((row) => pick(columns, row)),
@@ -135,7 +140,7 @@ export function changeKind(draft: Draft, kind: DocumentKind): Draft {
 }
 
 export type Issue =
-  | "missing" | "unreadable" | "after_today" | "bad_amount" | "fee_too_big" | "no_rows" | "slab_order" | "agreed_too_short";
+  | "missing" | "unreadable" | "after_today" | "bad_amount" | "fee_too_big" | "no_rows" | "slab_order" | "agreed_too_short" | "wrong_type";
 
 interface ConfirmedBase {
   name: string | null;
@@ -179,6 +184,7 @@ export function parseField(type: FieldType, value: string): string | number | nu
 const yesNo = (answer: string) => (answer === "" ? null : answer === "yes");
 
 export function confirmDraft(draft: Draft, asOf: string): Confirmation {
+  if (draft.mismatch) return { ok: false, issues: { kind: "wrong_type" } };
   const spec = FIELDS[draft.kind];
   const issues: Record<string, Issue> = {};
   const read = (specs: FieldSpec[], from: Fields, prefix = "") =>

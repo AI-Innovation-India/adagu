@@ -142,5 +142,7 @@ main { padding-bottom: 2rem; }
 .bar { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .5rem max(.8rem, calc(50% - 16.2rem)) calc(.5rem + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--line); }
 .bar > * { gap: .5rem; padding: .3rem .5rem; min-height: 3.2rem; }
 .bar svg { flex: none; }
-body:has(.bar) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-html:has(.bar) { scroll-padding-bottom: 5rem; }
+/* Taller than the bar with a label on two lines, as in Tamil on a narrow phone. */
+body { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+.wrong-type p { font-weight: 700; font-size: 1.1rem; }

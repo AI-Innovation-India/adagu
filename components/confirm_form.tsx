@@ -4,7 +4,8 @@ import {
   changeKind, confirmDraft, emptyRow, FIELDS, parseField, type Answers, type Draft, type DraftField, type FieldSpec, type Issue,
 } from "../lib/app/draft";
 import { readPhotos } from "../lib/app/photo";
-import { CONVENTION, FIELD, fill, ISSUE, KIND, T, UNIT } from "../lib/app/strings";
+import { CONVENTION, FIELD, fill, ISSUE, KIND, LOOKS_LIKE, T, UNIT } from "../lib/app/strings";
+import { otherKind, settle } from "../lib/app/wrong_type";
 import type { DocumentKind } from "../lib/documents/schemas";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
@@ -133,13 +134,23 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     if (kind === draft.kind) return;
     other.current[draft.kind] = draft;
     setDraft(other.current[kind] ?? changeKind(draft, kind));
+    setReadBoth(false);
     setTried(false);
   };
-  const readAgain = () => reader.start(async (signal, onProgress) => {
+  /** Neither reading fitted its type, so the person is asked to look closely. */
+  const [readBoth, setReadBoth] = useState(false);
+  const readAgain = (kind: DocumentKind) => reader.start(async (signal, onProgress) => {
     // A letter is read from one page.
-    const pages = draft.kind === "pawn_ticket" ? photos : photos.slice(0, 1);
-    setDraft(await readPhotos(draft.kind, pages, signal, onProgress));
-    setReadAs(draft.kind);
+    const pages = kind === "pawn_ticket" ? photos : photos.slice(0, 1);
+    const next = await readPhotos(kind, pages, signal, onProgress);
+    const before = draft.kind === kind ? other.current[otherKind(kind)] : draft;
+    const { use, both } = before?.mismatch ? settle(before, next) : { use: next, both: false };
+    if (before) other.current[before.kind] = before;
+    other.current[kind] = next;
+    setDraft(use);
+    setReadAs(use.kind);
+    setReadBoth(both);
+    setTried(false);
     window.history.back(); // from the reading screen to this one
   });
   const submit = () => {
@@ -172,10 +183,19 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
       {draft.kind !== readAs && (
         <div className="notice">
           <p>{t(T.typeChanged)}</p>
-          {live && photos.length > 0 && <button type="button" onClick={readAgain}>{t(T.readAgain)}</button>}
+          {live && photos.length > 0 && <button type="button" onClick={() => readAgain(draft.kind)}>{t(T.readAgain)}</button>}
         </div>
       )}
 
+      {readBoth && <p className="notice" role="status">{t(T.readBoth)}</p>}
+      {draft.mismatch ? (
+        <section className="notice wrong-type" role="alert">
+          <p>{t(LOOKS_LIKE[otherKind(draft.kind)].ask)}</p>
+          {live && photos.length > 0 && (
+            <button type="button" className="main" onClick={() => readAgain(otherKind(draft.kind))}>{t(LOOKS_LIKE[otherKind(draft.kind)].button)}</button>
+          )}
+        </section>
+      ) : <>
       {spec.fields.map((s) => (
         <FieldInput key={`${draft.kind}.${s.name}`} id={s.name} spec={s} field={draft.fields[s.name]!} issue={shown(s.name)}
           onChange={(field) => setDraft((d) => ({ ...d, fields: { ...d.fields, [s.name]: field } }))} />
@@ -234,6 +254,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
         <p role="status">{tried && !checked.ok && fill(t(T.fixFirst), { n: Object.keys(issues).length })}</p>
         <button type="submit" className="main" disabled={!ready}>{t(T.confirm)}</button>
       </div>
+      </>}
     </form>
   );
 }

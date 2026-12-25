@@ -1,0 +1,105 @@
+{
+ "about": "What Sarvam Extract returned on 25 December 2026 for two synthetic photos read as the wrong type.",
+ "L1_as_pawn_ticket": {
+  "shop": {
+   "value": "Ponnoli Gold Finance Ltd",
+   "source_text": "Ponnoli Gold Finance Ltd"
+  },
+  "licence_no": {
+   "value": null,
+   "source_text": null
+  },
+  "ticket_no": {
+   "value": "GL/TEST/2026/04418",
+   "source_text": "Loan No | GL/TEST/2026/04418"
+  },
+  "pawn_date": {
+   "value": "01/10/2026",
+   "source_text": "Date | 01/10/2026"
+  },
+  "principal": {
+   "value": "1,20,000.00",
+   "source_text": "Loan Amount | Rs. 1,20,000.00"
+  },
+  "rate_number": {
+   "value": "24%",
+   "source_text": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
+  },
+  "rate_unit": {
+   "value": "p.a.",
+   "source_text": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
+  },
+  "interest_rule": {
+   "value": "Interest calculation: simple interest, per day, 365-day year.",
+   "source_text": "Interest calculation: simple interest, per day, 365-day year."
+  },
+  "items": [
+   {
+    "description": {
+     "value": "Gold chain with pendant",
+     "source_text": "1 | Gold chain with pendant | | 1 | 18.640 | 0.420 | 18.220"
+    },
+    "gross_weight": {
+     "value": "18.640",
+     "source_text": "1 | Gold chain with pendant | | 1 | 18.640 | 0.420 | 18.220"
+    },
+    "net_weight": {
+     "value": "18.220",
+     "source_text": "1 | Gold chain with pendant | | 1 | 18.640 | 0.420 | 18.220"
+    }
+   },
+   {
+    "description": {
+     "value": "Gold bangles",
+     "source_text": "2 | Gold bangles | | 2 | 15.300 | 0.000 | 15.300"
+    },
+    "gross_weight": {
+     "value": "15.300",
+     "source_text": "2 | Gold bangles | | 2 | 15.300 | 0.000 | 15.300"
+    },
+    "net_weight": {
+     "value": "15.300",
+     "source_text": "2 | Gold bangles | | 2 | 15.300 | 0.000 | 15.300"
+    }
+   }
+  ]
+ },
+ "T5_as_gold_loan_letter": {
+  "lender": {
+   "value": "Thiruvarul Finance & Pawn",
+   "source_text": "Thiruvarul Finance & Pawn"
+  },
+  "loan_no": {
+   "value": "TF 2026 / 552",
+   "source_text": "TF 2026 / 552"
+  },
+  "loan_date": {
+   "value": "20 ஜூன் 2026",
+   "source_text": "20 ஜூன் 2026"
+  },
+  "principal": {
+   "value": "36,750/-",
+   "source_text": "36,750/-"
+  },
+  "processing_fee": {
+   "value": null,
+   "source_text": null
+  },
+  "rate_slabs": [
+   {
+    "day_limit": {
+     "value": null,
+     "source_text": null
+    },
+    "rate_number": {
+     "value": "1.5%",
+     "source_text": "வட்டி / Interest: மாதம் 1.5% / 1.5% per month"
+    },
+    "rate_unit": {
+     "value": "per month",
+     "source_text": "வட்டி / Interest: மாதம் 1.5% / 1.5% per month"
+    }
+   }
+  ]
+ }
+}

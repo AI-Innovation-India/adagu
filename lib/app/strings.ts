@@ -58,6 +58,7 @@ export const ISSUE: Record<Issue, Text> = {
   no_rows: { ta: "கிடைக்கவில்லை. ஒரு வரியாவது சேர்க்கவும்.", en: "Not found. Add at least one row." },
   slab_order: { ta: "நாட்களைச் சிறியதிலிருந்து பெரியதாக வரிசைப்படுத்தவும். “மேல்” என்ற வரி கடைசியில் வரவேண்டும்.", en: "Put the day limits in order, smallest first. The “above” row goes last." },
   agreed_too_short: { ta: "12 மாதத்துக்கு மேல், 120 மாதம் வரை எழுதவும். இல்லையென்றால் காலியாக விடவும்.", en: "Enter more than 12 months, up to 120. Otherwise leave it empty." },
+  wrong_type: { ta: "இது வேறு வகை ஆவணம் போல் தெரிகிறது.", en: "This looks like the other type of document." },
 };
 
 const TOO_MANY: Text = { ta: "சிறிது நேரத்தில் பல முறை கேட்டுவிட்டீர்கள். ஒரு நிமிடம் கழித்து மீண்டும் முயற்சி செய்யவும்.", en: "Too many tries in a short time. Wait a minute and try again." };
@@ -86,6 +87,18 @@ export const RULE_PROBLEM: Record<RuleProblem, Text> = {
   as_of_before_start: ISSUE.after_today,
   past_last_slab: { ta: "கடிதத்தில் உள்ள கடைசி நாள் வரம்பு முடிந்துவிட்டது. அதற்குப் பிந்தைய வட்டி கடிதத்தில் இல்லாததால் கணக்கிட முடியவில்லை. நிறுவனத்தைக் கேளுங்கள்.", en: "The last day limit on the letter has passed, and the rate after it is not in the details. Ask the company, or check the rows." },
   invalid_input: { ta: "இந்த விவரங்களை வைத்துக் கணக்கிட முடியவில்லை. விவரங்களைச் சரிபார்க்கவும்.", en: "These details cannot be worked out. Check them again." },
+};
+
+/** Shown when a reading looks like this type but was read as the other. */
+export const LOOKS_LIKE: Record<DocumentKind, { ask: Text; button: Text }> = {
+  gold_loan_letter: {
+    ask: { ta: "இது நகைக்கடன் கடிதம் போல் தெரிகிறது. கடிதமாக மீண்டும் படிக்கவா?", en: "This looks like a gold loan letter. Read it again as a letter?" },
+    button: { ta: "கடிதமாகப் படி", en: "Read as a letter" },
+  },
+  pawn_ticket: {
+    ask: { ta: "இது அடகுச் சீட்டு போல் தெரிகிறது. சீட்டாக மீண்டும் படிக்கவா?", en: "This looks like a pawn ticket. Read it again as a ticket?" },
+    button: { ta: "சீட்டாகப் படி", en: "Read as a ticket" },
+  },
 };
 
 export const T = {
@@ -122,7 +135,7 @@ export const T = {
   camera: { ta: "படம் எடு", en: "Take photo" },
   gallery: { ta: "ஃபோனிலிருந்து தேர்ந்தெடு", en: "Choose a photo" },
   remove: { ta: "நீக்கு", en: "Remove" },
-  read: { ta: "படித்துக் காட்டு", en: "Read it" },
+  read: { ta: "சீட்டைப் படி", en: "Read it" },
   readingHint: { ta: "பொதுவாக 10 முதல் 20 நொடி ஆகும். இந்தத் திரையை மூட வேண்டாம்.", en: "This usually takes 10 to 20 seconds. Keep this screen open." },
   retrying: { ta: "பதில் வரத் தாமதமாகிறது. மீண்டும் முயற்சிக்கிறோம்…", en: "The reply is taking too long. Trying again…" },
   seconds: { ta: "நொடி", en: "seconds" },
@@ -135,6 +148,7 @@ export const T = {
   checkIntro: { ta: "உங்கள் சீட்டுடன் ஒப்பிட்டுப் பாருங்கள். தவறு இருந்தால் திருத்துங்கள்.", en: "Compare each line with your paper. Correct anything that is wrong." },
   paperType: { ta: "ஆவணத்தின் வகை", en: "Type of document" },
   typeChanged: { ta: "வகையை மாற்றியுள்ளீர்கள். கிடைக்காத விவரங்களை நிரப்பவும், அல்லது படத்தை மீண்டும் படிக்கச் செய்யவும்.", en: "You changed the type. Fill in what is missing, or read the photo again." },
+  readBoth: { ta: "இரண்டு வகையாகவும் படித்துப் பார்த்தோம். இந்த வகைதான் பொருந்துகிறது. ஒவ்வொரு வரியையும் உங்கள் காகிதத்துடன் ஒப்பிடுங்கள்.", en: "We read it as both types, and this one fits better. Compare every line with your paper." },
   readAgain: { ta: "படத்தை மீண்டும் படி", en: "Read the photo again" },
   printed: { ta: "படித்த வரி", en: "Read from" },
   noSource: { ta: "படித்த வரி கிடைக்கவில்லை", en: "The line it came from was not returned" },
