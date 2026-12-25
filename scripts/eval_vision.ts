@@ -5,10 +5,17 @@ import { join } from "node:path";
 import { SarvamError } from "../lib/sarvam/client";
 import { readDocument, type Page } from "../lib/sarvam/vision";
 import {
-  PATHS, allRight, decide, expectedScores, kindOf, median, score, type PathName, type Row, type SetName, type Truth,
+  PATHS, allRight, decide, expectedScores, kindOf, median, ruleResult, score, type PathName, type Row, type SetName, type Truth,
 } from "./eval_score";
 
 const CONCURRENCY = 4; // stays far below 30 Extract jobs a minute
+const ROWS_FILE = "private/m00-rows.json"; // scores from earlier runs, so sets can be run one at a time
+
+/** Known faults of single photos, shown beside their results. */
+const PHOTO_LIMITS: Record<string, string> = {
+  T3: "T3_back.jpg is very blurry, so its interest rule result is a photo problem, not a Vision miss",
+  L3: "The header is cut off in L3.jpg, so a missing lender name is not a misread",
+};
 
 interface Task { set: SetName; label: string; truth: Truth; pages: string[]; path: PathName }
 
@@ -20,7 +27,10 @@ function loadTruth(file: string): Truth[] {
 function findPages(dir: string, truth: Truth): string[] | null {
   const present = existsSync(dir) ? readdirSync(dir) : [];
   const stem = (f: string) => f.replace(/\.[^.]+$/, "").toLowerCase();
-  const paths = truth.files.map((want) => present.find((f) => stem(f) === stem(want) && /\.(png|jpe?g)$/i.test(f)));
+  // A one-page document may be named by its id alone, such as L1.jpg for L1_letter.png.
+  const named = (f: string, want: string) =>
+    stem(f) === stem(want) || (truth.files.length === 1 && stem(f) === truth.id.toLowerCase());
+  const paths = truth.files.map((want) => present.find((f) => named(f, want) && /\.(png|jpe?g)$/i.test(f)));
   return paths.every((p) => p !== undefined) ? paths.map((p) => join(dir, p!)) : null;
 }
 
@@ -45,10 +55,11 @@ async function run(task: Task): Promise<Row> {
     const dir = task.set === "real" ? "private/m00-real" : `private/m00-synthetic/${task.set}`;
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `${task.label}.${task.path.replace("+", "-")}.json`), JSON.stringify(result, null, 2));
-    return { ...base, scores: score(task.truth, result.document), seconds: result.seconds, error: null };
+    const rule = "interest_rule" in result.document ? ruleResult(task.truth, result.document) : null;
+    return { ...base, scores: score(task.truth, result.document), rule, seconds: result.seconds, error: null };
   } catch (error) {
     const message = error instanceof SarvamError ? error.message : `unexpected ${error instanceof Error ? error.name : "error"}`;
-    return { ...base, scores: expectedScores(task.truth), seconds: (performance.now() - started) / 1000, error: message };
+    return { ...base, scores: expectedScores(task.truth), rule: null, seconds: (performance.now() - started) / 1000, error: message };
   }
 }
 
@@ -62,15 +73,17 @@ function report(rows: Row[], notes: string[]): string {
     const list = rows.filter((r) => r.set === set);
     if (list.length === 0) continue;
     out.push(`## ${set[0]!.toUpperCase()}${set.slice(1)}`, "");
-    out.push("| Document | Path | Principal | Date | Rate or slabs | Seconds | Expected vs read, where wrong |");
-    out.push("| --- | --- | --- | --- | --- | --- | --- |");
+    out.push("| Document | Path | Principal | Date | Rate or slabs | Interest rule on back (not scored) | Seconds | Expected vs read, where wrong |");
+    out.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const r of list) {
       const marks = r.scores.map((s) => (s.right ? "right" : "**wrong**")).join(" | ");
       const wrong = r.scores.filter((s) => !s.right).map((s) => `${s.field}: expected ${s.expected}, read ${s.read}`).join("; ");
       const detail = r.error ?? (set === "real" ? (wrong ? "values kept private" : "") : wrong);
-      out.push(`| ${r.id} | ${r.path} | ${marks} | ${r.seconds.toFixed(1)} | ${cell(detail)} |`);
+      out.push(`| ${r.id} | ${r.path} | ${marks} | ${set === "real" ? "" : cell(r.rule ?? "")} | ${r.seconds.toFixed(1)} | ${cell(detail)} |`);
     }
     out.push("");
+    if (set === "photographed") for (const [id, limit] of Object.entries(PHOTO_LIMITS)) out.push(`- ${id}: ${limit}.`);
+    if (set === "photographed") out.push("");
   }
   out.push("## Speed and misreads by path", "", "| Set | Path | All right | Median s | Slowest s | Wrong by field |", "| --- | --- | --- | --- | --- | --- |");
   for (const set of ["clean", "photographed", "real"] as const) {
@@ -113,18 +126,27 @@ async function main() {
     });
   } else notes.push("No real documents were tested.");
 
-  const rows: Row[] = new Array(tasks.length);
+  // Optional: --set=clean or --set=photographed runs one set and keeps the others' last results.
+  const only = process.argv.find((a) => a.startsWith("--set="))?.slice(6);
+  if (only) tasks.splice(0, tasks.length, ...tasks.filter((t) => t.set === only));
+  if (tasks.length === 0) throw new Error("there is nothing to run");
+  const kept: Row[] = only && existsSync(ROWS_FILE)
+    ? (JSON.parse(readFileSync(ROWS_FILE, "utf8")) as Row[]).filter((r) => r.set !== only)
+    : [];
+  const fresh: Row[] = new Array(tasks.length);
   let next = 0;
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
       while (next < tasks.length) {
         const i = next++;
         const row = await run(tasks[i]!);
-        rows[i] = row;
+        fresh[i] = row;
         console.log(`${row.set} ${row.id} ${row.path}: ${row.error ?? (allRight(row) ? "all right" : "some wrong")}, ${row.seconds.toFixed(1)} s`);
       }
     }),
   );
+  const rows = [...kept, ...fresh];
+  writeFileSync(ROWS_FILE, JSON.stringify(rows, null, 2));
   writeFileSync("docs/m00-results.md", report(rows, notes));
   const d = decide(rows);
   console.log(`\nDECISION: ${d.verdict}: ${d.reason}${d.path ? ` (path: ${d.path})` : ""}`);

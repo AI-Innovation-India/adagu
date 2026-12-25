@@ -19,6 +19,8 @@ export interface Truth {
     loan_date?: string;
     interest_rate?: string;
     interest_rate_unit?: RateUnit;
+    interest_rule_on_back_ta?: string;
+    interest_rule_on_back_en?: string;
     rate_slabs?: { within_days: number | null; rate: string; unit: RateUnit }[];
   };
 }
@@ -36,6 +38,8 @@ export interface Row {
   kind: DocumentKind;
   path: PathName;
   scores: FieldScore[];
+  /** Interest rule from the back of a ticket: reported, but not part of the decision. */
+  rule?: string | null;
   seconds: number;
   error: string | null;
 }
@@ -86,6 +90,15 @@ export function score(truth: Truth, doc: PawnTicket | GoldLoanLetter | null): Fi
   return scores;
 }
 
+/** Compares the interest rule letter by letter, ignoring spaces and punctuation, in either language. */
+export function ruleResult(truth: Truth, ticket: PawnTicket): string {
+  const read = ticket.interest_rule.value;
+  if (read === null) return "not found";
+  const letters = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+  const wanted = [truth.fields.interest_rule_on_back_ta, truth.fields.interest_rule_on_back_en].filter((s) => s !== undefined);
+  return wanted.some((w) => letters(read).includes(letters(w))) ? "right" : `differs, read: "${read}"`;
+}
+
 export const allRight = (row: Row) => row.scores.every((s) => s.right);
 
 export function median(values: number[]): number | null {
@@ -118,6 +131,10 @@ export function decide(rows: Row[]): Decision {
       lettersPass: right(letters) >= 2,
     };
   });
+  const clean = PATHS.map((path) => pick(path, "clean", "pawn_ticket"));
+  if (clean.some((c) => c.length >= 5) && clean.every((c) => c.filter(allRight).length < 4)) {
+    return { verdict: "NO-GO", reason: "fewer than 4 of 5 tickets were right even on clean images", path: null };
+  }
   if (tally.some((t) => t.tickets.length < 5 || t.letters.length < 3)) {
     return { verdict: "NO DECISION", reason: "the photographed set is missing or incomplete (it needs 5 tickets and 3 letters)", path: null };
   }

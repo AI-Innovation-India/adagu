@@ -2,6 +2,58 @@
   "note": "Synthetic test documents only. Metadata stripped.",
   "files": [
     {
+      "path": "data/samples/photos/L1.jpg",
+      "sha256": "f19b5f7992b7fde92b010b5be858b58618d3c85a1158f7296b130e542aaeb24b"
+    },
+    {
+      "path": "data/samples/photos/L2.jpg",
+      "sha256": "04e2383afad0108258ee7f09ab643b7f2cd31b4b598ca2d9076926c4a74d2ae4"
+    },
+    {
+      "path": "data/samples/photos/L3.jpg",
+      "sha256": "c6c575f0b2e9837e77ba0ea80e2c5e129ec3b23baf4d32446f20b151cb237869"
+    },
+    {
+      "path": "data/samples/photos/T1_back.jpg",
+      "sha256": "ef37b4dee793911a08434929058a0837c4798831a7f42610c3179c83ca403d4c"
+    },
+    {
+      "path": "data/samples/photos/T1_front.jpg",
+      "sha256": "a23159d2ccd358f91c383072359dd128bb863a991c73cab9e687d3033d5aa113"
+    },
+    {
+      "path": "data/samples/photos/T2_back.jpg",
+      "sha256": "2a5a84e2d5e68d37265f331d4b574ccde05053e5ba9f9ab857d3adf96a13a00b"
+    },
+    {
+      "path": "data/samples/photos/T2_front.jpg",
+      "sha256": "a266880b48bb837c512240ae54c5c93c88859252941292a4a2606af101951750"
+    },
+    {
+      "path": "data/samples/photos/T3_back.jpg",
+      "sha256": "d2282d9481891a4aee835f867f77276b5f6f4f4e346491a03b79a45653ad2a6f"
+    },
+    {
+      "path": "data/samples/photos/T3_front.jpg",
+      "sha256": "8ad5d7382580c7623dcc1a94de5d9acb86fc57edf9d14952ff0a7c3cfa7710b9"
+    },
+    {
+      "path": "data/samples/photos/T4_back.jpg",
+      "sha256": "0d4f6b102e99aab5ecbfdaaa504d6d24b96f3f23cb1df58ba03200d9c51c8ca3"
+    },
+    {
+      "path": "data/samples/photos/T4_front.jpg",
+      "sha256": "b7b4817e228e8ea9790adcdef014b29850e263b2c36fe5436e507d59999327b9"
+    },
+    {
+      "path": "data/samples/photos/T5_back.jpg",
+      "sha256": "13d486e55b59d16d369543ed3c92417787c2ad5625fd66ed1ec12b403b0a7c9c"
+    },
+    {
+      "path": "data/samples/photos/T5_front.jpg",
+      "sha256": "2212b3eaeadf91023e7d7a5e10a63d2e53c77c4e082561e145967b85d195776f"
+    },
+    {
       "path": "data/samples/testset/images/L1_letter.png",
       "sha256": "429016c8b10ea5fcf5f80a824a52a035e2f33a8afde2c503e1cfb1fe6886a02b"
     },

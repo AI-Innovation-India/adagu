@@ -12,6 +12,8 @@ export async function chatJson(options: {
   schema: Record<string, unknown>;
   system: string;
   user: string;
+  /** Null turns thinking off, which is faster. */
+  reasoning: "low" | null;
 }): Promise<unknown> {
   const response = (await sarvamFetch("chat", "/v2/chat/completions", {
     method: "POST",
@@ -22,7 +24,7 @@ export async function chatJson(options: {
         { role: "system", content: options.system },
         { role: "user", content: options.user },
       ],
-      reasoning_effort: null, // thinking is on by default and adds seconds to a copying task
+      reasoning_effort: options.reasoning,
       temperature: 0,
       max_tokens: 6000,
       response_format: {

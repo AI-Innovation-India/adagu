@@ -98,7 +98,7 @@ export const DEFINITIONS: Record<DocumentKind, Definition> = {
       fields: {
         day_limit: "The payment period of this row exactly as printed, such as '90 days' or 'Above 180 days'",
         rate_number: "The rate of this row, the number only, from the Rate column. Never the annual equivalent",
-        rate_unit: RATE_UNIT,
+        rate_unit: `${RATE_UNIT}. From the Rate column, never from the annual equivalent column`,
       },
     },
   },
@@ -111,26 +111,34 @@ function objectOf(properties: JsonSchema, strict: boolean): JsonSchema {
   return strict ? { ...base, required: Object.keys(properties), additionalProperties: false } : base;
 }
 
+const text = (description: string, strict: boolean): JsonSchema => ({
+  type: strict ? ["string", "null"] : "string",
+  description,
+});
+
 function fieldSchemas(fields: FieldList, strict: boolean): JsonSchema {
-  const type = strict ? ["string", "null"] : "string";
   return Object.fromEntries(
-    Object.entries(fields).map(([name, description]) => [
-      name,
-      {
-        ...objectOf(
-          {
-            value: { type, description: `${description}. Null if the document does not show it` },
-            source_text: {
-              type,
-              description: `The complete printed line or table row that '${name}' was read from, copied exactly. Null if not found`,
-            },
-          },
-          strict,
-        ),
-        description,
-      },
-    ]),
+    Object.entries(fields).map(([name, description]) => {
+      const value = text(`${description}. Null if the document does not show it`, strict);
+      const source_text = text(
+        `The complete printed line or table row that '${name}' was read from, copied exactly. Null if not found`,
+        strict,
+      );
+      // The chat model writes fields in order, so it quotes the line before picking the value.
+      const properties: JsonSchema = strict ? { source_text, value } : { value, source_text };
+      return [name, { ...objectOf(properties, strict), description }];
+    }),
   );
+}
+
+/**
+ * Table rows have plain columns and one source line for the whole row. Extract finds the row
+ * but leaves the values empty when each cell is itself an object.
+ */
+function rowSchema(fields: FieldList, strict: boolean): JsonSchema {
+  const source_text = text("The complete printed table row or lines, copied exactly", strict);
+  const columns = Object.fromEntries(Object.entries(fields).map(([name, d]) => [name, text(d, strict)]));
+  return objectOf(strict ? { source_text, ...columns } : { ...columns, source_text }, strict);
 }
 
 /** strict: for chat structured output. Otherwise the keyword subset that Extract accepts. */
@@ -142,22 +150,35 @@ export function buildSchema(kind: DocumentKind, strict: boolean): JsonSchema {
       [list.name]: {
         type: "array",
         description: list.description,
-        items: objectOf(fieldSchemas(list.fields, strict), strict),
+        items: rowSchema(list.fields, strict),
       },
     },
     strict,
   );
 }
 
+/** The same field descriptions as plain text, for a prompt. */
+export function describeFields(kind: DocumentKind): string {
+  const { fields, list } = DEFINITIONS[kind];
+  const lines = (f: FieldList, indent: string) => Object.entries(f).map(([name, d]) => `${indent}- ${name}: ${d}.`);
+  return [
+    ...lines(fields, ""),
+    `- ${list.name}: ${list.description}. Each row has:`,
+    ...lines(list.fields, "  "),
+    "For each field, source_text is the complete printed line it was read from, and value is the field itself. Never write a placeholder such as '...'.",
+  ].join("\n");
+}
+
 function readField(raw: unknown): ReadField {
-  const text = (v: unknown) => {
+  const readText = (v: unknown) => {
     if (typeof v !== "string" && typeof v !== "number") return null;
     const s = String(v).trim();
-    return s === "" || /^(null|n\/a|none)$/i.test(s) ? null : s;
+    // Models sometimes write a placeholder such as "..." instead of null.
+    return /^(null|n\/a|none|[\s.…_-]*)$/i.test(s) ? null : s;
   };
   const field = (raw ?? {}) as Record<string, unknown>;
-  const value = typeof raw === "object" ? text(field.value) : null;
-  return { value, source_text: value === null ? null : text(field.source_text) };
+  const value = typeof raw === "object" ? readText(field.value) : null;
+  return { value, source_text: value === null ? null : readText(field.source_text) };
 }
 
 /** Makes a model's JSON safe to use: known fields only, and anything absent is null. */
@@ -167,11 +188,17 @@ export function toDocument<K extends DocumentKind>(kind: K, raw: unknown): Docum
   const { fields, list } = DEFINITIONS[kind];
   const pick = (names: FieldList, from: Record<string, unknown>) =>
     Object.fromEntries(Object.keys(names).map((name) => [name, readField(from[name])]));
+  const pickRow = (row: unknown) => {
+    const cells = (row ?? {}) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(list.fields).map((name) => [name, readField({ value: cells[name], source_text: cells.source_text })]),
+    );
+  };
   const rows = Array.isArray(source[list.name]) ? (source[list.name] as unknown[]) : [];
   return {
     ...pick(fields, source),
     [list.name]: rows
-      .map((row) => pick(list.fields, (row ?? {}) as Record<string, unknown>))
+      .map(pickRow)
       .filter((row) => Object.values(row).some((f) => (f as ReadField).value !== null)),
   } as unknown as DocumentTypes[K];
 }
