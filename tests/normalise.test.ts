@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { parseDayLimit, parseIndianDate, parseRateNumber, parseRateUnit, parseRupeesToPaise } from "../lib/rules/normalise";
+import { parseIndianDate } from "../lib/rules/dates";
+import { parseDayLimit, parseRateNumber, parseRateUnit, parseRupeesToPaise } from "../lib/rules/normalise";
 
 describe("dates", () => {
   test.each([

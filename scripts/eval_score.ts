@@ -1,7 +1,8 @@
 /** Scoring and the go/no-go decision for scripts/eval_vision.ts. No network, no files. */
 import type { DocumentKind, GoldLoanLetter, PawnTicket } from "../lib/documents/schemas";
+import { parseIndianDate } from "../lib/rules/dates";
 import {
-  parseDayLimit, parseIndianDate, parseRateNumber, parseRateUnit, parseRupeesToPaise, type RateUnit,
+  parseDayLimit, parseRateNumber, parseRateUnit, parseRupeesToPaise, type RateUnit,
 } from "../lib/rules/normalise";
 
 export type SetName = "clean" | "photographed" | "real";
