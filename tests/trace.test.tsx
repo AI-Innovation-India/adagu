@@ -7,6 +7,7 @@ import { POST as fault } from "../app/api/fault/route";
 import { POST as listen } from "../app/api/listen/route";
 import { POST as speak } from "../app/api/speak/route";
 import { POST as vision } from "../app/api/vision/route";
+import { POST as voiceLoad } from "../app/api/voice_load/route";
 import { GET as poll } from "../app/api/vision/[id]/route";
 import { LangProvider } from "../components/lang";
 import { Reading } from "../components/reading";
@@ -20,6 +21,9 @@ import { randomId } from "../lib/app/photo";
 import { resultFor, type Result } from "../lib/app/result";
 import { recentSteps, recordStep, reportFault, tracedFetch } from "../lib/app/trace";
 import { logStep, withTrace } from "../lib/app/trace_log";
+import { forgetClips } from "../lib/app/voice_clips";
+
+vi.mock("@vercel/functions", () => ({ getCache: () => { throw new Error("off Vercel"); } }));
 
 const KEY = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: { id: string; fields: unknown; expected?: unknown }[] };
 const READINGS = JSON.parse(readFileSync("data/samples/demo/readings.json", "utf8")) as { documents: Record<string, unknown> };
@@ -27,7 +31,7 @@ const IP = "203.0.113.77";
 const QUESTION = "மொத்தம் எவ்வளவு கட்டணும்?";
 const ID = "a1b2c3";
 /** Everything a line may say. A figure can only be a time or an HTTP status. */
-const LINE = /^\{"trace":"[0-9a-f]{6}","route":"[a-z_]+","step":"[a-z]+","ms":\d+,"sarvam":(?:null|\d{3}),"error":(?:null|"[a-z_]+"),"cause":(?:null|"[a-z_]+"),"fallback":(?:true|false),"cap":(?:true|false),"rate_limit":(?:true|false),"version":"(?:dev|[0-9a-f]{7})"\}$/;
+const LINE = /^\{"trace":"[0-9a-f]{6}","route":"[a-z_]+","step":"[a-z]+","ms":\d+,"sarvam":(?:null|\d{3}),"error":(?:null|"[a-z_]+"),"cause":(?:null|"[a-z_]+"),"fallback":(?:true|false),"cap":(?:true|false),"rate_limit":(?:true|false),"repeat":(?:true|false),(?:"outcome":"[a-z_]+","attempt":[12],)?"version":"(?:dev|[0-9a-f]{7})"\}$/;
 const COUNT = /^(daily (vision|voice|chat|listen): \d+\/\d+(, refused)?|[a-z_]+ today: \d+)$/;
 
 /** Every value in the answer key, as written and, for amounts, as shown. */
@@ -54,7 +58,7 @@ const headers = (ip = `${IP}${visitor++}`) => ({ "x-trace": ID, "x-vercel-forwar
 const post = (body: BodyInit, ip?: string) => new Request("http://localhost/", { method: "POST", body, headers: headers(ip) });
 const lines = () => logged.filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
 beforeEach(() => {
-  logged = [];
+  logged = []; forgetClips();
   vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", "");
   for (const cap of ["VISION", "VOICE", "CHAT", "LISTEN"]) vi.stubEnv(`DAILY_${cap}_CAP`, "1000");
   for (const l of ["info", "log", "warn", "error", "debug"] as const) vi.spyOn(console, l).mockImplementation((...a) => { const line = a.map(String).join(" "); if (!line.startsWith("Runtime Cache unavailable")) logged.push(line); }); // that is the library, off Vercel
@@ -75,6 +79,7 @@ test.each(KEY.documents.map((d) => d.id))("%s: nothing from the ticket, the ques
   const kind = result.kind;
   const all = JSON.stringify([document.fields, READINGS.documents[id]]);
   const run = async () => {
+    forgetClips();
     const form = new FormData();
     form.append("kind", kind); form.append("request_id", randomId()); form.append("page", new Blob([JPEG]), `${all.slice(0, 40)}.jpg`);
     await vision(post(form));
@@ -85,6 +90,9 @@ test.each(KEY.documents.map((d) => d.id))("%s: nothing from the ticket, the ques
     await speak(post(JSON.stringify({ text: "மொத்தம் கட்ட வேண்டியது நூறு ரூபாய்." })));
     await speak(post(JSON.stringify({ text: all.slice(0, 1000) })));
     await fault(post(all.slice(0, 100)));
+    await voiceLoad(post(all.slice(0, 100)));
+    await voiceLoad(post(JSON.stringify({ trace: ID, ms: 900, outcome: all.slice(0, 20), attempt: 1, version: "dev" })));
+    await voiceLoad(post(JSON.stringify({ trace: ID, ms: 15_002, outcome: "timed_out", attempt: 1, version: "dev" })));
     await fault(post(JSON.stringify({ trace: ID, step: "extract", error: "read_failed", version: "abc1234" })));
   };
   const good = async (url: string) => {
@@ -147,7 +155,7 @@ test("a cap, a rate limit and a fallback voice are marked, and the version is th
   await say();
   expect(lines()).toMatchObject([{ step: "tts", sarvam: 500, error: "sarvam_error" }, { step: "tts", sarvam: 200 }, { step: "request", fallback: true, cap: false, rate_limit: false, version: "c98cc33" }]);
   expect(logged.join()).not.toContain("made-up");
-  vi.stubEnv("DAILY_VOICE_CAP", "0"); logged = [];
+  vi.stubEnv("DAILY_VOICE_CAP", "0"); logged = []; forgetClips();
   await say();
   expect(lines()).toMatchObject([{ step: "request", error: "daily_cap", cap: true, rate_limit: false }]);
   logged = [];
@@ -158,6 +166,18 @@ test("a cap, a rate limit and a fallback voice are marked, and the version is th
 test("a report from the phone becomes one line with the phone's trace ID, step and version", async () => {
   await fault(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ trace: "ffee00", step: "tts", error: "voice_failed", version: "abc1234" }), headers: { "x-real-ip": "report" } }));
   expect(lines()).toMatchObject([{ trace: "ffee00", route: "fault", step: "tts", error: "voice_failed", version: "abc1234" }]);
+});
+
+test("a voice download becomes one line with its time, outcome and try", async () => {
+  const send = (body: object) => voiceLoad(new Request("http://localhost/", { method: "POST", body: JSON.stringify(body), headers: { "x-real-ip": `load-${visitor++}` } }));
+  const report = { trace: "ffee00", ms: 15_003, outcome: "timed_out", attempt: 1, version: "abc1234" };
+  expect((await send(report)).status).toBe(204);
+  expect((await send({ ...report, ms: 640, outcome: "loaded", attempt: 2 })).status).toBe(204);
+  expect(lines()).toMatchObject([
+    { trace: "ffee00", route: "voice_load", step: "download", ms: 15_003, error: "timed_out", outcome: "timed_out", attempt: 1, version: "abc1234" },
+    { trace: "ffee00", step: "download", ms: 640, error: null, outcome: "loaded", attempt: 2 },
+  ]);
+  for (const bad of [{ ...report, ms: 45000.5 }, { ...report, ms: 999_999 }, { ...report, attempt: 3 }, { ...report, outcome: "வட்டி" }, { ...report, text: "x" }, {}]) expect((await send(bad)).status).toBe(400);
 });
 
 test("the phone keeps the last 10 steps, in memory, and sends the ID with each request", async () => {

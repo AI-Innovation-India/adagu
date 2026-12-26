@@ -1,5 +1,5 @@
 /** The phone's side of tracing: the last few steps, in memory only, and a report when one fails. */
-import { newTrace, VERSION, type Fault, type StepName } from "./fault";
+import { newTrace, VERSION, type Fault, type Load, type StepName } from "./fault";
 
 export { newTrace };
 export interface Step { trace: string; step: StepName; ms: number; /** The HTTP status, if there was an answer. */ status: number | null; error: Fault | null }
@@ -43,11 +43,19 @@ const ON_PHONE: readonly StepName[] = ["photo", "mic", "rules", "store"];
 /** Tells our server that a step failed: its trace ID, step, error code and version, and nothing else. */
 export async function reportFault({ trace, step, error }: { trace: string; step: StepName; error: Fault }): Promise<void> {
   if (ON_PHONE.includes(step)) recordStep({ trace, step, ms: 0, status: null, error });
-  const body = JSON.stringify({ trace, step, error, version: pageVersion() });
+  await send("/api/fault", { trace, step, error, version: pageVersion() });
+}
+
+/** Tells our server how one download of a voice clip went. Never what was in it. */
+export const reportLoad = (trace: string, startedAt: number, outcome: Load, attempt: 1 | 2): Promise<void> =>
+  send("/api/voice_load", { trace, ms: Math.min(120_000, Math.round(performance.now() - startedAt)), outcome, attempt, version: pageVersion() });
+
+async function send(url: string, report: object): Promise<void> {
+  const body = JSON.stringify(report);
   // The fault may come with a bad connection, so it is worth more than one try.
   for (let attempt = 0; ; attempt++) {
     try {
-      await fetch("/api/fault", { method: "POST", body, keepalive: true, signal: AbortSignal.timeout(10_000) });
+      await fetch(url, { method: "POST", body, keepalive: true, signal: AbortSignal.timeout(10_000) });
       return;
     } catch {
       const wait = TRY_AGAIN_MS[attempt];

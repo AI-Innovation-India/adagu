@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
 import { POST as explain } from "../app/api/explain/route";
 import { POST as speak } from "../app/api/speak/route";
+import { forgetClips } from "../lib/app/voice_clips";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
 import { resultFor } from "../lib/app/result";
 import { checkSentences, explainBody, explanationFor, fillIn, notesSpeech, REQUIRED, resultSummary, templateSentences } from "../lib/rules/explanation";
@@ -10,6 +11,8 @@ import { spokenDate, spokenDays, spokenRupees, spokenText, tamilNumber } from ".
 import { splitText } from "../lib/sarvam/tts";
 import { TEMPLATES, type ExplainCase } from "../lib/rules/templates_ta";
 import { reviewDocument } from "../scripts/tamil_review_doc";
+
+vi.mock("@vercel/functions", () => ({ getCache: () => { throw new Error("off Vercel"); } }));
 
 const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: any[] };
 const saved = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")).documents as Record<string, any>;
@@ -214,6 +217,7 @@ describe("routes", () => {
     expect([...seen].sort()).toEqual(expect.arrayContaining(["letter_next", "letter_top", "ticket_last_day", "ticket_open", "ticket_past"]));
   });
   describe("speak", () => {
+    beforeEach(forgetClips);
     const text = fillIn(templateSentences("ticket_open"), explained("T1"), "spoken");
     const audio = (body: string) => () => Response.json({ audios: [Buffer.from(body).toString("base64")] });
     const refused = (status: number) => () => Response.json({ error: { code: "invalid_request_error" } }, { status });

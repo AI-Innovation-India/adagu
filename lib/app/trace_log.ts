@@ -5,13 +5,13 @@
  * "other", so no document content, question, transcript or address can get into a log by mistake.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { FAULTS, newTrace, STEPS, TRACE, VERSION, type StepName } from "./fault";
+import { FAULTS, LOADS, newTrace, STEPS, TRACE, VERSION, type Load, type StepName } from "./fault";
 
-const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "explain", "fault", "fault_counts"] as const;
+const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "explain", "fault", "fault_counts", "voice_load"] as const;
 export type RouteName = (typeof ROUTES)[number];
 
 const CODES: ReadonlySet<string> = new Set([
-  ...FAULTS,
+  ...FAULTS, ...LOADS,
   // our replies
   "bad_request", "too_large", "too_long", "not_an_image", "demo_only", "ask_again", "speech_failed", "unexpected",
   // what went wrong with a call to Sarvam
@@ -27,7 +27,9 @@ const whole = (value: unknown) => (typeof value === "number" && Number.isFinite(
 /** Vercel sets this for each deployment. */
 export const appVersion = (): string => process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7).match(VERSION)?.[0] ?? "dev";
 
-interface Trace { trace: string; route: RouteName; step: StepName; version: string; sarvam: number | null; error: unknown; cause: unknown; fallback: boolean; cap: boolean; rate_limit: boolean }
+interface Trace { trace: string; route: RouteName; step: StepName; version: string; sarvam: number | null; error: unknown; cause: unknown; fallback: boolean; cap: boolean; rate_limit: boolean;
+  /** The voice clip was already made, so Sarvam was not called. */ repeat: boolean;
+  /** A phone's report of one download. */ load: { ms: number; outcome: Load; attempt: 1 | 2 } | null }
 const current = new AsyncLocalStorage<Trace>();
 
 type Line = Pick<Trace, "step" | "sarvam" | "error" | "cause" | "fallback"> & { ms: number };
@@ -43,6 +45,8 @@ function write(at: Trace, line: Line): void {
     fallback: line.fallback === true,
     cap: at.cap === true,
     rate_limit: at.rate_limit === true,
+    repeat: at.repeat === true,
+    ...(line.step === "download" && at.load && { outcome: LOADS.includes(at.load.outcome) ? at.load.outcome : "other", attempt: at.load.attempt === 2 ? 2 : 1 }),
     version: VERSION.test(at.version) ? at.version : "other",
   });
   if (line.error || line.cause) console.error(text);
@@ -66,7 +70,7 @@ export function logStep(step: StepName, startedAt: number, { sarvam = null, erro
 export const withTrace = <Rest extends unknown[]>(route: RouteName, handle: (request: Request, ...rest: Rest) => Promise<Response>) =>
   (request: Request, ...rest: Rest): Promise<Response> => {
     const sent = request.headers.get("x-trace") ?? "";
-    const at: Trace = { trace: TRACE.test(sent) ? sent : newTrace(), route, step: "request", version: appVersion(), sarvam: null, error: null, cause: null, fallback: false, cap: false, rate_limit: false };
+    const at: Trace = { trace: TRACE.test(sent) ? sent : newTrace(), route, step: "request", version: appVersion(), sarvam: null, error: null, cause: null, fallback: false, cap: false, rate_limit: false, repeat: false, load: null };
     return current.run(at, async () => {
       const startedAt = performance.now();
       let response: Response;
@@ -79,7 +83,7 @@ export const withTrace = <Rest extends unknown[]>(route: RouteName, handle: (req
         response = Response.json({}, { status: 500, headers: { "Cache-Control": "no-store" } });
       }
       response.headers.set("X-Trace", at.trace);
-      write(at, { ...at, ms: performance.now() - startedAt });
+      write(at, { ...at, ms: at.load?.ms ?? performance.now() - startedAt });
       return response;
     });
   };

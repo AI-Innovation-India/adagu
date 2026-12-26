@@ -1,7 +1,8 @@
-/** Reads one explanation aloud. Keeps nothing, and logs only timings, the day's count, error codes and whether the voice was the fallback. */
+/** Reads one explanation aloud. Keeps the clip for 10 minutes so it can be sent again, and logs only timings, the day's count, error codes and whether the voice was the fallback or a repeat. */
 import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
 import { mark, withTrace } from "../../../lib/app/trace_log";
+import { clipKey, clipOnce } from "../../../lib/app/voice_clips";
 import { causeOf } from "../../../lib/sarvam/client";
 import { mostCalls, OTHER_VOICE, speakOther, speakTamil, type OtherLang } from "../../../lib/sarvam/tts";
 
@@ -18,6 +19,7 @@ const OTHER: Record<OtherLang, RegExp> = {
   kn: /^[\p{Script=Kannada}\u200c\u200d0-9\s.,;:!?'"“”‘’()-]+$/u,
   en: /^[A-Za-z0-9\s.,;:!?'"“”‘’()-]+$/u,
 };
+class CapReached extends Error {}
 const isOther = (lang: unknown): lang is OtherLang => typeof lang === "string" && Object.hasOwn(OTHER_VOICE, lang);
 
 export const POST = withTrace("speak", async (request: Request): Promise<Response> => {
@@ -30,11 +32,16 @@ export const POST = withTrace("speak", async (request: Request): Promise<Respons
   if (!readable || !text.trim() || text.length > MAX_LENGTH) {
     return Response.json({ error: "bad_request" }, { status: 400, headers: HEADERS });
   }
-  if (!(await allowToday("voice", isOther(lang) ? 1 : mostCalls(text)))) return capReached();
   try {
-    const { audio, path } = isOther(lang) ? { audio: await speakOther(text, lang), path: "public" } : await speakTamil(text);
-    return new Response(audio, { headers: { ...HEADERS, "Content-Type": "audio/mpeg", "X-Voice": path } });
+    // Only a clip that has to be made is counted and paid for.
+    const { clip, repeat } = await clipOnce(clipKey(text, String(lang)), async () => {
+      if (!(await allowToday("voice", isOther(lang) ? 1 : mostCalls(text)))) throw new CapReached();
+      return isOther(lang) ? { audio: await speakOther(text, lang), path: "public" } : speakTamil(text);
+    });
+    mark({ repeat });
+    return new Response(clip.audio, { headers: { ...HEADERS, "Content-Type": "audio/mpeg", "X-Voice": clip.path } });
   } catch (error) {
+    if (error instanceof CapReached) return capReached();
     mark({ cause: causeOf(error) });
     return Response.json({ error: "speech_failed" }, { status: 502, headers: HEADERS });
   }

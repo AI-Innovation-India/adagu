@@ -10,7 +10,7 @@ const HOUR_MS = 60 * MINUTE_MS;
  * Live calls one visitor may make in any 60 seconds. A reading is one upload, up to three if it
  * is sent again, and about 8 polls, which cost nothing. Phones on one mobile network can share an address.
  */
-export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, listen: 10, ask: 10, fault_counts: 10 } as const;
+export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, listen: 10, ask: 10, fault_counts: 10, voice_load: 30 } as const;
 /** Reports of a failed step. A phone on a bad day sends a few. */
 export const PER_HOUR = { fault: 20 } as const;
 export type LiveRoute = keyof typeof PER_MINUTE | keyof typeof PER_HOUR;

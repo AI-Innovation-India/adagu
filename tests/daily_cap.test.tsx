@@ -11,6 +11,7 @@ vi.mock("@vercel/functions", () => ({
   getCache: () => ({
     get: async (key: string) => { if (cache.broken) throw new Error("down"); return cache.items.get(key) ?? null; },
     set: async (key: string, value: unknown, { ttl }: { ttl: number }) => { if (cache.broken) throw new Error("down"); cache.items.set(key, value); cache.ttl.set(key, ttl); },
+    delete: async (key: string) => { if (cache.broken) throw new Error("down"); cache.items.delete(key); },
   }),
 }));
 
@@ -57,7 +58,8 @@ test("the count is shared by every process, and vision and voice are counted apa
   const refused = await last.read();
   expect([refused.status, await refused.json()]).toEqual([503, { error: "daily_cap" }]);
   expect(paid).toHaveLength(3);
-  expect(await statuses(3, () => last.speak())).toEqual([200, 200, 503]);
+  let say = 0;
+  expect(await statuses(3, () => last.speak(["ஒன்று.", "இரண்டு.", "மூன்று."][say++]))).toEqual([200, 200, 503]);
   expect(paid).toHaveLength(5);
   expect((await last.poll()).status).toBe(200); // readings already started can finish
 });
@@ -145,7 +147,8 @@ test("60, 200 and 100 unless a whole number is set; 0 allows none", async () => 
 test("a preview voice counts every call it can make", async () => {
   vi.stubEnv("SARVAM_TTS_MODEL", "made-up"); vi.stubEnv("DAILY_VOICE_CAP", "3");
   const p = await aProcess();
-  expect(await statuses(2, () => p.speak())).toEqual([200, 503]); // 2 each
+  let say = 0;
+  expect(await statuses(2, () => p.speak(["ஒன்று.", "இரண்டு."][say++]))).toEqual([200, 503]); // 2 each
 });
 
 test("bad requests are not counted, and the log has only counts besides the trace lines", async () => {
@@ -154,7 +157,9 @@ test("bad requests are not counted, and the log has only counts besides the trac
   await p.speak();
   await statuses(4, () => p.read());
   expect(logged.filter((l) => !l.startsWith("{"))).toEqual(["daily voice: 1/2", "daily vision: 1/3", "daily vision: 2/3", "daily vision: 3/3", "daily vision: 3/3, refused"]);
-  expect([...cache.items.values()].every((v) => typeof v === "number" || v === true)).toBe(true);
+  const clips = [...cache.items].filter(([key]) => key.startsWith("adagu-voice:"));
+  expect(clips).toEqual([[expect.stringMatching(/^adagu-voice:[0-9a-f]{64}$/), { audio: "AAAA", path: "public" }]]); // no text
+  expect([...cache.items].filter(([key]) => !key.startsWith("adagu-voice:")).every(([, v]) => typeof v === "number" || v === true)).toBe(true);
 });
 
 test("the phone says so in Tamil and English and offers the samples, not another try", async () => {

@@ -42,8 +42,9 @@ Samples T1, T2 and L1 have a saved voice for the summary in each language. Other
 
 Each scan, question or press of Listen gets a random trace ID of six characters, such as `a1b2c3`. It is shown in small text under an error. A spoken question keeps one ID from the microphone to the spoken answer.
 
-- **Server logs** have one JSON line per step: `trace`, `route`, `step`, `ms`, `sarvam` (its HTTP status), `error`, `cause`, `fallback`, `cap`, `rate_limit` and `version` (the commit). `step: "request"` is the whole request. A phone's own report has `route: "fault"`.
+- **Server logs** have one JSON line per step: `trace`, `route`, `step`, `ms`, `sarvam` (its HTTP status), `error`, `cause`, `fallback`, `cap`, `rate_limit`, `repeat` and `version` (the commit). `step: "request"` is the whole request. A phone's own report has `route: "fault"`.
 - Every value is a number, a yes or no, or a word from a fixed list in `lib/app/trace_log.ts`. Anything else is written as "other". `tests/trace.test.tsx` runs every sample through the routes and fails if a line holds a field from the answer key, Tamil text or an address.
+- **Voice downloads:** the phone fetches the whole clip before playing it, gives up after 15 seconds and asks once more. The server keeps each clip for 10 minutes, found by a hash of its text (`lib/app/voice_clips.ts`), so the second request gets the same clip and Sarvam is not called again. `repeat: true` in a log line marks that. The phone reports each download to `/api/voice_load`, and its line has `step: "download"`, `ms`, `outcome` (`loaded`, `timed_out`, `no_connection` or `refused`) and `attempt` (1 or 2).
 - **The phone** reports a failed step to `/api/fault` with only its trace ID, step, error code and version. `GET /api/fault` shows how many of each code came in on each of the last 7 days. Each visitor can add 20 an hour in each server process, and anyone can call the address, so treat the counts as a hint.
 - **`?debug=1`** after any address lists the last 10 steps with their time and status. The list is only in memory. It goes when the page is reloaded.
 

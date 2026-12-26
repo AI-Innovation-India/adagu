@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { Fault } from "../lib/app/fault";
 import { cached, cacheKey } from "../lib/app/store";
 import { T } from "../lib/app/strings";
-import { newTrace, reportFault, tracedFetch } from "../lib/app/trace";
+import { newTrace, reportFault, reportLoad, tracedFetch } from "../lib/app/trace";
 import type { Text } from "../lib/rules/flags";
 import type { AnswerText } from "../lib/rules/translated";
 import { useLang } from "./lang";
@@ -29,24 +29,45 @@ class VoiceError extends Error {
   constructor(readonly shown: Text, readonly code: Fault = "voice_failed") { super("no voice"); }
 }
 
+export const VOICE_WAIT_MS = 15_000;
+const PAUSE_MS = 1_000;
+
+/** Downloads a whole clip before any of it is played. If that stalls or the connection drops, it asks once more;
+ *  the server then sends the clip it already has. An answer that is an error is not asked for again. */
+export async function download(trace: string, url: string, init: RequestInit = {}): Promise<{ response: Response; blob: Blob | null }> {
+  for (const attempt of [1, 2] as const) {
+    const started = performance.now();
+    try {
+      const response = await tracedFetch(trace, "tts", url, { ...init, signal: AbortSignal.timeout(VOICE_WAIT_MS) });
+      const blob = response.ok ? await response.blob() : null;
+      void reportLoad(trace, started, blob ? "loaded" : "refused", attempt);
+      return { response, blob };
+    } catch (error) {
+      void reportLoad(trace, started, error instanceof DOMException && error.name === "TimeoutError" ? "timed_out" : "no_connection", attempt);
+      if (attempt === 1) await new Promise((done) => setTimeout(done, PAUSE_MS));
+    }
+  }
+  throw new VoiceError(T.voiceNotLoaded);
+}
+
 /** From this phone's cache or the server. A demo screen has only its saved files and never asks the server to speak. */
 async function voiceFor(text: string, saved: Record<string, string> | null, lang: SpokenLang, trace: string): Promise<Blob> {
   if (saved) {
     const file = saved[text];
     if (!file) throw new VoiceError(T.demoNoVoice);
-    const response = await tracedFetch(trace, "tts", `/demo-files/${file}`, { signal: AbortSignal.timeout(20_000) });
-    if (!response.ok) throw new VoiceError(T.voiceFailed);
-    return response.blob();
+    const { blob } = await download(trace, `/demo-files/${file}`);
+    if (!blob) throw new VoiceError(T.voiceFailed);
+    return blob;
   }
   const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
   return cached([keyFor("preview"), keyFor("public")], async () => {
-    const response = await tracedFetch(trace, "tts", "/api/speak", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lang === "ta" ? { text } : { text, lang }), signal: AbortSignal.timeout(45_000),
+    const { response, blob } = await download(trace, "/api/speak", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lang === "ta" ? { text } : { text, lang }),
     });
     if (response.status === 503 && (await response.json().catch(() => null))?.error === "daily_cap") throw new VoiceError(T.voiceCap, "daily_cap");
-    if (!response.ok) throw response.status === 429 ? new VoiceError(T.tooMany, "too_many") : new VoiceError(T.voiceFailed);
+    if (!blob) throw response.status === 429 ? new VoiceError(T.tooMany, "too_many") : new VoiceError(T.voiceFailed);
     const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
-    return { value: await response.blob(), key: keyFor(path) };
+    return { value: blob, key: keyFor(path) };
   });
 }
 
@@ -131,7 +152,7 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
     // Once only, when it appears.
   }, []);
   if (silent) return null;
-  const label = { idle: T.play, loading: T.preparingVoice, playing: T.stop, failed: T.play }[state];
+  const label = { idle: T.play, loading: T.loadingVoice, playing: T.stop, failed: T.play }[state];
   return (
     <>
       <button type="button" className="play" onClick={press} aria-disabled={state === "loading"} data-state={state}
@@ -141,7 +162,8 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
         </svg>
         {t(label)}
       </button>
-      {state === "failed" && problem !== T.voiceCap && <p role="alert" className="error">{t(problem)}</p>}
+      {state === "failed" && problem === T.voiceNotLoaded && <div role="alert" className="error"><p lang="ta">{problem.ta}</p><p lang="en">{problem.en}</p></div>}
+      {state === "failed" && problem !== T.voiceCap && problem !== T.voiceNotLoaded && <p role="alert" className="error">{t(problem)}</p>}
       {state === "failed" && problem === T.voiceCap && (
         <div role="alert" className="notice"><p lang="ta">{problem.ta}</p><p lang="en">{problem.en}</p><Link href="/demo" className="button">{t(T.trySample)}</Link></div>
       )}
