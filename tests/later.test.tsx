@@ -18,7 +18,7 @@ import { formatRupees } from "../lib/rules/interest";
 import { laterAnswer, owedOn, rateChanges } from "../lib/rules/later";
 import { letterInterest } from "../lib/rules/letter";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
-import { answerIn, SAVED } from "../lib/rules/translated";
+import { answerIn, SAVED, TRANSLATED } from "../lib/rules/translated";
 import { resultOf } from "../scripts/ask_check";
 
 const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u;
@@ -131,6 +131,11 @@ describe("the figures", () => {
     expect(spoken.endsWith(LEGAL_NOTICE.ta)).toBe(true);
     expect(laterQuestion("கட்டலைன்னா என்ன ஆகும்?", resultOf("T3"))!.laws.map((l) => l.id)).toEqual(["act-11-2", "rule-12-7-v"]);
     expect(laterQuestion("அடுத்த வாரம் கட்டினா எவ்வளவு?", resultOf("T1"))!.laws).toEqual([]);
+  });
+  test("how much more is said with the interest so far, in every language", () => {
+    const answer = laterQuestion("இன்னும் ஒரு மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", resultOf("T5"))!;
+    expect(answer.shown).toMatch(/^இன்று வரை வட்டி ₹[\d,.]+\d\. .* அன்று கட்டினால் வட்டி ₹/u);
+    for (const lang of TRANSLATED) expect(answerIn(lang, answer.lines), lang).toMatchObject({ lang, shown: expect.stringContaining("₹569.63") });
   });
   test("how much more, when that is asked", () => expect(laterQuestion("இன்னும் ஒரு மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", resultOf("T5"))!.shown).toContain("இது இன்றைவிட ₹569.63 அதிகம்."));
   test("no amount or rate is said twice, and every answer can be spoken, for every document, day and way of asking", () => {

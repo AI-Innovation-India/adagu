@@ -259,7 +259,7 @@ export const T = {
   /** Above a summary in another language. */
   explainOther: { ta: "சுருக்கமாகச் சொன்னால்", en: "In short" },
   answerLang: { ta: "பதில் எந்த மொழியில் வேண்டும்?", en: "Answer language" },
-  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம். மற்ற மொழிகளில் பதில் எழுத்தில் மட்டுமே; சில பதில்கள் ஆங்கிலத்தில் இருக்கும்.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are in English." },
+  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம். மற்ற மொழிகளில் பதில் எழுத்தில் மட்டுமே; சில மராத்தி பதில்கள் ஆங்கிலத்தில் இருக்கும்.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and a few Marathi answers are in English." },
   machineTranslated: { ta: "இயந்திர மொழிபெயர்ப்பு; அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை.", en: "Machine translated, not reviewed by a native speaker." },
   translationFailed: { ta: "மொழிபெயர்ப்பு எங்கள் சரிபார்ப்பில் தேறவில்லை. அதனால் பதில் ஆங்கிலத்தில் உள்ளது.", en: "The translation failed our check, so this answer is in English." },
   notTranslatedYet: { ta: "இந்தப் பதில் இன்னும் இந்த மொழிக்கு மொழிபெயர்க்கப்படவில்லை. அதனால் ஆங்கிலத்தில் உள்ளது.", en: "This answer is not translated into this language yet, so it is in English." },
@@ -380,6 +380,7 @@ export const COMPARE = {
 /** Paying on another day, and what happens if it is not paid. Our own sentences, filled in by lib/rules/later.ts. */
 export const LATER = {
   today: { ta: "இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}.", en: "The total to pay today is {TOTAL}." },
+  interestNow: { ta: "இன்று வரை வட்டி {NOW}.", en: "The interest so far is {NOW}." },
   onDate: { ta: "{DATE} அன்று கட்டினால் வட்டி {INTEREST}, மொத்தம் {TOTAL}.", en: "If you pay on {DATE}, the interest is {INTEREST} and the total {TOTAL}." },
   same: { ta: "{DATE} அன்று கட்டினாலும் அதே தொகைதான்.", en: "If you pay on {DATE}, it is the same amount." },
   more: { ta: "இது இன்றைவிட {MORE} அதிகம்.", en: "That is {MORE} more than today." },

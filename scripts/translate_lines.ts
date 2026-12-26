@@ -6,7 +6,7 @@
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { EN } from "../lib/rules/lines_en";
-import { MOST_CHARACTERS, translate, TRANSLATE_MODEL } from "../lib/sarvam/translate";
+import { MOST_CHARACTERS, translate } from "../lib/sarvam/translate";
 import { checkTranslation, splitSentences, TRANSLATED, type Translations } from "../lib/rules/translated";
 
 const FILE = "data/translations.json";
@@ -14,7 +14,7 @@ const FILE = "data/translations.json";
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   const [dry, only] = [process.argv.includes("--dry"), process.argv.slice(2).filter((a) => !a.startsWith("--"))];
-  const before = JSON.parse(readFileSync(FILE, "utf8")).lines as Translations;
+  const { note, reworded, lines: before } = JSON.parse(readFileSync(FILE, "utf8")) as { note: string; reworded: object; lines: Translations };
   const all = Object.values(EN) as string[];
   const lines = Object.fromEntries(TRANSLATED.map((lang) => [lang, Object.fromEntries(all.filter((s) => s in (before[lang] ?? {})).map((s) => [s, before[lang][s]!]))])) as Translations;
   let calls = 0;
@@ -42,7 +42,7 @@ async function main() {
   console.log(`${calls} Mayura calls${dry ? " needed" : ""}`);
   if (dry) return;
   const ordered = Object.fromEntries(TRANSLATED.map((lang) => [lang, Object.fromEntries(all.filter((s) => s in lines[lang]).map((s) => [s, lines[lang][s]]))]));
-  writeFileSync(FILE, JSON.stringify({ note: `Translated from English by Sarvam ${TRANSLATE_MODEL}. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English. The Telugu for the interest already owed came from other words: The interest you already owe here stays the same, even if you move to a new lender now. So did the Malayalam for the interest so far: Until today, the interest is {AMOUNT}.`, lines: ordered }, null, 1) + "\n");
+  writeFileSync(FILE, JSON.stringify({ note, reworded, lines: ordered }, null, 1) + "\n");
 }
 
 main().catch((error: unknown) => {

@@ -97,10 +97,13 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
     if (!owed) return add(LATER.noRate, { DATE: date(on) }, en("noRateThen", { DATE: on }));
     if (said.has(owed.totalPaise)) return add(LATER.same, { DATE: date(on) }, en("sameAmount", { DATE: on }));
     said.add(owed.totalPaise);
+    const now = result.interest.interestPaise;
+    const extra = more && on === last ? owed.interestPaise - now : 0;
+    // Both amounts, and then the difference, so that it cannot be taken for one of them.
+    if (extra > 0) add(LATER.interestNow, { NOW: rupees(now) }, en("interest", { AMOUNT: now }));
     add(LATER.onDate, { DATE: date(on), INTEREST: rupees(owed.interestPaise), TOTAL: rupees(owed.totalPaise) },
       en("nextMonthInterest", { DATE: on, AMOUNT: owed.interestPaise }), en("nextMonthTotal", { AMOUNT: owed.totalPaise }));
-    const extra = owed.interestPaise - result.interest.interestPaise;
-    if (more && on === last && extra > 0) add(LATER.more, { MORE: rupees(extra) }, en("moreThanNow", { AMOUNT: extra }));
+    if (extra > 0) add(LATER.more, { MORE: rupees(extra) }, en("moreThanNow", { AMOUNT: extra }));
   };
   const amounts = () => {
     if (today || dates.includes(asOf)) {

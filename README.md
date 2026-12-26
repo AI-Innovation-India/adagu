@@ -28,7 +28,7 @@ Samples show what Sarvam really returned for our synthetic documents, saved earl
 | Bulbul | Speaks the answer | [lib/sarvam/tts.ts](lib/sarvam/tts.ts) |
 | Mayura | Translated our fixed sentences, ahead of time. Translates a printed term when you ask | [lib/sarvam/translate.ts](lib/sarvam/translate.ts) |
 
-**Answers are never translated live.** Every translated answer is built from 81 fixed sentences: 70 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). All of them are translated into nine languages. An answer that needs one of the 23 translations we set aside is in English: 22 were misleading when we read them, and one came back half in Hindi. No amount, date or name is sent for these answers. Code puts the exact figures in afterwards.
+**Answers are never translated live.** Every translated answer is built from 81 fixed sentences: 70 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). All of them are translated into nine languages. Of these, 23 translations failed our check or were wrong when we read them, so we put the English more simply and asked again. Two, both in Marathi, are still wrong, and an answer that needs one of them is in English. No amount, date or name is sent for these answers. Code puts the exact figures in afterwards.
 
 **One thing is translated live, when you press for it.** Under the interest rule printed on a ticket or letter, and the letter's clause on not paying, "Translate this term" sends that one sentence to Mayura. Code checks that every number is still there and that no other script came in. If the check fails, only the printed sentence is shown.
 
@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 709 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 711 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -75,7 +75,7 @@ Every document, person and shop in this repository is fictional.
 - Tested on synthetic documents only. No real customer has used it yet.
 - Documents are read in Tamil and English only. Questions are asked in Tamil.
 - Answers in Hindi, Telugu and Kannada are machine translated and not reviewed by a native speaker.
-- So are those in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. They are text only, except the summary of sample L1, and some answers are in English because a translation was set aside, most often in Malayalam.
+- So are those in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. They are text only, except the summary of sample L1, and a few Marathi answers are in English because two translations are set aside.
 - A printed term translated on request is a machine translation too. The check covers its numbers and letters, not its meaning.
 - A pawn ticket's auction clause is not read, so only its interest rule can be translated.
 - Only three samples (T1, T2 and L1) have a saved voice in those languages, and only for the summary.

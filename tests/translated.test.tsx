@@ -6,6 +6,7 @@ import { AnswerLangPicker, AnswerLangProvider, OtherAnswer } from "../components
 import { LangProvider } from "../components/lang";
 import { DemoFrame } from "../components/site";
 import { ResultView } from "../components/result_view";
+import data from "../data/translations.json";
 import voiceOther from "../data/samples/demo/voice_other.json";
 import { savedQuestions } from "../lib/app/demo_questions";
 import { answerFrom, factsFor, notToldLines } from "../lib/rules/answer";
@@ -26,18 +27,8 @@ const broken = (text: string | null): Translations => ({ ...SAVED, hi: { ...SAVE
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-/** Read, and found to say something else, such as that the borrower may ask for the money back. The Punjabi interestEnough came back half in Hindi. Answers with one of these are in English. */
-const SET_ASIDE: Record<TranslatedLang, LineKey[]> = {
-  hi: ["moreThanNow"],
-  te: [],
-  kn: [],
-  ml: ["clauseTopUp", "onScreenLetter", "defaultAuction", "compareLess", "compareHere", "compareThere", "compareWhichUnit"],
-  bn: ["interestAlone", "clauseRecall", "moreThanNow", "compareWhichUnit"],
-  mr: ["deadlinePassed", "countMonthHalf", "clauseRecall", "clauseTopUp"],
-  gu: ["moreThanNow"],
-  or: ["moreThanNow", "compareOwedStays", "compareWhichUnit"],
-  pa: ["interestEnough", "moreThanNow", "compareOwedStays"],
-};
+/** Read twice, from other words the second time, and still wrong: the jewel became a receipt, then a necklace; and the company was the one to pay. Answers with one of these are in English. */
+const SET_ASIDE: Record<TranslatedLang, LineKey[]> = { hi: [], te: [], kn: [], ml: [], bn: [], mr: ["deadlinePassed", "clauseTopUp"], gu: [], or: [], pa: [] };
 const setAside = (lang: TranslatedLang) => SET_ASIDE[lang].map((key) => EN[key] as string);
 /** In this language, or in English because of a sentence that was set aside, and for no other reason. */
 const expectSaid = (lang: TranslatedLang, lines: readonly Line[], about: string) =>
@@ -48,6 +39,13 @@ describe("the check on a translation", () => {
     for (const lang of TRANSLATED) {
       expect(Object.values(EN).filter((source) => SAVED[lang][source] === undefined), lang).toEqual([]);
       expect(Object.values(EN).filter((source) => SAVED[lang][source] === null), lang).toEqual(setAside(lang));
+    }
+  });
+  test("reworded English has the same placeholders as the sentence it stands for", () => {
+    const slots = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const [lang, pairs] of Object.entries(data.reworded)) for (const [source, sent] of Object.entries(pairs)) {
+      expect(slots(sent), `${lang}: ${sent}`).toEqual(slots(source));
+      expect(SAVED[lang as TranslatedLang][source], sent).toEqual(expect.any(String));
     }
   });
   test("what Mayura really returned passes", () => {
@@ -178,7 +176,7 @@ describe("answers and samples", () => {
     const html = renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("L1")} /></LangProvider>);
     expect(html).toContain('lang="ta" aria-pressed="true"');
     for (const name of ["हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "मराठी", "ગુજરાતી", "ଓଡ଼ିଆ", "ਪੰਜਾਬੀ"]) expect(html).toContain(name);
-    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are in English.");
+    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and a few Marathi answers are in English.");
     expect(renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("T1")} /></LangProvider>)).toContain("The law shown here is for Tamil Nadu only.");
     expect(renderToStaticMarkup(<LangProvider><AnswerLangProvider initial="te"><AnswerLangPicker /></AnswerLangProvider></LangProvider>)).toContain('lang="te" aria-pressed="true"');
   });

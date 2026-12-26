@@ -1,5 +1,46 @@
 {
- "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English. The Telugu for the interest already owed came from other words: The interest you already owe here stays the same, even if you move to a new lender now. So did the Malayalam for the interest so far: Until today, the interest is {AMOUNT}.",
+ "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English. \"reworded\" has the English that was sent instead, where the first translation was wrong.",
+ "reworded": {
+  "hi": {
+   "That is {AMOUNT} more than the amount now.": "By then, the interest will increase by {AMOUNT}."
+  },
+  "te": {
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "The interest you already owe here stays the same, even if you move to a new lender now."
+  },
+  "ml": {
+   "Your letter says that if the gold price falls, the lender can ask you to pay the difference or give more gold.": "Your letter says that if the gold price falls, the company that gave you the loan is allowed to ask you to pay the difference or give more gold.",
+   "This answer is about the letter on this screen.": "This answer is about the loan document on this screen.",
+   "Your letter says that if the loan is not paid in time, the lender can auction the jewel.": "Your letter says that if the loan is not paid in time, the company is allowed to auction the jewel, but it is not certain that it will.",
+   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": "If you move the loan there, your interest for each month from now on will go down by {AMOUNT}.",
+   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "If your loan had been at that interest rate, the interest until now would have been {AMOUNT}.",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "Tell us whether that interest rate is for one month or for one year, and then ask your question again.",
+   "On the paper on this screen, the interest so far is {AMOUNT}.": "Until today, the interest is {AMOUNT}.",
+   "The interest so far is {AMOUNT}.": "Until today, the interest is {AMOUNT}."
+  },
+  "bn": {
+   "The interest alone is {AMOUNT}.": "The interest amount, without the loan amount, is {AMOUNT}.",
+   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": "Your letter says that if the gold price falls, the company is allowed to ask you to repay the loan early, but it is not certain that it will.",
+   "That is {AMOUNT} more than the amount now.": "The interest will go up by {AMOUNT} from now until then.",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "Tell us whether that interest rate is for one month or for one year, and then ask your question again."
+  },
+  "mr": {
+   "Interest is counted by the month, where up to {DAYS} extra days count as half a month and more than that as a full month.": "Interest is counted by the month: {DAYS} or fewer extra days are counted as half a month, and a larger number of extra days is counted as one full month.",
+   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": "Your letter says that if the gold price falls, the company is allowed to ask you to repay the loan early, but it is not certain that it will."
+  },
+  "gu": {
+   "That is {AMOUNT} more than the amount now.": "Between now and then, {AMOUNT} of new interest will be added."
+  },
+  "or": {
+   "That is {AMOUNT} more than the amount now.": "By then, the interest will increase by {AMOUNT}.",
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "The interest that has built up here until now must still be paid, even if you move to a new lender.",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "When you ask again, please also tell us if that interest rate is monthly or yearly."
+  },
+  "pa": {
+   "Paying only the interest is enough, if you pay it on or before {DATE}.": "You can pay only the interest, and that is enough, if you pay on or before {DATE}.",
+   "That is {AMOUNT} more than the amount now.": "By then, the interest will increase by {AMOUNT}.",
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "The interest you already owe here stays the same, even if you move to a new lender now."
+  }
+ },
  "lines": {
   "hi": {
    "The interest so far is {AMOUNT}.": "अभी तक ब्याज {AMOUNT} रुपये है।",
@@ -60,7 +101,7 @@
    "This answer is about the letter on this screen.": "यह उत्तर इस स्क्रीन पर पत्र के बारे में है।",
    "The interest rule in this letter is not clear, so ask the lender.": "इस पत्र में ब्याज नियम स्पष्ट नहीं है, इसलिए ऋणदाता से पूछें।",
    "If you pay on {DATE}, the amount is the same.": "यदि आप {DATE} पर भुगतान करते हैं, तो राशि वही रहती है।",
-   "That is {AMOUNT} more than the amount now.": null,
+   "That is {AMOUNT} more than the amount now.": "तब तक, ब्याज {AMOUNT} बढ़ जाएगा।",
    "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.": "यदि आप {DATE} के बाद भुगतान करते हैं, तो ऋण लेने के दिन से लेकर संपूर्ण अवधि के लिए ब्याज दर {RATE} प्रतिशत है।",
    "The letter gives no interest rate for {DATE}.": "पत्र में {DATE} के लिए ब्याज दर नहीं दी गई है।",
    "If you pay the full amount, the loan amount and the interest are both cleared.": "यदि आप पूरी राशि का भुगतान कर देते हैं, तो ऋण राशि और ब्याज दोनों समाप्त हो जाते हैं।",
@@ -300,13 +341,13 @@
    "The loan period ends on {DATE}.": "വായ്പാ കാലാവധി {DATE}-ൽ അവസാനിക്കും.",
    "The loan period ended on {DATE}.": "വായ്പാ കാലാവധി {DATE}-ൽ അവസാനിച്ചു.",
    "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": "സ്വർണ്ണവില കുറയുകയാണെങ്കിൽ വായ്പ കാലാവധി അവസാനിക്കുന്നതിന് മുമ്പ് വായ്പാദാതാവിന് പണം തിരികെ ആവശ്യപ്പെടാമെന്ന് നിങ്ങളുടെ കത്തിൽ പറയുന്നു.",
-   "Your letter says that if the gold price falls, the lender can ask you to pay the difference or give more gold.": null,
+   "Your letter says that if the gold price falls, the lender can ask you to pay the difference or give more gold.": "സ്വർണ്ണവില കുറയുകയാണെങ്കിൽ, താങ്കൾക്ക് വായ്പ നൽകിയ കമ്പനിക്ക് വ്യത്യാസം നൽകാനോ കൂടുതൽ സ്വർണ്ണം നൽകാനോ ആവശ്യപ്പെടാൻ അനുവാദമുണ്ടെന്ന് നിങ്ങളുടെ കത്തിൽ പറയുന്നു.",
    "Your letter has a term about a fall in the gold price, which you can read on the screen.": "സ്വർണ്ണവിലയിലെ ഇടിവിനെക്കുറിച്ചുള്ള ഒരു പരാമർശം നിങ്ങളുടെ കത്തിൽ ഉണ്ട്, അത് നിങ്ങൾക്ക് സ്ക്രീനിൽ വായിക്കാം.",
    "This ticket does not say that.": "ഈ ടിക്കറ്റിൽ അത് പറയുന്നില്ല.",
    "This letter does not say that.": "ഈ കത്തിൽ അത് പറയുന്നില്ല.",
    "You can ask about the interest, the total and the dates.": "പലിശ, മൊത്തം തുക, തീയതികൾ എന്നിവയെക്കുറിച്ച് താങ്കൾക്ക് അന്വേഷിക്കാവുന്നതാണ്.",
    "This answer is about the ticket on this screen.": "ഈ ഉത്തരം ഈ സ്ക്രീനിലെ ടിക്കറ്റിനെക്കുറിച്ചാണ്.",
-   "This answer is about the letter on this screen.": null,
+   "This answer is about the letter on this screen.": "ഈ സ്ക്രീനിലെ വായ്പാ രേഖയെക്കുറിച്ചാണ് ഈ ഉത്തരം.",
    "The interest rule in this letter is not clear, so ask the lender.": "ഈ കത്തിൽ പലിശയുടെ നിയമനിർദേശം വ്യക്തമല്ലാത്തതിനാൽ വായ്പാദാതാവിനോട് ചോദിക്കുക.",
    "If you pay on {DATE}, the amount is the same.": "താങ്കൾ {DATE} ൽ പണം അടച്ചാൽ തുക അതേപടി ആയിരിക്കും.",
    "That is {AMOUNT} more than the amount now.": "ഇപ്പോൾ ഉള്ള തുകയെ അപേക്ഷിച്ച് അത് {AMOUNT} കൂടുതലാണ്.",
@@ -316,22 +357,22 @@
    "Ask whether there is any other charge.": "മറ്റെന്തെങ്കിലും ചാർജ് ഉണ്ടോ എന്ന് ചോദിക്കുക.",
    "The letter does not say what happens after the loan period ends, so ask the lender.": "വായ്പാ കാലയളവ് അവസാനിച്ചതിന് ശേഷം എന്താണ് സംഭവിക്കുന്നതെന്ന് കത്ത് പറയുന്നില്ല, അതിനാൽ വായ്പാദാതാവിനോട് ചോദിക്കുക.",
    "Read the terms of the letter to see what happens after the loan period ends, and ask the lender too.": "വായ്പാ കാലയളവ് അവസാനിച്ചതിനുശേഷം എന്ത് സംഭവിക്കുമെന്ന് കാണാൻ കത്തിലെ നിബന്ധനകൾ വായിക്കുക, കൂടാതെ വായ്പാദാതാവിനോട് ചോദിക്കുകയും ചെയ്യുക.",
-   "Your letter says that if the loan is not paid in time, the lender can auction the jewel.": null,
+   "Your letter says that if the loan is not paid in time, the lender can auction the jewel.": "വായ്പ കൃത്യസമയത്ത് അടച്ചില്ലെങ്കിൽ, ആ ആഭരണം ലേലത്തിന് വയ്ക്കാൻ കമ്പനിക്ക് അനുമതിയുണ്ടെന്ന് നിങ്ങളുടെ കത്തിൽ പറയുന്നു, എന്നാൽ അത് നടക്കുമോ എന്ന് ഉറപ്പില്ല.",
    "Your letter has a term about not paying in time, which you can read on the screen.": "താങ്കളുടെ കത്തിൽ സമയബന്ധിതമായി പണമടയ്ക്കാത്തതിനെക്കുറിച്ചുള്ള ഒരു വാചകം ഉണ്ട്, അത് സ്ക്രീനിൽ വായിക്കാൻ സാധിക്കും.",
    "This legal text is shown in its original language.": "ഈ നിയമപരമായ പാഠം അതിന്‍റെ യഥാർത്ഥ ഭാഷയിൽ കാണിക്കുന്നു.",
    "Information, not legal advice.": "വിവരങ്ങൾ, നിയമപരമായ ഉപദേശമല്ല.",
    "This was translated by a machine, and no native speaker has checked it.": "ഇത് ഒരു യന്ത്രം വിവർത്തനം ചെയ്തതാണ്, ഒരു തദ്ദേശീയ സംസാരിക്കുന്നയാളും ഇത് പരിശോധിച്ചിട്ടില്ല.",
-   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": null,
+   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": "താങ്കൾ വായ്പ അവിടെ മാറ്റുകയാണെങ്കിൽ, ഇനി മുതൽ ഓരോ മാസവും താങ്കളുടെ പലിശ {AMOUNT} കുറയും.",
    "If you move the loan there, you will pay {AMOUNT} more interest every month from now on.": "താങ്കൾ വായ്പ അവിടെ മാറ്റുകയാണെങ്കിൽ, ഇനി മുതൽ ഓരോ മാസവും {AMOUNT} കൂടുതൽ പലിശ നൽകേണ്ടിവരും.",
    "If you move the loan there, the interest from now on is the same.": "നിങ്ങൾ വായ്പ അവിടെ മാറ്റുകയാണെങ്കിൽ, ഇന്നുമുതൽ പലിശ അതേപടി തുടരും.",
    "This is for an interest rate of {RATE}, without adding any fees.": "ഇത് {RATE} പലിശ നിരക്കിനു വേണ്ടിയാണ്, യാതൊരു ഫീസും ചേർക്കാതെ.",
-   "On the paper on this screen, the interest so far is {AMOUNT}.": null,
-   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": null,
+   "On the paper on this screen, the interest so far is {AMOUNT}.": "ഇന്നുവരേക്ക്, പലിശ {AMOUNT} രൂപയാണ്.",
+   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "താങ്കളുടെ വായ്പ ആ പലിശ നിരക്കിൽ ആയിരുന്നെങ്കിൽ, ഇന്നുവരേക്കുള്ള പലിശ {AMOUNT} ആയിരുന്നേനെ.",
    "Even if you change to a new lender now, the interest you already owe here will not become less.": "നിങ്ങൾ ഇപ്പോൾ ഒരു പുതിയ വായ്പാദാതാവിലേക്ക് മാറിയാലും, നിങ്ങൾ ഇതിനകം അടയ്ക്കേണ്ട പലിശ കുറയില്ല.",
    "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ഈ താരതമ്യത്തിൽ പ്രോസസ്സിംഗ് ഫീസ്, മൂല്യനിർണ്ണയ ചാർജുകൾ, സ്വർണ്ണം നീക്കുന്നതിനുള്ള ചെലവ് എന്നിവ ഉൾപ്പെടുന്നില്ല.",
    "Ask the new lender how much all their charges are.": "പുതിയ വായ്പാദാതാവിനോട് അവരുടെ എല്ലാ ചാർജുകളും എത്രയാണെന്ന് ചോദിക്കുക.",
    "This interest rate cannot be compared, because it is too low or too high.": "ഈ പലിശ നിരക്ക് താരതമ്യം ചെയ്യാൻ കഴിയില്ല, കാരണം ഇത് വളരെ കുറവോ വളരെ കൂടുതലോ ആണ്.",
-   "Please ask again and say whether that interest rate is for a month or for a year.": null
+   "Please ask again and say whether that interest rate is for a month or for a year.": "ആ പലിശ നിരക്ക് ഒരു മാസത്തേക്കോ ഒരു വർഷത്തേക്കോ ആണെന്ന് ഞങ്ങളോട് പറയുക, എന്നിട്ട് നിങ്ങളുടെ ചോദ്യം വീണ്ടും ചോദിക്കുക."
   },
   "bn": {
    "The interest so far is {AMOUNT}.": "এখনও পর্যন্ত সুদ {AMOUNT} টাকা।",
@@ -372,7 +413,7 @@
    "The interest rate then stays at {RATE}.": "সুদের হার তখন {RATE} এ থাকবে।",
    "If you pay after that, the interest rate is {RATE}.": "আপনি যদি তার পরে পরিশোধ করেন, তাহলে সুদের হার {RATE}।",
    "The time for the lower interest rate is over.": "নিম্ন সুদের হারের সময় শেষ হয়ে গেছে।",
-   "The interest alone is {AMOUNT}.": null,
+   "The interest alone is {AMOUNT}.": "ঋণের পরিমাণ ব্যতীত সুদের পরিমাণ {AMOUNT}।",
    "The full amount to pay to collect your jewel is {AMOUNT}.": "আপনার গয়না সংগ্রহ করার জন্য সম্পূর্ণ পরিশোধিত পরিমাণ {AMOUNT} টাকা।",
    "From {DATE} until now, this month's interest is {AMOUNT}.": "{DATE} থেকে এখন পর্যন্ত, এই মাসের সুদ হল {AMOUNT}।",
    "At the same rate, the interest for {DAYS} days is {AMOUNT}.": "একই হারে, {DAYS} দিনের সুদ হবে {AMOUNT}।",
@@ -382,7 +423,7 @@
    "No other interest rate is written in the letter.": "চিঠিতে অন্য কোনও সুদের হার লেখা নেই।",
    "The loan period ends on {DATE}.": "ঋণের মেয়াদ {DATE} -এ শেষ হবে।",
    "The loan period ended on {DATE}.": "ঋণের মেয়াদ {DATE} -এ শেষ হয়েছে।",
-   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": null,
+   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": "আপনার চিঠিতে বলা হয়েছে যে, সোনার দাম কমলে কোম্পানি আপনাকে ঋণ পরিশোধের জন্য তাড়াতাড়ি অনুরোধ করতে পারবে, কিন্তু তা করার নিশ্চয়তা নেই।",
    "Your letter says that if the gold price falls, the lender can ask you to pay the difference or give more gold.": "আপনার চিঠিতে বলা হয়েছে যে, সোনার দাম কমলে ঋণদাতা আপনাকে পার্থক্যটা দিতে অথবা আরও সোনা দিতে বলতে পারে।",
    "Your letter has a term about a fall in the gold price, which you can read on the screen.": "আপনার চিঠিতে সোনার দামের পতনের কথা উল্লেখ করা আছে, যা আপনি পর্দায় পড়তে পারেন।",
    "This ticket does not say that.": "এই টিকিটে তা বলা নেই।",
@@ -392,7 +433,7 @@
    "This answer is about the letter on this screen.": "এই উত্তরটি এই পর্দার চিঠির বিষয়ে।",
    "The interest rule in this letter is not clear, so ask the lender.": "এই চিঠিতে সুদের নিয়ম স্পষ্ট নয়, তাই ঋণদাতাকে জিজ্ঞাসা করুন।",
    "If you pay on {DATE}, the amount is the same.": "আপনি যদি {DATE} এ টাকা দেন, তাহলে পরিমাণ একই থাকবে।",
-   "That is {AMOUNT} more than the amount now.": null,
+   "That is {AMOUNT} more than the amount now.": "সুদ {AMOUNT} টাকা বৃদ্ধি পাবে এখন থেকে ওই সময় পর্যন্ত।",
    "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.": "আপনি যদি {DATE} এর পরে টাকা পরিশোধ করেন, তাহলে ঋণ গ্রহণের দিন থেকে শুরু করে সম্পূর্ণ সময়ের জন্য সুদের হার {RATE} হবে।",
    "The letter gives no interest rate for {DATE}.": "চিঠিতে {DATE} এর সুদের হার দেওয়া নেই।",
    "If you pay the full amount, the loan amount and the interest are both cleared.": "আপনি যদি সম্পূর্ণ পরিমাণ পরিশোধ করেন, তাহলে ঋণের পরিমাণ এবং সুদ উভয়ই পরিশোধিত হবে।",
@@ -414,7 +455,7 @@
    "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "এই তুলনার মধ্যে প্রক্রিয়াকরণ ফি, মূল্যায়ন চার্জ এবং সোনা সরানোর খরচ অন্তর্ভুক্ত নয়।",
    "Ask the new lender how much all their charges are.": "নতুন ঋণদাতাকে তার সমস্ত চার্জ কত তা জিজ্ঞাসা করুন।",
    "This interest rate cannot be compared, because it is too low or too high.": "এই সুদের হারের সঙ্গে তুলনা করা যায় না, কারণ এটি খুব কম বা খুব বেশি।",
-   "Please ask again and say whether that interest rate is for a month or for a year.": null
+   "Please ask again and say whether that interest rate is for a month or for a year.": "সেই সুদের হার এক মাসের নাকি এক বছরের জন্য, তা আমাদের বলুন এবং তারপর আপনার প্রশ্নটি আবার জিজ্ঞাসা করুন।"
   },
   "mr": {
    "The interest so far is {AMOUNT}.": "आतापर्यंतचे व्याज {AMOUNT} आहे.",
@@ -448,7 +489,7 @@
    "The new interest rate is {RATE}.": "नवीन व्याज दर {RATE} आहे.",
    "The processing charge on the letter is {AMOUNT}.": "पत्रावरील प्रक्रिया शुल्क {AMOUNT} आहे.",
    "Interest is counted by the month, and any extra days count as a full month.": "व्याज महिन्यानुसार मोजले जाते आणि कोणत्याही अतिरिक्त दिवसांना पूर्ण महिना म्हणून मोजले जाते.",
-   "Interest is counted by the month, where up to {DAYS} extra days count as half a month and more than that as a full month.": null,
+   "Interest is counted by the month, where up to {DAYS} extra days count as half a month and more than that as a full month.": "व्याजाची गणना महिन्यानुसार केली जाते: {DAYS} किंवा त्यापेक्षा कमी अतिरिक्त दिवस अर्धा महिना म्हणून मोजले जातात आणि जास्त संख्येने अतिरिक्त दिवस पूर्ण महिना म्हणून मोजले जातात.",
    "Interest is counted day by day, and a year is taken as {DAYS} days.": "व्याज दिवसागणिक मोजले जाते आणि वर्ष {DAYS} दिवसांचे मानले जाते.",
    "Interest is counted day by day, and a month is taken as {DAYS} days.": "व्याज दिवसागणिक मोजले जाते आणि महिना {DAYS} दिवसांचा घेतला जातो.",
    "Paying only the interest is enough, if you pay it on or before {DATE}.": "तुम्ही जर {DATE} किंवा त्यापूर्वी पैसे भरले तर केवळ व्याज भरणे पुरेसे आहे.",
@@ -465,7 +506,7 @@
    "No other interest rate is written in the letter.": "पत्रात इतर कोणत्याही व्याजदर लिहिलेला नाही.",
    "The loan period ends on {DATE}.": "कर्जाचा कालावधी {DATE} रोजी संपेल.",
    "The loan period ended on {DATE}.": "कर्जाचा कालावधी {DATE} रोजी संपला.",
-   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": null,
+   "Your letter says that if the gold price falls, the lender can ask for the money back before the loan period ends.": "तुमच्या पत्रात असे म्हटले आहे की जर सोन्याचा दर कमी झाला तर कंपनीला तुम्हाला कर्ज लवकर परत करण्यास सांगण्याची परवानगी आहे, परंतु ते तसे करेल याची खात्री नाही.",
    "Your letter says that if the gold price falls, the lender can ask you to pay the difference or give more gold.": null,
    "Your letter has a term about a fall in the gold price, which you can read on the screen.": "तुमच्या पत्रात सोन्याच्या किंमतीतील घसरणीबद्दल एक उल्लेख आहे, जो तुम्ही पडद्यावर वाचू शकता.",
    "This ticket does not say that.": "या तिकिटावर तसे लिहिलेले नाही.",
@@ -558,7 +599,7 @@
    "This answer is about the letter on this screen.": "આ જવાબ આ સ્ક્રીન પરના પત્ર વિશે છે.",
    "The interest rule in this letter is not clear, so ask the lender.": "આ પત્રમાં વ્યાજ નિયમ સ્પષ્ટ નથી, તેથી ધિરાણકર્તાને પૂછો.",
    "If you pay on {DATE}, the amount is the same.": "જો તમે {DATE} પર ચૂકવણી કરો છો, તો રકમ સમાન છે.",
-   "That is {AMOUNT} more than the amount now.": null,
+   "That is {AMOUNT} more than the amount now.": "હવે અને તે વચ્ચે, {AMOUNT} નવી વ્યાજ ઉમેરવામાં આવશે.",
    "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.": "જો તમે {DATE} પછી ચૂકવણી કરો છો, તો લોન લીધેલ દિવસથી શરૂ થતા સમગ્ર સમયગાળા માટે વ્યાજ દર {RATE} છે.",
    "The letter gives no interest rate for {DATE}.": "પત્રમાં {DATE} માટે કોઈ વ્યાજ દર આપવામાં આવ્યો નથી.",
    "If you pay the full amount, the loan amount and the interest are both cleared.": "જો તમે સંપૂર્ણ રકમ ચૂકવી દો છો, તો લોનની રકમ અને વ્યાજ બંને ચૂકવાઈ જશે.",
@@ -641,7 +682,7 @@
    "This answer is about the letter on this screen.": "ଏହି ଉତ୍ତରଟି ଏହି ପରଦା ଉପରେ ଥିବା ଚିଠି ବିଷୟରେ ଅଟେ।",
    "The interest rule in this letter is not clear, so ask the lender.": "ଏହି ଚିଠିରେ ସୁଧ ନିୟମ ସ୍ପଷ୍ଟ ନୁହେଁ, ତେଣୁ ଋଣଦାତାଙ୍କୁ ପଚାରନ୍ତୁ ।",
    "If you pay on {DATE}, the amount is the same.": "ଆପଣ {DATE} ରେ ପଇଠ କଲେ ପରିମାଣ ସମାନ ରହିବ।",
-   "That is {AMOUNT} more than the amount now.": null,
+   "That is {AMOUNT} more than the amount now.": "ସେତେବେଳକୁ, ସୁଧ {AMOUNT} ବୃଦ୍ଧି ପାଇବ।",
    "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.": "ଆପଣ {DATE} ପରେ ପରିଶୋଧ କଲେ, ଋଣ ଗ୍ରହଣ ତାରିଖରୁ ଆରମ୍ଭ କରି ସମ୍ପୂର୍ଣ୍ଣ ସମୟ ପାଇଁ ସୁଧ ହାର {RATE} ରହିବ।",
    "The letter gives no interest rate for {DATE}.": "ଚିଠିରେ {DATE} ପାଇଁ ସୁଧ ହାର ଦିଆଯାଇନାହିଁ ।",
    "If you pay the full amount, the loan amount and the interest are both cleared.": "ଯଦି ଆପଣ ସମ୍ପୂର୍ଣ୍ଣ ପରିମାଣ ପ୍ରଦାନ କରନ୍ତି, ତେବେ ଋଣ ପରିମାଣ ଏବଂ ସୁଧ ଉଭୟ ପରିଶୋଧ ହୋଇଯିବ।",
@@ -659,11 +700,11 @@
    "This is for an interest rate of {RATE}, without adding any fees.": "ଏହା କୌଣସି ଶୁଳ୍କ ଯୋଡ଼ିବା ବିନା, {RATE} ସୁଧ ହାର ପାଇଁ ଅଟେ।",
    "On the paper on this screen, the interest so far is {AMOUNT}.": "ଏହି ପରଦା ଉପରେ ଥିବା କାଗଜ ଉପରେ, ଏପର୍ଯ୍ୟନ୍ତର ସୁଧ ହେଉଛି {AMOUNT} ।",
    "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "ଯଦି ଆପଣ ସେହି ସୁଧ ହାରରେ ଋଣ ନେଇଥାନ୍ତେ, ତେବେ ଏପର୍ଯ୍ୟନ୍ତ ସୁଧ {AMOUNT} ହୋଇଥାନ୍ତା।",
-   "Even if you change to a new lender now, the interest you already owe here will not become less.": null,
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "ଏଠାରେ ଏ ପର୍ଯ୍ୟନ୍ତ ଯେଉଁ ସୁଧ ଜମା ହୋଇଛି, ତାହାକୁ ଆପଣଙ୍କୁ ଦେବାକୁ ପଡ଼ିବ, ଯଦିଓ ଆପଣ ଏକ ନୂଆ ଋଣଦାତାଙ୍କ ପାଖକୁ ଚାଲିଯାଆନ୍ତି।",
    "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ଏହି ତୁଳନାରେ ପ୍ରକ୍ରିୟାକରଣ ଶୁଳ୍କ, ମୂଲ୍ୟାୟନ ଶୁଳ୍କ ଏବଂ ସୁନା ସ୍ଥାନାନ୍ତର ଖର୍ଚ୍ଚ ଅନ୍ତର୍ଭୁକ୍ତ ନୁହେଁ।",
    "Ask the new lender how much all their charges are.": "ନୂଆ ଋଣଦାତାଙ୍କୁ ପଚାରନ୍ତୁ ଯେ ତାଙ୍କର ସମସ୍ତ ଶୁଳ୍କ କେତେ।",
    "This interest rate cannot be compared, because it is too low or too high.": "ଏହି ସୁଧ ହାର ତୁଳନା କରାଯାଇପାରିବ ନାହିଁ, କାରଣ ଏହା ଅତ୍ୟଧିକ କମ୍ କିମ୍ବା ଅତ୍ୟଧିକ ଅଟେ।",
-   "Please ask again and say whether that interest rate is for a month or for a year.": null
+   "Please ask again and say whether that interest rate is for a month or for a year.": "ଯେତେବେଳେ ଆପଣ ପୁନର୍ବାର ପଚାରିବେ, ଦୟାକରି ଆମକୁ ମଧ୍ୟ କୁହନ୍ତୁ ଯେ ସେହି ସୁଧ ହାର ମାସିକ ନା ବାର୍ଷିକ।"
   },
   "pa": {
    "The interest so far is {AMOUNT}.": "ਹੁਣ ਤੱਕ ਵਿਆਜ {AMOUNT} ਹੈ।",
@@ -700,7 +741,7 @@
    "Interest is counted by the month, where up to {DAYS} extra days count as half a month and more than that as a full month.": "ਵਿਆਜ ਦੀ ਗਣਨਾ ਮਹੀਨੇ ਦੇ ਹਿਸਾਬ ਨਾਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਜਿੱਥੇ {DAYS} ਤੱਕ ਦੇ ਵਾਧੂ ਦਿਨ ਅੱਧੇ ਮਹੀਨੇ ਦੇ ਰੂਪ ਵਿੱਚ ਅਤੇ ਉਸ ਤੋਂ ਵੱਧ ਦੇ ਦਿਨ ਪੂਰੇ ਮਹੀਨੇ ਦੇ ਰੂਪ ਵਿੱਚ ਗਿਣੇ ਜਾਂਦੇ ਹਨ।",
    "Interest is counted day by day, and a year is taken as {DAYS} days.": "ਵਿਆਜ ਦੀ ਗਿਣਤੀ ਦਿਨ ਪ੍ਰਤੀ ਦਿਨ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਇੱਕ ਸਾਲ {DAYS} ਦਿਨਾਂ ਵਜੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ।",
    "Interest is counted day by day, and a month is taken as {DAYS} days.": "ਵਿਆਜ ਦੀ ਗਿਣਤੀ ਦਿਨ ਪ੍ਰਤੀ ਦਿਨ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਇੱਕ ਮਹੀਨਾ {DAYS} ਦਿਨਾਂ ਵਜੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ।",
-   "Paying only the interest is enough, if you pay it on or before {DATE}.": null,
+   "Paying only the interest is enough, if you pay it on or before {DATE}.": "ਤੁਸੀਂ ਸਿਰਫ ਵਿਆਜ ਦਾ ਭੁਗਤਾਨ ਕਰ ਸਕਦੇ ਹੋ, ਅਤੇ ਇਹ ਕਾਫ਼ੀ ਹੈ, ਜੇਕਰ ਤੁਸੀਂ {DATE} 'ਤੇ ਜਾਂ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਭੁਗਤਾਨ ਕਰਦੇ ਹੋ।",
    "The interest rate then stays at {RATE}.": "ਵਿਆਜ ਦਰ ਫਿਰ {RATE} 'ਤੇ ਰਹੇਗੀ।",
    "If you pay after that, the interest rate is {RATE}.": "ਜੇਕਰ ਤੁਸੀਂ ਉਸ ਤੋਂ ਬਾਅਦ ਭੁਗਤਾਨ ਕਰਦੇ ਹੋ, ਤਾਂ ਵਿਆਜ ਦਰ {RATE}% ਹੈ।",
    "The time for the lower interest rate is over.": "ਹੇਠਲੇ ਵਿਆਜ ਦਰ ਦਾ ਸਮਾਂ ਖਤਮ ਹੋ ਗਿਆ ਹੈ।",
@@ -724,7 +765,7 @@
    "This answer is about the letter on this screen.": "ਇਹ ਜਵਾਬ ਇਸ ਸਕ੍ਰੀਨ ਉੱਤੇ ਲਿਖੇ ਪੱਤਰ ਬਾਰੇ ਹੈ।",
    "The interest rule in this letter is not clear, so ask the lender.": "ਇਸ ਪੱਤਰ ਵਿੱਚ ਵਿਆਜ ਨਿਯਮ ਸਪਸ਼ਟ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਕਰਜ਼ਦਾਤਾ ਨੂੰ ਪੁੱਛੋ।",
    "If you pay on {DATE}, the amount is the same.": "ਜੇਕਰ ਤੁਸੀਂ {DATE} 'ਤੇ ਭੁਗਤਾਨ ਕਰਦੇ ਹੋ, ਤਾਂ ਰਕਮ ਇੱਕੋ ਜਿਹੀ ਹੁੰਦੀ ਹੈ।",
-   "That is {AMOUNT} more than the amount now.": null,
+   "That is {AMOUNT} more than the amount now.": "ਉਸ ਸਮੇਂ ਤੱਕ, ਵਿਆਜ {AMOUNT} ਵਧ ਜਾਵੇਗਾ।",
    "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.": "ਜੇਕਰ ਤੁਸੀਂ {DATE} ਤੋਂ ਬਾਅਦ ਭੁਗਤਾਨ ਕਰਦੇ ਹੋ, ਤਾਂ ਵਿਆਜ ਦਰ {RATE} ਹੈ, ਜੋ ਕਿ ਕਰਜ਼ਾ ਲੈਣ ਵਾਲੇ ਦਿਨ ਤੋਂ ਸ਼ੁਰੂ ਹੋ ਕੇ, ਪੂਰੇ ਸਮੇਂ ਲਈ ਹੈ।",
    "The letter gives no interest rate for {DATE}.": "ਪੱਤਰ ਵਿੱਚ {DATE} ਲਈ ਵਿਆਜ ਦਰ ਨਹੀਂ ਦਿੱਤੀ ਗਈ ਹੈ।",
    "If you pay the full amount, the loan amount and the interest are both cleared.": "ਜੇਕਰ ਤੁਸੀਂ ਪੂਰੀ ਰਕਮ ਅਦਾ ਕਰ ਦਿੰਦੇ ਹੋ, ਤਾਂ ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਅਤੇ ਵਿਆਜ ਦੋਵੇਂ ਸਮਾਪਤ ਹੋ ਜਾਂਦੇ ਹਨ।",
@@ -742,7 +783,7 @@
    "This is for an interest rate of {RATE}, without adding any fees.": "ਇਹ {RATE} ਪ੍ਰਤੀਸ਼ਤ ਵਿਆਜ ਦਰ ਲਈ ਹੈ, ਬਿਨਾਂ ਕਿਸੇ ਫ਼ੀਸ ਨੂੰ ਜੋੜੇ।",
    "On the paper on this screen, the interest so far is {AMOUNT}.": "ਇਸ ਸਕ੍ਰੀਨ 'ਤੇ ਕਾਗਜ਼ 'ਤੇ, ਹੁਣ ਤੱਕ ਦਾ ਵਿਆਜ {AMOUNT} ਹੈ।",
    "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "ਜੇਕਰ ਤੁਸੀਂ ਉਸ ਵਿਆਜ ਦਰ 'ਤੇ ਉਧਾਰ ਲਿਆ ਸੀ, ਤਾਂ ਹੁਣ ਤੱਕ ਵਿਆਜ {AMOUNT} ਹੋਵੇਗਾ।",
-   "Even if you change to a new lender now, the interest you already owe here will not become less.": null,
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "ਇੱਥੇ ਤੁਹਾਡੇ ਉੱਤੇ ਜੋ ਵਿਆਜ ਹੈ, ਉਹ ਉਸੇ ਤਰ੍ਹਾਂ ਹੀ ਰਹਿੰਦਾ ਹੈ, ਭਾਵੇਂ ਤੁਸੀਂ ਹੁਣ ਕਿਸੇ ਨਵੇਂ ਕਰਜ਼ਾਦਾਤਾ ਕੋਲ ਚਲੇ ਜਾਂਦੇ ਹੋ।",
    "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ਇਸ ਤੁਲਨਾ ਵਿੱਚ ਪ੍ਰੋਸੈਸਿੰਗ ਫੀਸ, ਮੁੱਲ ਨਿਰਧਾਰਨ ਦੇ ਖਰਚੇ ਅਤੇ ਸੋਨੇ ਨੂੰ ਲਿਜਾਣ ਦੀ ਲਾਗਤ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ।",
    "Ask the new lender how much all their charges are.": "ਨਵੇਂ ਕਰਜ਼ਾਦਾਤਾ ਨੂੰ ਪੁੱਛੋ ਕਿ ਉਨ੍ਹਾਂ ਦੇ ਸਾਰੇ ਖਰਚੇ ਕੀ ਹਨ।",
    "This interest rate cannot be compared, because it is too low or too high.": "ਇਸ ਵਿਆਜ ਦਰ ਦੀ ਤੁਲਨਾ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ, ਕਿਉਂਕਿ ਇਹ ਬਹੁਤ ਘੱਟ ਜਾਂ ਬਹੁਤ ਜ਼ਿਆਦਾ ਹੈ।",
