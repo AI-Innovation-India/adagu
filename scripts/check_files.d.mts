@@ -3,6 +3,7 @@ export interface CheckContext {
   hasName?: (text: string) => boolean;
   manifests?: Map<string, string>[];
 }
+export const APP_IMAGES: string[];
 export function sha256(buf: Uint8Array): string;
 export function nameMatcher(names: string[]): (text: string) => boolean;
 export function readList(text: string): string[];

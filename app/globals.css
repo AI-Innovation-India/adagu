@@ -221,6 +221,7 @@ main.home > * + * { margin-top: 2.6rem; }
   .hero h1 { font-size: 1.12rem; }
   .hero h1 .other { font-size: .92rem; }
   .two { min-height: 3.9rem; font-size: 1.15rem; }
+  .built dl div { grid-template-columns: 5.4rem 1fr; gap: .6rem; font-size: .88rem; }
 }
 
 /* Tracing: an ID beside an error, and the ?debug=1 list. */
@@ -228,3 +229,21 @@ main.home > * + * { margin-top: 2.6rem; }
 .debug { margin: .5rem 1rem; padding: .5rem; border: 1px solid; border-radius: 8px; font: .75rem/1.5 ui-monospace, monospace; }
 .debug table { width: 100%; border-collapse: collapse; }
 .debug th, .debug td { text-align: left; padding: .1rem .4rem .1rem 0; }
+
+/* The home page's example, and the page for an address that leads nowhere. */
+.example-card { display: block; padding: .8rem; color: inherit; text-decoration: none; }
+.example-card .tag { display: inline-block; padding: 0 .6rem; font-size: .9rem; font-weight: 700; background: var(--amber); border: 1px solid var(--amber-line); border-radius: 6px; }
+.example-card .as-of { font-size: .85rem; }
+.example-card dl { display: flex; align-items: flex-end; gap: .5rem; }
+.example-card dl div + div::before { content: "→" / ""; float: left; margin: 1.25rem .5rem 0 0; line-height: 1.4rem; }
+.example-card dt { font-size: .85rem; color: var(--soft); }
+.example-card dd { font-size: 1.05rem; line-height: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.example-card dd.most { font-size: 1.3rem; }
+.example-card .save { font-size: .95rem; font-weight: 700; color: var(--leaf); }
+@media (max-width: 345px) {
+  .example-card dl { gap: .3rem; }
+  .example-card dl div + div::before { margin-right: .3rem; }
+  .example-card dd { font-size: .92rem; }
+  .example-card dd.most { font-size: 1.1rem; }
+}
+.not-found { padding-top: 2.5rem; }

@@ -66,6 +66,21 @@ function stripJpeg(buf) {
   throw new Error("JPEG has no end marker");
 }
 
+/** An .ico holding exactly one PNG and nothing else. @param {Buffer} png @param {number} size */
+export function icoFrom(png, size) {
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); // an icon, with one image
+  head[6] = size; head[7] = size;
+  head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12);
+  head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+  return Buffer.concat([head, png]);
+}
+/** True only for a file that icoFrom makes from a PNG without metadata. @param {Buffer} buf */
+export function isCleanIco(buf) {
+  const png = buf.subarray(22);
+  return buf.length > 22 && sniff(png) === "png" && icoFrom(png, buf[6]).equals(buf) && !hasMetadata(png);
+}
+
 /** @param {Buffer} buf @returns {Buffer} */
 export function stripMetadata(buf) {
   const kind = sniff(buf);

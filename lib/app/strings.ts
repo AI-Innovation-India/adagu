@@ -151,7 +151,6 @@ export const T = {
   askPrivacySample: { ta: "உங்கள் கேள்வியும் இந்த மாதிரியின் தொகைகளும் தேதிகளும் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களை எழுத வேண்டாம்.", en: "Your question and this sample's amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't type anyone's name." },
   askPrivacy: { ta: "உங்கள் குரல், கேள்வி, இந்தத் தொகைகள், தேதிகள் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களைச் சொல்ல வேண்டாம்.", en: "Your voice, your question and these amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't say anyone's name." },
   myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
-  noTickets: { ta: "இன்னும் சீட்டு எதுவும் இல்லை. உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுத்துத் தொடங்குங்கள்.", en: "No tickets yet. Start with a photo of your pawn ticket or gold loan letter." },
   newTicket: { ta: "சீட்டைப் படம் எடு", en: "Scan a ticket" },
   trySample: { ta: "மாதிரிச் சீட்டைப் பாருங்கள்", en: "Try a sample" },
   demoNote: { ta: "கற்பனைச் சீட்டுகள். {date} நிலவரப்படி.", en: "Made-up documents, as of {date}." },
@@ -164,8 +163,7 @@ export const T = {
   liveOff: LIVE_OFF,
   tooMany: TOO_MANY,
   voiceCap: { ta: "இன்றைய குரல் சேவையின் அளவு முடிந்துவிட்டது. இந்தத் திரையில் உள்ள கணக்கு சரியானதே. மாதிரிச் சீட்டுகளில் குரலைக் கேட்கலாம்.", en: "Today's free voice is all used up. The figures on this screen are still right. You can hear the voice in the samples." },
-  privacy: { ta: "படங்களை Sarvam AI படிக்கும். அவை எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Photos are read by Sarvam AI and are not stored on our server." },
-  onlyOnPhone: { ta: "உங்கள் சீட்டுகள் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும்.", en: "Your tickets are saved only on this phone." },
+  privacy: { ta: "படங்களை Sarvam AI படிக்கும்.", en: "Photos are read by Sarvam AI." },
   beforePhoto: { ta: "படம் எடுக்கும் முன்", en: "Before you take the photo" },
   photoKept: { ta: "படத்தை Sarvam AI படிக்கும். அது படத்தை 45 நாட்கள் வரை வைத்திருக்கும்.", en: "Sarvam AI reads the photo and keeps it for up to 45 days." },
   nothingKept: { ta: "எங்கள் சர்வர் எதையும் சேமிக்காது.", en: "Our server stores nothing." },
@@ -278,8 +276,12 @@ export const T = {
 /** The home page and the footer. The first screen shows both languages, the chosen one larger. */
 export const HOME = {
   pitch: { ta: "அடகுச் சீட்டு, நகைக்கடன்: உண்மையில் எவ்வளவு ஆகிறது, எப்படிக் குறைவாகக் கட்டலாம்?", en: "Know what your pawn ticket or gold loan really costs, and how to pay less." },
-  scan: { ta: "சீட்டைப் படி", en: "Scan" },
+  scan: { ta: "படம் எடு", en: "Scan" },
   sample: { ta: "மாதிரியைப் பார்", en: "Try a sample" },
+  example: "உதாரணம் / Example",
+  exampleLoan: { ta: "கடன்", en: "Loan" },
+  exampleTotal: { ta: "மொத்தம்", en: "Total to pay" },
+  exampleSaves: { ta: "{date}-க்குள் கட்டினால் {amount} மிச்சம்", en: "Pay by {date} and save {amount}" },
   how: { ta: "எப்படி வேலை செய்கிறது", en: "How it works" },
   steps: [
     { title: { ta: "படம் எடுங்கள்", en: "Photograph" }, text: { ta: "உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுங்கள்.", en: "Take a photo of your pawn ticket or gold loan letter." } },
@@ -290,8 +292,7 @@ export const HOME = {
   /** Each must stay true: a name on the paper is seen when the photo is read, so it is not said to be never sent. */
   promises: [
     { ta: "தொகைகளையும் தேதிகளையும் கணக்கிடுவது எங்கள் நிரல்; AI அல்ல.", en: "Amounts and dates are worked out by code, not by AI." },
-    { ta: "உங்கள் சீட்டு எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Nothing from your ticket is stored on our server." },
-    { ta: "கேள்வி கேட்கும்போதும் குரலுக்கும் உங்கள் பெயர் அனுப்பப்படாது. படத்தில் பெயர் தெரியாமல் மறைக்கலாம்.", en: "Your name is never sent with a question or for the voice. You can cover it in the photo." },
+    { ta: "கேள்விகளிலும் குரலிலும் உங்கள் பெயரை நாங்கள் சேர்ப்பதே இல்லை. ஆனால் படம் அப்படியே Sarvam-க்குச் செல்லும்; அதனால் உங்கள் பெயரை மறைத்துக்கொள்ளலாம்.", en: "We never add your name to questions or voice. The photo itself goes to Sarvam, so you can cover your name." },
     { ta: "சட்ட விவரங்கள் தகவல் மட்டுமே; ஆலோசனை அல்ல.", en: "What we show of the law is information, not advice." },
   ],
   built: { ta: "Sarvam AI கொண்டு உருவானது", en: "Built with Sarvam AI" },
@@ -309,14 +310,21 @@ export const HOME = {
   ],
   privacy: { ta: "தனியுரிமை", en: "Privacy" },
   privacyText: [
-    { ta: "உங்கள் சீட்டுகளும் படங்களும் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும். படிப்பதற்காக, படம் எங்கள் சர்வர் வழியாக Sarvam AI-க்குச் செல்லும். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்.", en: "Your tickets and photos are saved only on this phone. To be read, a photo goes through our server to Sarvam AI, which keeps it for 45 days by default." },
-    { ta: "கேள்வி கேட்டால், உங்கள் குரல், கேள்வி, தொகைகள், தேதிகள் Sarvam AI-க்குச் செல்லும்; பெயரோ சீட்டு எண்ணோ செல்லாது.", en: "If you ask a question, your recording, the question, the amounts and the dates go to Sarvam AI, without your name or ticket number." },
+    { ta: "உங்கள் சீட்டுகளை Adagu இந்த ஃபோனில் மட்டுமே சேமிக்கும்; எங்கள் சர்வரில் எதுவும் சேமிக்கப்படாது. படிப்பதற்காக, படம் எங்கள் சர்வர் வழியாக Sarvam AI-க்குச் செல்லும். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்.", en: "Adagu saves your tickets only on this phone. Nothing from them is stored on our server. To be read, a photo goes through our server to Sarvam AI, which keeps it for 45 days by default." },
+    { ta: "கேள்வி கேட்டால், உங்கள் குரல், கேள்வி, தொகைகள், தேதிகள் Sarvam AI-க்குச் செல்லும்; உங்கள் பெயரையோ சீட்டு எண்ணையோ நாங்கள் சேர்ப்பதில்லை.", en: "If you ask a question, your recording, the question, the amounts and the dates go to Sarvam AI. We do not add your name or ticket number." },
   ],
   pages: { ta: "இந்தப் பக்கத்தில்", en: "On this site" },
   github: { ta: "GitHub-இல் நிரல்", en: "Code on GitHub" },
   synthetic: { ta: "மாதிரி ஆவணங்கள் அனைத்தும் கற்பனையே.", en: "All demo documents are synthetic." },
   hackathon: "Sarvam Year-End Hackathon, December 2026",
 } as const;
+
+/** An address that leads nowhere. */
+export const NOT_FOUND = {
+  title: { ta: "இந்தப் பக்கம் இல்லை", en: "This page does not exist" },
+  text: { ta: "இணைப்பு தவறாக இருக்கலாம், அல்லது பக்கம் மாறியிருக்கலாம்.", en: "The link may be wrong, or the page may have moved." },
+  home: { ta: "முகப்புக்குச் செல்", en: "Go to the home page" },
+};
 
 /** Comparing with a rate the person was quoted elsewhere. */
 export const COMPARE = {

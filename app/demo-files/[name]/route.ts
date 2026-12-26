@@ -1,4 +1,4 @@
-/** The demo photos and voice, the app icon and the share image, copied from data/samples/demo/ into the build as fixed files. */
+/** The demo photos and voice, copied from data/samples/demo/ into the build as fixed files. */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 

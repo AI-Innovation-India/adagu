@@ -1,8 +1,8 @@
 // After `next build`: fails if a browser file names or holds a key or calls Sarvam directly, if any
-// built file holds a key's value, or if the build has an image that is not one from data/samples/.
+// built file holds a key's value, or if the build has an image that is not one from data/samples/ or one of the app's own.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
-import { sha256 } from "./check_files.mjs";
+import { APP_IMAGES, sha256 } from "./check_files.mjs";
 import { sniff } from "./image_meta.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -18,7 +18,7 @@ const list = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true, wit
 const under = (file, ...dirs) => dirs.some((d) => file.startsWith(join(...d.split("/")) + sep));
 // Server code may name the key; what is sent to browsers may not.
 const sent = (file) => under(file, ".next/static", "public") || (under(file, ".next/server/app") && /\.(html|rsc|body|meta)$/.test(file));
-const samples = new Set(list("data/samples").map((f) => sha256(readFileSync(f))));
+const samples = new Set([...list("data/samples"), ...APP_IMAGES.filter((f) => existsSync(f))].map((f) => sha256(readFileSync(f))));
 
 // The cache and the dev server's files are never deployed.
 const files = [...list(".next"), ...list("public")].filter((f) => !under(f, ".next/cache", ".next/dev"));

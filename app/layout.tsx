@@ -13,17 +13,15 @@ const anek = Anek_Tamil({ subsets: ["tamil", "latin", "latin-ext"], display: "sw
 
 const TITLE = "Adagu – pawn ticket decoder";
 const ABOUT = "Know what your pawn ticket or gold loan really costs, and how to pay less. அடகுச் சீட்டின் வட்டி, கடைசித் தேதி, மிச்சம்.";
-/** The images are with the sample files, the only place git's privacy check allows an image. */
-const SHARE = { url: "/demo-files/share.png", width: 1200, height: 630, alt: "Adagu, with the result for a sample pawn ticket: total to pay, interest and last date" };
+/** The icons and the share image are files in app/, which Next.js finds and links by their names. */
 export const metadata: Metadata = {
   metadataBase: new URL("https://adagu.vercel.app"),
   title: TITLE,
   description: ABOUT,
   applicationName: "Adagu",
   appleWebApp: { title: "Adagu" },
-  icons: { icon: [{ url: "/demo-files/icon.png", type: "image/png", sizes: "192x192" }], apple: [{ url: "/demo-files/icon_apple.png", sizes: "180x180" }] },
-  openGraph: { type: "website", siteName: "Adagu", title: TITLE, description: ABOUT, locale: "ta_IN", images: [SHARE] },
-  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT, images: [SHARE] },
+  openGraph: { type: "website", siteName: "Adagu", title: TITLE, description: ABOUT, locale: "ta_IN" },
+  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#12372a", colorScheme: "light" };
 

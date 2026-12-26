@@ -5,11 +5,13 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { hasMetadata, sniff } from "./image_meta.mjs";
+import { hasMetadata, isCleanIco, sniff } from "./image_meta.mjs";
 
 const SAMPLES = "data/samples/";
 const MANIFEST = "data/samples/MANIFEST.json";
-const MEDIA_EXT = /\.(png|jpe?g|jfif|gif|webp|tiff?|bmp|hei[cf]|avif|svg|pdf)$/i;
+/** The only images allowed outside data/samples/: where Next.js looks for the icons and the share image. */
+export const APP_IMAGES = ["app/apple-icon.png", "app/favicon.ico", "app/icon.png", "app/opengraph-image.png"];
+const MEDIA_EXT = /\.(png|ico|jpe?g|jfif|gif|webp|tiff?|bmp|hei[cf]|avif|svg|pdf)$/i;
 const SVG = /\.svg$/i;
 
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -74,11 +76,13 @@ export function checkFile(path, buf, ctx = {}) {
 
   const kind = sniff(buf);
   if (kind || MEDIA_EXT.test(path)) {
-    if (!path.startsWith(SAMPLES)) problems.push("is an image or PDF outside data/samples/");
+    if (!path.startsWith(SAMPLES) && !APP_IMAGES.includes(path)) problems.push("is an image or PDF outside data/samples/");
     else {
       const listed = (ctx.manifests ?? []).some((m) => m.get(path) === sha256(buf));
       if (!listed) problems.push("is not listed with this SHA-256 in data/samples/MANIFEST.json");
-      if (kind === "png" || kind === "jpeg") {
+      if (path === "app/favicon.ico") {
+        if (!isCleanIco(buf)) problems.push("is not an icon with one PNG and no metadata");
+      } else if (kind === "png" || kind === "jpeg") {
         let dirty = true;
         try { dirty = hasMetadata(buf); } catch { /* unreadable: treat as dirty */ }
         if (dirty) problems.push("still has EXIF or other metadata");

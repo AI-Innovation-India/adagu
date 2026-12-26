@@ -9,7 +9,7 @@ Filmed on an Android phone, screen recorded, with a second camera for the paper.
 | 0:11–0:23 | Scroll slowly: total, interest, then the saving. | "Interest so far, ₹4,471. Total, ₹1,24,471. Pay by 30 December and you save ₹1,249.31. Tested code works out every figure, never the AI." |
 | 0:23–0:31 | Scroll up. **हिन्दी**, then **ஒலியில் கேளுங்கள்**. Let the Hindi voice play. | "Same answer, in Hindi." Then stay quiet. |
 | 0:31–0:41 | **பின் செல்**, **Kalvarayan Gold Loans Ltd**, scroll to the rate card, **உதாரணம்: 9% ஆண்டுக்கு**. | "On another sample, compare a rate you were quoted. At 9%, that's ₹3,400 a month less, before fees." |
-| 0:41–0:55 | **என் சீட்டுகள்**, **சீட்டைப் படி**, **அடகுச் சீட்டு**, **படம் எடு**, photograph printed T2, **சீட்டைப் படி**. Cut the wait. Scroll the fields, **சரி, கணக்கிடு**. | "Now a live scan of a printed test ticket. Sarvam Vision reads it, and I check every line. Last date to redeem: 9 January." |
+| 0:41–0:55 | **என் சீட்டுகள்**, **படம் எடு / Scan**, **அடகுச் சீட்டு**, **படம் எடு**, photograph printed T2, **சீட்டைப் படி**. Cut the wait. Scroll the fields, **சரி, கணக்கிடு**. | "Now a live scan of a printed test ticket. Sarvam Vision reads it, and I check every line. Last date to redeem: 9 January." |
 | 0:55–1:08 | Scroll to the questions. **பேசிக் கேளுங்கள்**, ask, **பேசி முடித்தேன்**. The answer plays by itself. | Ask: "இன்னைக்கு தங்கம் விலை என்ன?" After the answer: "It isn't on the ticket, so it says so. It doesn't guess." |
 | 1:08–1:15 | Back to the home screen. | "Adagu. Built on Sarvam. Know what you owe, and pay less." |
 

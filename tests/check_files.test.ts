@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
 // Private-looking values are put together at run time so this file passes the check itself.
-import { checkFile, checkText, nameMatcher, readList, sha256 } from "../scripts/check_files.mjs";
+import { APP_IMAGES, checkFile, checkText, nameMatcher, readList, sha256 } from "../scripts/check_files.mjs";
 import { hasMetadata, jpegOrientation, stripMetadata } from "../scripts/image_meta.mjs";
 
 const mobile = "98" + "7654" + "3210";
@@ -65,6 +65,16 @@ describe("images", () => {
     expect(checkFile(at, good).join()).toMatch(/not listed/);
     expect(checkFile(at, dirty, listed(dirty)).join()).toMatch(/EXIF/);
     expect(checkFile("public/x.png", good).join()).toMatch(/outside/);
+    const MANIFEST = { manifests: [new Map<string, string>(JSON.parse(readFileSync("data/samples/MANIFEST.json", "utf8")).files.map((f: { path: string; sha256: string }) => [f.path, f.sha256]))] };
+    for (const path of APP_IMAGES) {
+      const image = readFileSync(path);
+      expect(checkFile(path, image, MANIFEST), path).toEqual([]);
+      expect(checkFile(path, image).join()).toMatch(/not listed/);
+      expect(checkFile(path, good, MANIFEST).join()).toMatch(/not listed/);
+      expect(checkFile(path.replace("app/", "app/x"), image, MANIFEST).join()).toMatch(/outside/);
+    }
+    const more = Buffer.concat([readFileSync("app/favicon.ico"), Buffer.from("more")]);
+    expect(checkFile("app/favicon.ico", more, { manifests: [new Map([["app/favicon.ico", sha256(more)]])] }).join()).toMatch(/not an icon/);
     expect(checkFile("notes.txt", good).join()).toMatch(/outside/);
     expect(checkFile("a.pdf", Buffer.from("%PDF-1.7")).join()).toMatch(/outside/);
     expect(checkFile("scripts/image_meta.mjs", readFileSync("scripts/image_meta.mjs"))).toEqual([]);
