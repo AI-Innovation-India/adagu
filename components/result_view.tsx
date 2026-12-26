@@ -7,8 +7,8 @@ import { formatDate } from "../lib/rules/dates";
 import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation";
 import { formatRupees, type Rate } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
-import { coversWholePeriod } from "../lib/rules/letter";
 import type { NextStep } from "../lib/rules/next_step";
+import { UNCLEAR } from "../lib/rules/templates_ta";
 import { AnswerLangPicker, AnswerLangProvider } from "./answer_lang";
 import { AskCard } from "./ask_card";
 import { CompareCard } from "./compare_card";
@@ -86,14 +86,19 @@ function Waiting({ step, asOf }: { step: NextStep; asOf: string }) {
   );
 }
 
-function NextSlab({ result: { interest: { next, slabIndex }, facts, asOf } }: { result: LetterResult }) {
+/** "20% per year", in the order each language says it. */
+const rateText = ({ rate, unit }: Rate, lang: "ta" | "en") => (lang === "ta" ? `${UNIT[unit].ta} ${rate}%` : `${rate}% ${UNIT[unit].en.toLowerCase()}`);
+
+function NextSlab({ result: { interest: { next, slabIndex, basis }, facts, asOf } }: { result: LetterResult }) {
   const { t, lang } = useLang();
-  if (!next) return <p className="note">{t(T.lastSlab)}</p>;
+  if (!next) return <><p className="note">{t(T.lastSlab)}</p>{!basis && <p className="note">{t(UNCLEAR)}</p>}</>;
   const newRate = facts.slabs[slabIndex + 1]!;
   return (
     <Figure id="next-slab" label={t(T.nextSlab)} value={formatDate(next.starts, lang)} asOf={asOf} className={`date ${next.daysUntil <= 30 ? "close" : ""}`}>
       <p className="count">{next.daysUntil === 1 ? t(T.startsTomorrow) : fill(t(T.startsIn), { n: next.daysUntil })}</p>
-      {next.dearer && coversWholePeriod(facts.slabRule) && <p>{fill(t(LATER.whole), { DATE: formatDate(next.payBy, lang), RATE: lang === "ta" ? `${UNIT[newRate.unit].ta} ${newRate.rate}%` : `${newRate.rate}% ${UNIT[newRate.unit].en.toLowerCase()}` })}</p>}
+      {basis === "whole_period" && next.dearer && <p>{fill(t(LATER.whole), { DATE: formatDate(next.payBy, lang), RATE: rateText(newRate, lang) })}</p>}
+      {basis === "new_days" && <p>{fill(t(LATER.newDays), { DATE: formatDate(next.starts, lang), RATE: rateText(newRate, lang) })}</p>}
+      {!basis && <p>{t(UNCLEAR)}</p>}
     </Figure>
   );
 }
@@ -125,9 +130,12 @@ function ResultBody({ result, speak = false, saved = [], example }: Props) {
       </Figure>
       <Figure id="interest" label={t(T.interestToday)} value={formatRupees(interest.interestPaise)} asOf={asOf}>
         <p>
-          {unit.rate}% {t(UNIT[unit.unit]).toLowerCase()} · {fill(t(T.daysSoFar), { n: interest.daysElapsed })}
+          {"parts" in interest && interest.parts.length > 1 && result.kind === "gold_loan_letter"
+            ? interest.parts.map(({ slabIndex, days }) => fill(t(T.daysAt), { n: days, rate: rateText(result.facts.slabs[slabIndex]!, lang) })).join(" · ")
+            : <>{unit.rate}% {t(UNIT[unit.unit]).toLowerCase()} · {fill(t(T.daysSoFar), { n: interest.daysElapsed })}</>}
           {"monthsCharged" in interest && interest.monthsCharged !== null && <> · {fill(t(T.monthsCharged), { n: interest.monthsCharged })}</>}
         </p>
+        {result.kind === "gold_loan_letter" && !result.interest.basis && result.interest.slabIndex > 0 && <p>{t(T.allAtOneRate)}</p>}
         {result.kind === "pawn_ticket" && <p>{t(CONVENTION[result.facts.convention])}</p>}
       </Figure>
       {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <><NextSlab result={result} /><LoanEnds result={result} /></>}

@@ -1,5 +1,5 @@
 {
- "note": "What Sarvam Extract returned on 2026-12-26 for the synthetic letters, once it was also asked for the period and the gold price clause. L1 is the whole page, as the sample shows it. L2, L3 and L1photo are the photos, which cut off the terms at the bottom. L1 was read again later that day, when it was also asked what happens if the loan is not paid and which days a rate covers. Not edited.",
+ "note": "What Sarvam Extract returned on 2026-12-26 for the synthetic letters, once it was also asked for the period and the gold price clause. L1 is the whole page, as the sample shows it. L2, L3 and L1photo are the photos, which cut off the terms at the bottom. L1 was read again later that day, when it was also asked what happens if the loan is not paid and which days a rate covers. Otherwise not edited. The slab_rule of L2 and L3 is copied from what Sarvam read as page text from the same photos in M00, because their Extract readings were made before it was asked for.",
  "documents": {
   "L1": {
    "lender": {
@@ -126,6 +126,10 @@
     "value": null,
     "source_text": null
    },
+   "slab_rule": {
+    "value": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:",
+    "source_text": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
+   },
    "rate_slabs": [
     {
      "day_limit": {
@@ -199,6 +203,10 @@
    "gold_price_clause": {
     "value": null,
     "source_text": null
+   },
+   "slab_rule": {
+    "value": "Rate of interest is 26 p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:",
+    "source_text": "Rate of interest is 26 p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
    },
    "rate_slabs": [
     {

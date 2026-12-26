@@ -6,7 +6,7 @@
 import type { DocumentKind, DocumentTypes, ReadField } from "../documents/schemas";
 import { parseIndianDate } from "../rules/dates";
 import { isPrincipal } from "../rules/interest";
-import { letterInterest, type Slab } from "../rules/letter";
+import { letterInterest, slabBasisOf, type Slab, type SlabBasis } from "../rules/letter";
 import { parseDayLimit, parsePeriod, parseRateNumber, parseRateUnit, parseRupeesToPaise, type Period, type RateUnit } from "../rules/normalise";
 import { CONVENTIONS, isAgreedPeriod, type Convention } from "../rules/pawn";
 import { clean } from "../rules/text";
@@ -180,6 +180,8 @@ export interface ConfirmedLetter extends ConfirmedBase {
   defaultClause?: string | null;
   /** Its own words on which days a rate covers. Null and undefined as above. */
   slabRule?: string | null;
+  /** What that sentence says. Null: not clear, or it was never read. */
+  slabBasis: SlabBasis | null;
   slabs: Slab[];
 }
 export type Confirmed = ConfirmedTicket | ConfirmedLetter;
@@ -249,7 +251,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
   } else {
     if (v.processing_fee > v.principal) issues.processing_fee = "fee_too_big";
     const slabs = rows.map((r): Slab => ({ withinDays: r.day_limit, rate: r.rate_number, unit: r.rate_unit }));
-    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, period: v.period, goldPriceClause: v.gold_price_clause, slabs, ...(draft.fields.default_clause && { defaultClause: v.default_clause }), ...(draft.fields.slab_rule && { slabRule: v.slab_rule }) };
+    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, period: v.period, goldPriceClause: v.gold_price_clause, slabs, slabBasis: slabBasisOf(v.slab_rule), ...(draft.fields.default_clause && { defaultClause: v.default_clause }), ...(draft.fields.slab_rule && { slabRule: v.slab_rule }) };
     // With every field readable, the only thing left for the rules to refuse is the order of the slabs.
     if (Object.keys(issues).length === 0) {
       const tried = letterInterest({ ...facts, loanDate: startDate, asOf });

@@ -16,7 +16,8 @@ import { letterNextStep, pawnNextStep } from "../lib/rules/next_step";
 import { pawnInterest, type PawnInput } from "../lib/rules/pawn";
 
 const AS_OF = "2026-12-25";
-const saved = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")).documents as Record<string, any>;
+const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents as Record<string, any>;
+const saved = { ...read("m00_photographed_extract"), ...read("letters_extract") };
 const IDS = ["T1", "T2", "T3", "T4", "T5", "L1", "L2", "L3"];
 function ticket(id: string, more: Partial<SavedTicket> = {}): SavedTicket {
   const draft = draftFromRead(id.startsWith("T") ? "pawn_ticket" : "gold_loan_letter", saved[id]);
@@ -74,7 +75,7 @@ describe("next charge step", () => {
     expect(pawnNextStep({ principalPaise: 100, rate: "2", unit: "per_month", pawnDate: AS_OF, asOf: AS_OF, convention: null })).toBeNull());
   test("a letter promises only what its table says", () => {
     const step = (...slabs: [number | null, string][]) => {
-      const input: LetterInput = { principalPaise: 10000000, processingFeePaise: 0, loanDate: "2026-12-01", asOf: AS_OF, slabs: slabs.map(([withinDays, rate]) => ({ withinDays, rate, unit: "per_annum" })) };
+      const input: LetterInput = { principalPaise: 10000000, processingFeePaise: 0, slabBasis: "whole_period", loanDate: "2026-12-01", asOf: AS_OF, slabs: slabs.map(([withinDays, rate]) => ({ withinDays, rate, unit: "per_annum" })) };
       const interest = letterInterest(input);
       if (!interest.ok) throw new Error(interest.problem);
       return letterNextStep(input, interest);

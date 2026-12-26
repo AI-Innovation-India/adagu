@@ -4,17 +4,16 @@
  * whether its wording is used.
  */
 import type { LetterResult, Result } from "../app/result";
-import { CONVENTION, ON_SCREEN, ON_SCREEN_LAW, UNIT } from "../app/strings";
+import { CONVENTION, ON_SCREEN, ON_SCREEN_LAW } from "../app/strings";
 import { namesRelative } from "../app/whose";
 import { formatDate } from "./dates";
-import { auctionLaw, CLAIM, fillIn, NUMBER_WORD, placeholders, UNIT_WORD, type Value } from "./explanation";
+import { auctionLaw, CLAIM, fillIn, NUMBER_WORD, placeholders, rate, UNIT_WORD, type Value } from "./explanation";
 import { formatRupees } from "./interest";
 import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
-import type { Rate } from "./interest";
 import { monthInterest, nextMonth } from "./letter";
 import type { Convention } from "./pawn";
-import { spokenDate, spokenDays, spokenPercent, spokenRupees, spokenText } from "./tamil_numbers";
-import { STEP_LINES } from "./templates_ta";
+import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
+import { STEP_LINES, UNCLEAR } from "./templates_ta";
 import { line as en, type Line } from "./translated";
 import { clean } from "./text";
 
@@ -22,7 +21,7 @@ export const FACT_IDS = [
   "PRINCIPAL", "PAWN_DATE", "LOAN_DATE", "RATE", "COUNTING", "DAYS_SO_FAR", "INTEREST", "TOTAL",
   "DEADLINE", "DEADLINE_TODAY", "DEADLINE_PASSED", "DAYS_LEFT", "PER_DAY", "PER_30_DAYS",
   "SAVING", "SAVING_TODAY", "INTEREST_LATER", "HIGHER_RATE_FROM", "NEXT_RATE_FROM", "PROCESSING_FEE",
-  "INTEREST_ONLY", "INTEREST_OR_TOTAL", "MONTH_INTEREST", "NEXT_MONTH", "MATURITY", "GOLD_PRICE_CLAUSE", "PAY_BY_DEADLINE",
+  "INTEREST_ONLY", "INTEREST_OR_TOTAL", "MONTH_INTEREST", "NEXT_MONTH", "MATURITY", "GOLD_PRICE_CLAUSE", "PAY_BY_DEADLINE", "RULE_UNCLEAR",
 ] as const;
 export type FactId = (typeof FACT_IDS)[number];
 
@@ -44,7 +43,7 @@ export type Facts = Partial<Record<FactId, Fact>>;
 export const rupees = (paise: number): Value => ({ shown: formatRupees(paise), spoken: spokenRupees(paise) });
 export const date = (iso: string): Value => ({ shown: formatDate(iso, "ta"), spoken: spokenDate(iso) });
 const days = (n: number): Value => ({ shown: `${n} ${n === 1 ? "நாள்" : "நாட்கள்"}`, spoken: spokenDays(n) });
-export const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
+export { rate };
 
 const COUNTED: Record<Convention, Line> = {
   month_part_full: en("countMonthFull"), month_half_15: en("countMonthHalf", { DAYS: 15 }),
@@ -114,12 +113,12 @@ function clauseMeaning(clause: string): Value & { en: Line } {
 /** What the letter's own terms say about paying only the interest, one month's interest, and the period. */
 function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult, facts: Facts) {
   const { slabs, goldPriceClause } = given;
-  const { slabIndex, next } = interest;
+  const { slabIndex, next, basis } = interest;
   const input = { ...given, loanDate: given.startDate, asOf };
   const now = rate(slabs[slabIndex]!);
   facts.INTEREST_ONLY = {
     meaning: "whether paying only the interest is enough, or the full amount is needed, to keep the lower rate", fixed: true,
-    ...(next?.dearer
+    ...(basis === "whole_period" && next?.dearer
       ? { line: "{PAY_BY}-க்குள் வட்டியை மட்டும் கட்டினாலே போதும்; வட்டி விகிதம் {RATE} என்றே இருக்கும். அதற்குப் பிறகு கட்டினால் {NEXT_RATE}.", en: [en("interestEnough", { DATE: next.payBy }), en("rateStays", { RATE: slabs[slabIndex]! }), en("rateAfter", { RATE: slabs[slabIndex + 1]! })], values: { PAY_BY: date(next.payBy), RATE: now, NEXT_RATE: rate(slabs[slabIndex + 1]!) } }
       : { line: !next && slabIndex > 0 ? "குறைந்த வட்டி விகிதத்துக்கான காலம் முடிந்துவிட்டது; இப்போது வட்டி விகிதம் {RATE}." : "இப்போது வட்டி விகிதம் {RATE}.", en: [...(!next && slabIndex > 0 ? [en("lowRateOver")] : []), en("rateNow", { RATE: slabs[slabIndex]! })], values: { RATE: now } }),
   };
@@ -127,8 +126,12 @@ function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult
     meaning: "the two amounts side by side: only the interest, or everything to get the gold back", fixed: true,
     line: "இன்று வட்டி மட்டும் {INTEREST}; நகையை மீட்க முழுத் தொகை {TOTAL}.", en: [en("interestAlone", { AMOUNT: interest.interestPaise }), en("fullAmount", { AMOUNT: interest.totalPaise })], values: { INTEREST: rupees(interest.interestPaise), TOTAL: rupees(interest.totalPaise) },
   };
+  if (!basis) facts.RULE_UNCLEAR = {
+    meaning: "that the letter's interest rule is not clear, so what is owed on any later day, or saved by paying early, cannot be said", fixed: true,
+    line: UNCLEAR.ta, en: [en("ruleUnclear")], values: {},
+  };
   const month = monthInterest(input, interest);
-  facts.MONTH_INTEREST = {
+  if (basis) facts.MONTH_INTEREST = {
     meaning: "the interest of this month alone, not of the whole time since the loan was taken", fixed: true,
     line: "இந்த மாத வட்டி, {MONTH_START} முதல் இன்று வரை, {MONTH_SO_FAR}. இதே விகிதத்தில் {MONTH_DAYS} ஆனால் {MONTH_FULL}.",
     en: [en("monthSoFar", { DATE: month.from, AMOUNT: month.soFarPaise }), en("monthFull", { DAYS: 30, AMOUNT: month.per30DaysPaise })],
@@ -137,8 +140,9 @@ function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult
   const later = nextMonth(input);
   if (later) {
     const crosses = later.slabIndex !== slabIndex;
-    const paid = `{NEXT_MONTH_DATE} அன்று கட்டினால்${crosses ? " {LATER_RATE} விகிதத்தில்" : ""} வட்டி {LATER_INTEREST}, மொத்தம் {LATER_TOTAL}.`;
-    const [hold, rateThen] = [crosses ? next!.payBy : later.rateUntil, crosses ? [en("nextMonthRate", { RATE: slabs[later.slabIndex]! })] : []];
+    const allAtLater = crosses && basis === "whole_period"; // with new days only, that day's interest is at more than one rate
+    const paid = `{NEXT_MONTH_DATE} அன்று கட்டினால்${allAtLater ? " {LATER_RATE} விகிதத்தில்" : ""} வட்டி {LATER_INTEREST}, மொத்தம் {LATER_TOTAL}.`;
+    const [hold, rateThen] = [crosses ? next!.payBy : later.rateUntil, allAtLater ? [en("nextMonthRate", { RATE: slabs[later.slabIndex]! })] : []];
     const paidEn = [en("nextMonthInterest", { DATE: later.date, AMOUNT: later.interestPaise }), ...rateThen, en("nextMonthTotal", { AMOUNT: given.principalPaise + later.interestPaise })];
     const holds = hold ? [en("rateHolds", { DATE: hold })] : [en("noOtherRate")];
     facts.NEXT_MONTH = {
@@ -147,7 +151,7 @@ function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult
       line: crosses ? `இப்போதைய வட்டி விகிதம் {RATE_UNTIL} வரை மாறாது. ${paid}` : `${paid} ${later.rateUntil ? "இந்த வட்டி விகிதம் {RATE_UNTIL} வரை மாறாது." : "இதற்குப் பிறகு வேறு வட்டி விகிதம் கடிதத்தில் இல்லை."}`,
       values: {
         NEXT_MONTH_DATE: date(later.date), LATER_INTEREST: rupees(later.interestPaise), LATER_TOTAL: rupees(given.principalPaise + later.interestPaise),
-        ...(crosses ? { LATER_RATE: rate(slabs[later.slabIndex]!), RATE_UNTIL: date(next!.payBy) } : later.rateUntil && { RATE_UNTIL: date(later.rateUntil) }),
+        ...(crosses ? { ...(allAtLater && { LATER_RATE: rate(slabs[later.slabIndex]!) }), RATE_UNTIL: date(next!.payBy) } : later.rateUntil && { RATE_UNTIL: date(later.rateUntil) }),
       },
     };
   }
@@ -239,7 +243,7 @@ export function withoutRepeats(facts: Facts, chosen: readonly FactId[]): FactId[
   const kept = [...chosen];
   for (const id of chosen) {
     const others = new Set(kept.filter((k) => k !== id).flatMap(values));
-    if (kept.length > 1 && values(id).every((v) => others.has(v))) kept.splice(kept.indexOf(id), 1);
+    if (kept.length > 1 && values(id).length > 0 && values(id).every((v) => others.has(v))) kept.splice(kept.indexOf(id), 1);
   }
   return kept;
 }

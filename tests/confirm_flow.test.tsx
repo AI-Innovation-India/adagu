@@ -12,7 +12,8 @@ import { redemption } from "../lib/rules/pawn";
 
 const AS_OF = "2026-12-25";
 const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: any[] };
-const saved = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")).documents as Record<string, any>;
+const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents as Record<string, any>;
+const saved = { ...read("m00_photographed_extract"), ...read("letters_extract") };
 const doc = (id: string) => key.documents.find((d) => d.id === id)!;
 const kindOf = (id: string): DocumentKind => (id.startsWith("T") ? "pawn_ticket" : "gold_loan_letter");
 const draftOf = (id: string) => draftFromRead(kindOf(id), saved[id]);

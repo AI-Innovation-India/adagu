@@ -1,11 +1,12 @@
 /** The spoken explanation: which case applies, the values code fills in, and the check on a model's wording. */
 import type { Result } from "../app/result";
+import { UNIT } from "../app/strings";
 import { formatDate } from "./dates";
-import { formatRupees } from "./interest";
+import { formatRupees, type Rate } from "./interest";
 import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
 import type { NextStep } from "./next_step";
-import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
-import { STEP_LINES, TEMPLATES, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
+import { spokenDate, spokenDays, spokenPercent, spokenRupees, spokenText } from "./tamil_numbers";
+import { STEP_LINES, TEMPLATES, UNCLEAR, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
 import { clean } from "./text";
 import { line, type Line } from "./translated";
 
@@ -30,15 +31,20 @@ const rupees = (paise: number): Value => ({ shown: formatRupees(paise), spoken: 
 const date = (iso: string): Value => ({ shown: formatDate(iso, "ta"), spoken: spokenDate(iso) });
 const days = (n: number): Value => ({ shown: `${n} ${n === 1 ? "நாள்" : "நாட்கள்"}`, spoken: spokenDays(n) });
 
+export const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
+
 /** Null only if the law row that the past-window text depends on is missing or unverified. */
 export function explanationFor(result: Result, laws = LAWS): Explanation | null {
   const base = { INTEREST: rupees(result.interest.interestPaise), TOTAL: rupees(result.interest.totalPaise) };
   if (result.kind === "gold_loan_letter") {
-    const { next } = result.interest;
+    const { next, basis, slabIndex } = result.interest;
+    if (!basis) return { case: "letter_unclear", values: base };
     if (!next) return { case: "letter_top", values: base };
     const values = { ...base, NEXT_SLAB_DATE: date(next.starts) };
     if (!next.dearer) return { case: "letter_next_no_saving", values };
-    return { case: "letter_next", values: { ...values, PAY_BY: date(next.payBy), SAVE: rupees(next.savingPaise) } };
+    const NEXT_RATE = rate(result.facts.slabs[slabIndex + 1]!);
+    if (basis === "new_days") return { case: "letter_next_new_days", values: { ...values, NEXT_RATE } };
+    return { case: "letter_next", values: { ...base, PAY_BY: date(next.payBy), SAVE: rupees(next.savingPaise!), NEXT_RATE } };
   }
   const { deadline, daysLeft, status } = result.window;
   const values = { ...base, DEADLINE: date(deadline) };
@@ -112,6 +118,9 @@ export function checkSentences(name: ExplainCase, raw: unknown): Checked {
   const words = withoutNames(all).split(/[^\p{Script=Tamil}]+/u);
   if (words.some((w) => NUMBER_WORD.test(w))) return reject("has_number_word");
   const plain = withoutNames(all);
+  // Which days a rate covers, or that it is not clear, changes what is owed. It must be said.
+  const MUST_SAY: Partial<Record<ExplainCase, RegExp>> = { letter_next: /முழு[^{]*\{NEXT_RATE/u, letter_next_new_days: /மட்டு[^{]*\{NEXT_RATE/u, letter_unclear: /தெளிவாக இல்லை/u };
+  if (MUST_SAY[name] && !MUST_SAY[name].test(all)) return reject("placeholder_misused");
   // Anything but Tamil letters and simple punctuation, including stray braces and Latin letters.
   if (/[^\p{Script=Tamil}\s.,;:!?'"“”‘’()-]/u.test(plain) || UNIT_WORD.test(plain)) return reject("not_plain_tamil");
   if (CLAIM.test(plain)) return reject("forbidden_claim");
@@ -163,6 +172,7 @@ export const auctionLaw = (result: Result, laws: readonly LawRow[] = LAWS): LawR
 export function waitingLines(result: Result, lang: "ta" | "en", as: keyof Value = "shown"): string[] {
   const { step } = result;
   const open = result.kind === "gold_loan_letter" || result.window.status === "OPEN";
+  if (result.kind === "gold_loan_letter" && !result.interest.basis) return [UNCLEAR[lang]];
   const lines = step && (open || step.kind === "date") ? [stepLine(step, lang, as)] : [];
   if (result.kind === "pawn_ticket" && auctionLaw(result)) {
     const { deadline } = result.window;
@@ -203,10 +213,13 @@ export function summaryLines(result: Result): { lines: Line[]; law: LawRow | nul
   const { interest, step } = result;
   const start = [line("interest", { AMOUNT: interest.interestPaise }), line("total", { AMOUNT: interest.totalPaise })];
   if (result.kind === "gold_loan_letter") {
-    const { next } = result.interest;
+    const { next, basis, slabIndex } = result.interest;
+    if (!basis) return { lines: [...start, line("ruleUnclear")], law: null };
     if (!next) return { lines: [...start, line("topRate"), line("growsDaily")], law: null };
     if (!next.dearer) return { lines: [...start, line("nextRate", { DATE: next.starts })], law: null };
-    return { lines: [...start, line("higherRate", { DATE: next.starts }), line("payBy", { DATE: next.payBy, AMOUNT: next.savingPaise })], law: null };
+    const RATE = result.facts.slabs[slabIndex + 1]!;
+    if (basis === "new_days") return { lines: [...start, line("higherRate", { DATE: next.starts }), line("thatRate", { RATE })], law: null };
+    return { lines: [...start, line("payBy", { DATE: next.payBy, AMOUNT: next.savingPaise! }), line("wholePeriodRate", { DATE: next.payBy, RATE })], law: null };
   }
   const { deadline, daysLeft, status } = result.window;
   const waiting = step?.kind === "daily"

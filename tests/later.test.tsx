@@ -16,7 +16,7 @@ import { factsFor, withoutRepeats } from "../lib/rules/answer";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
 import { laterAnswer, owedOn, rateChanges } from "../lib/rules/later";
-import { coversWholePeriod, letterInterest } from "../lib/rules/letter";
+import { letterInterest } from "../lib/rules/letter";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { answerIn, SAVED } from "../lib/rules/translated";
 import { resultOf } from "../scripts/ask_check";
@@ -134,7 +134,7 @@ describe("the figures", () => {
   });
   test("how much more, when that is asked", () => expect(laterQuestion("இன்னும் ஒரு மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", resultOf("T5"))!.shown).toContain("இது இன்றைவிட ₹569.63 அதிகம்."));
   test("no amount or rate is said twice, and every answer can be spoken, for every document, day and way of asking", () => {
-    const cases = DOCUMENTS.map(resultOf).concat(L1(), L1({ defaultClause: null, slabRule: null }), on("L1", "2026-12-30"), on("L1", "2027-10-05"), on("T1", "2027-01-17"), on("T2", "2027-01-09"));
+    const cases = DOCUMENTS.map(resultOf).concat(L1(), L1({ defaultClause: null, slabRule: null, slabBasis: null }), on("L1", "2026-12-30"), on("L1", "2027-10-05"), on("T1", "2027-01-17"), on("T2", "2027-01-09"));
     for (const result of cases) for (const names of ["", "இந்த வாரம்", "நாளைக்கு", "அடுத்த மாசம்", "2 மாசம்", "அடுத்த வருஷம்", "5 வருஷம்"]) for (const unpaid of [true, false]) for (const extra of [true, false]) {
       const dates = daysNamed(names, result.asOf)!;
       if (!unpaid && dates.length === 0) continue;
@@ -157,33 +157,16 @@ describe("the figures", () => {
 });
 
 describe("which days the higher rate covers", () => {
-  const next = (slabRule: string | null | undefined) => laterQuestion("அடுத்த மாசம் கட்டினா எவ்வளவு?", L1({ slabRule }))!;
-  const PLAIN = "31 டிசம்பர் 2026 முதல் வட்டி விகிதம் ஆண்டுக்கு 20% ஆக உயரும்.";
-  test("L1's own sentence says the whole period, and the answer says so in Tamil and English", () => {
+  test("L1's own sentence says the whole period, and the answer and the card say so in Tamil and English", () => {
     expect(L1().facts.slabRule).toBe("Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:");
-    const { shown, spoken, lines } = next(L1().facts.slabRule);
+    const { shown, spoken, lines } = laterQuestion("அடுத்த மாசம் கட்டினா எவ்வளவு?", L1())!;
     expect(shown).toContain(WHOLE("30 டிசம்பர் 2026", "20"));
-    expect(shown).not.toContain(PLAIN);
     expect(spoken).toMatch(SPEAKABLE);
     expect(answerIn("hi", lines, { ...SAVED, hi: {} }).shown).toContain("If you pay after 30 December 2026, the interest rate is 20% a year for the whole time, starting from the day you took the loan.");
     for (const lang of ["hi", "te", "kn"] as const) expect(answerIn(lang, lines)).toMatchObject({ lang, fellBack: null });
-  });
-  test.each([
-    "The rate for the whole period is decided by the slab in which interest is paid; if interest is not paid within a slab, the next higher slab applies from the date of loan.",
-    "கீழ்க்கண்ட காலத்துக்குள் வட்டி செலுத்தினால், முழுக் காலத்துக்கும் குறைந்த விகிதம்", "குறிப்பிட்ட காலத்துக்குள் செலுத்தாவிட்டால், கடன் தேதியிலிருந்தே அடுத்த உயர் விகிதம் பொருந்தும்.",
-  ])("the whole period: %s", (rule) => expect(coversWholePeriod(rule)).toBe(true));
-  test.each([
-    "The higher rate applies only to the days after the slab ends.", "The higher rate shall not apply to the whole period.", "The new rate is charged for the remaining period only and not from the date of loan.",
-    "The increased rate is charged for days beyond 90 days.", "Interest is simple interest charged per day.", null, undefined,
-  ])("only new days, or it does not say, keeps the plain wording: %s", (rule) => {
-    expect(coversWholePeriod(rule)).toBe(false);
-    expect(next(rule).shown).toContain(PLAIN);
-  });
-  test("the card for the next slab says it in the app's language", () => {
-    const card = (initial: "ta" | "en", change = {}) => renderToStaticMarkup(<LangProvider initial={initial}><ResultView result={L1(change)} /></LangProvider>);
+    const card = (initial: "ta" | "en") => renderToStaticMarkup(<LangProvider initial={initial}><ResultView result={L1()} /></LangProvider>);
     expect(card("ta")).toContain(WHOLE("30 டிசம்பர் 2026", "20"));
     expect(card("en")).toContain("If you pay after 30 December 2026, the rate is 20% per year for the whole period, from the day you took the loan.");
-    expect(card("en", { slabRule: null })).not.toContain("for the whole period");
   });
 });
 

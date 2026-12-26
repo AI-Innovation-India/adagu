@@ -2,10 +2,11 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { Result } from "../lib/app/result";
 import { COMPARE, fill, T, UNIT } from "../lib/app/strings";
-import { compareRate, quotedRate, wayOf, type Comparison } from "../lib/rules/compare";
+import { canCompare, compareRate, quotedRate, wayOf, type Comparison } from "../lib/rules/compare";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees, type Rate } from "../lib/rules/interest";
 import type { RateUnit } from "../lib/rules/normalise";
+import { UNCLEAR } from "../lib/rules/templates_ta";
 import { useLang } from "./lang";
 
 type Shown = { at: "nothing" } | { at: "problem"; which: "badRate" | "noUnit" } | { at: "compared"; is: Comparison; example: boolean };
@@ -17,6 +18,8 @@ export function CompareCard({ result, example }: { result: Result; example?: Rat
   const [unit, setUnit] = useState<RateUnit | null>(null);
   const [shown, setShown] = useState<Shown>({ at: "nothing" });
   const field = useRef<HTMLInputElement>(null);
+
+  if (!canCompare(result)) return <section className="compare"><h2>{t(COMPARE.title)}</h2><p>{t(UNCLEAR)}</p></section>;
 
   const compare = (typed: string, per: RateUnit | null, isExample = false) => {
     if (!per) return setShown({ at: "problem", which: "noUnit" });

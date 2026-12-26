@@ -1,5 +1,5 @@
 {
- "note": "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, read again later that day with two more questions; the others are photos. Not edited.",
+ "note": "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, read again later that day with two more questions; the others are photos. Otherwise not edited. The slab_rule of L2 and L3 is copied from what Sarvam read as page text from the same photos in M00, because their Extract readings were made before it was asked for.",
  "documents": {
   "T1": {
    "shop": {
@@ -460,6 +460,10 @@
     "value": null,
     "source_text": null
    },
+   "slab_rule": {
+    "value": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:",
+    "source_text": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
+   },
    "rate_slabs": [
     {
      "day_limit": {
@@ -533,6 +537,10 @@
    "gold_price_clause": {
     "value": null,
     "source_text": null
+   },
+   "slab_rule": {
+    "value": "Rate of interest is 26 p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:",
+    "source_text": "Rate of interest is 26 p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
    },
    "rate_slabs": [
     {

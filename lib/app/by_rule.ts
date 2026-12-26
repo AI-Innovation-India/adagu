@@ -34,6 +34,8 @@ export function byRule(question: string, result: Result, facts: Facts): Ruled {
   if (GOLD_PRICE_FALLS.test(text)) return has("GOLD_PRICE_CLAUSE") ? { facts: ["GOLD_PRICE_CLAUSE"], laws: [] } : "not_told";
   if (ONLY_INTEREST.test(text) && OR_ALL.test(text)) return { facts: ["INTEREST_ONLY", "INTEREST_OR_TOTAL"], laws: [] };
   const saving: FactId | undefined = has("SAVING") ? "SAVING" : has("SAVING_TODAY") ? "SAVING_TODAY" : undefined;
+  // Every question about a later day, or what paying early saves, has the same answer when the rule is not clear.
+  if (has("RULE_UNCLEAR") && (SAVED.test(text) || NEXT_MONTH.test(text) || (THIS_MONTH.test(text) && INTEREST.test(text) && !HOW_MUCH_IN_ALL.test(text)))) return { facts: ["RULE_UNCLEAR"], laws: [] };
   if (saving && SAVED.test(text)) return { facts: [...(GOES_UP.test(text) && has("HIGHER_RATE_FROM") ? ["HIGHER_RATE_FROM" as const] : []), saving], laws: [] };
   const [thisOne, nextOne] = [THIS_MONTH.test(text), NEXT_MONTH.test(text)];
   if (nextOne && !thisOne && has("NEXT_MONTH")) return { facts: ["NEXT_MONTH"], laws: [] };

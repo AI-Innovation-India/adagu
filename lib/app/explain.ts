@@ -3,6 +3,7 @@ import { formatDate, LONG_MONTHS } from "../rules/dates";
 import { checkSentences, REQUIRED, templateSentences, type Rejection } from "../rules/explanation";
 import { formatRupees } from "../rules/interest";
 import type { ExplainCase, Placeholder } from "../rules/templates_ta";
+import { UNIT } from "./strings";
 import { draftExplanation } from "../sarvam/chat";
 import { allowToday } from "./daily_cap";
 
@@ -31,8 +32,9 @@ function isDate(text: string): boolean {
   try { return formatDate(iso, "ta") === text; } catch { return false; }
 }
 const isDays = (text: string) => /^(1 நாள்|([2-9]|[1-9]\d{1,4}) நாட்கள்)$/.test(text);
+const isRate = (text: string) => Object.values(UNIT).some(({ ta }) => text.startsWith(`${ta} `) && /^\d{1,3}(\.\d{1,4})?%$/.test(text.slice(ta.length + 1)));
 const FORM: Partial<Record<Placeholder, (text: string) => boolean>> = {
-  INTEREST: isMoney, TOTAL: isMoney, SAVE: isMoney, DEADLINE: isDate, NEXT_SLAB_DATE: isDate, PAY_BY: isDate, DAYS_LEFT: isDays,
+  INTEREST: isMoney, TOTAL: isMoney, SAVE: isMoney, DEADLINE: isDate, NEXT_SLAB_DATE: isDate, PAY_BY: isDate, DAYS_LEFT: isDays, NEXT_RATE: isRate,
 };
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 

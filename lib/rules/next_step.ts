@@ -51,11 +51,15 @@ export function pawnNextStep(input: PawnInput): NextStep | null {
 }
 
 /**
- * The next dearer slab, or daily growth when this rate goes on. Null when the letter does not say
- * what 30 more days cost: its last day limit has no rate after it, or the next rate is lower.
+ * The next dearer slab, when its rate covers the whole period, or daily growth when this rate goes on.
+ * Null when 30 more days are not all at this rate, or when the letter does not make clear how it counts.
  */
-export function letterNextStep({ principalPaise, slabs, loanDate, asOf }: LetterInput, { slabIndex, next }: LetterInterest): NextStep | null {
-  if (next?.dearer) return { kind: "date", ...next };
+export function letterNextStep({ principalPaise, slabs, loanDate, asOf }: LetterInput, { slabIndex, next, basis }: LetterInterest): NextStep | null {
+  if (!basis) return null;
+  if (basis === "whole_period" && next?.dearer) {
+    const { starts, daysUntil, payBy, interestIfPaidByPaise, interestFromStartPaise, savingPaise } = next;
+    return { kind: "date", starts, daysUntil, payBy, interestIfPaidByPaise: interestIfPaidByPaise!, interestFromStartPaise: interestFromStartPaise!, savingPaise: savingPaise! };
+  }
   const slab = slabs[slabIndex]!;
   const lastDay = slab.withinDays;
   if (lastDay !== null && daysBetween(loanDate, asOf) + 30 > lastDay) return null;

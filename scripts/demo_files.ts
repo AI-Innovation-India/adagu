@@ -15,7 +15,7 @@ async function main() {
   const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents as Record<string, unknown>;
   const { L1photo: _photo, ...letters } = read("letters_extract");
   const documents = { ...read("m00_photographed_extract"), ...letters };
-  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, read again later that day with two more questions; the others are photos. Not edited.", documents }, null, 1) + "\n");
+  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, read again later that day with two more questions; the others are photos. Otherwise not edited. The slab_rule of L2 and L3 is copied from what Sarvam read as page text from the same photos in M00, because their Extract readings were made before it was asked for.", documents }, null, 1) + "\n");
   for (const id of Object.keys(documents)) {
     for (const name of id.startsWith("T") ? [`${id}_front`, `${id}_back`] : [id]) {
       // L1's photo cuts off the terms, so its sample is the whole page, at the size the app sends, to keep the small print clear.

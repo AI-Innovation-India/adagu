@@ -83,7 +83,7 @@ describe("redemption", () => {
 });
 
 const letter: LetterInput = {
-  principalPaise: 36_500_00, processingFeePaise: 100_00, loanDate: "2026-01-01", asOf: "2026-04-01",
+  principalPaise: 36_500_00, processingFeePaise: 100_00, loanDate: "2026-01-01", asOf: "2026-04-01", slabBasis: "whole_period",
   slabs: [
     { withinDays: 90, rate: "1", unit: "per_month" }, { withinDays: 180, rate: "18", unit: "per_annum" }, { withinDays: null, rate: "24", unit: "per_annum" },
   ],

@@ -9,6 +9,7 @@ import { annualRate, formatRupees, interestPaise, type Rate } from "./interest";
 import type { RateUnit } from "./normalise";
 import { pawnInterest } from "./pawn";
 import { spokenPercent, spokenText } from "./tamil_numbers";
+import { UNCLEAR } from "./templates_ta";
 import { clean } from "./text";
 import { line as en, type Line } from "./translated";
 
@@ -59,10 +60,14 @@ export function compareRate(result: Result, quote: Rate): Comparison {
   };
 }
 
+/** What a coming month costs is not known when the letter does not make clear which days a rate covers. */
+export const canCompare = (result: Result) => result.kind === "pawn_ticket" || result.interest.basis !== null;
+
 export const wayOf = ({ monthDifferencePaise: d }: Comparison) => (d > 0 ? "less" : d < 0 ? "more" : "same");
 
 /** The comparison as an answer to a question. Our own sentences, never a model's. The first two carry the answer. */
 export function comparisonAnswer(result: Result, quote: Rate, onScreen = ""): Answer {
+  if (!canCompare(result)) return plainAnswer(onScreen + UNCLEAR.ta, [...(onScreen ? [en("onScreenLetter")] : []), en("ruleUnclear")]);
   const c = compareRate(result, quote);
   const [way, ticket] = [wayOf(c), result.kind === "pawn_ticket"] as const;
   const month = Math.abs(c.monthDifferencePaise);

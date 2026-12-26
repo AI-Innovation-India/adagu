@@ -10,9 +10,9 @@ import type { Value } from "./explanation";
 import type { Text } from "./flags";
 import { annualRate, type Rate } from "./interest";
 import type { LawRow } from "./laws";
-import { coversWholePeriod, letterInterest } from "./letter";
+import { letterInterest } from "./letter";
 import { pawnInterest } from "./pawn";
-import { STEP_LINES } from "./templates_ta";
+import { STEP_LINES, UNCLEAR } from "./templates_ta";
 import { line as en, type Line } from "./translated";
 
 export interface Owed {
@@ -20,13 +20,13 @@ export interface Owed {
   totalPaise: number;
 }
 
-/** What is owed if it is paid on another day. Null when the letter gives no rate for that day. */
+/** What is owed if it is paid on another day. Null when the letter gives no rate for that day, or does not make clear how it counts. */
 export function owedOn(result: Result, on: string): Owed | null {
   const { facts } = result;
   const worked = facts.kind === "gold_loan_letter"
     ? letterInterest({ ...facts, loanDate: facts.startDate, asOf: on })
     : pawnInterest({ ...facts, pawnDate: facts.startDate, asOf: on });
-  return worked.ok ? { interestPaise: worked.interestPaise, totalPaise: worked.totalPaise } : null;
+  return worked.ok && !("basis" in worked && !worked.basis) ? { interestPaise: worked.interestPaise, totalPaise: worked.totalPaise } : null;
 }
 
 export interface RateChange {
@@ -82,9 +82,17 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
   const { asOf, step } = result;
   const last = dates.at(-1) ?? asOf;
 
+  // When the letter's rule is not clear, that is said once, in place of every amount and rate of a later day.
+  const unclear = result.kind === "gold_loan_letter" && !result.interest.basis;
+  let saidUnclear = false;
+  const sayUnclear = () => {
+    if (!saidUnclear) add(UNCLEAR, {}, en("ruleUnclear"));
+    saidUnclear = true;
+  };
   // An amount is said once. A day that comes to one already said is called the same.
   const said = new Set<number>();
   const owe = (on: string) => {
+    if (unclear) return sayUnclear();
     const owed = owedOn(result, on);
     if (!owed) return add(LATER.noRate, { DATE: date(on) }, en("noRateThen", { DATE: on }));
     if (said.has(owed.totalPaise)) return add(LATER.same, { DATE: date(on) }, en("sameAmount", { DATE: on }));
@@ -109,12 +117,12 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
 
   let laws: LawRow[] = [];
   if (result.kind === "gold_loan_letter") {
-    const whole = coversWholePeriod(result.facts.slabRule);
+    const { basis } = result.interest;
     /** The next new rate, and every other one that starts by the last day asked about. */
-    const changes = () => rateChanges(result).filter(({ starts }, i) => i === 0 || starts <= last).forEach(({ starts, rate: r, dearer }) => {
+    const changes = () => unclear ? sayUnclear() : rateChanges(result).filter(({ starts }, i) => i === 0 || starts <= last).forEach(({ starts, rate: r, dearer }) => {
       const before = addDays(starts, -1);
-      if (whole && dearer) return add(LATER.whole, { DATE: date(before), RATE: rate(r) }, en("wholePeriodRate", { DATE: before, RATE: r }));
-      add(dearer ? LATER.higher : LATER.other, { DATE: date(starts), RATE: rate(r) }, en(dearer ? "higherRate" : "nextRate", { DATE: starts }), en("thatRate", { RATE: r }));
+      if (basis === "whole_period" && dearer) return add(LATER.whole, { DATE: date(before), RATE: rate(r) }, en("wholePeriodRate", { DATE: before, RATE: r }));
+      add(basis === "new_days" ? LATER.newDays : LATER.other, { DATE: date(starts), RATE: rate(r) }, en(dearer ? "higherRate" : "nextRate", { DATE: starts }), en("thatRate", { RATE: r }));
     });
     if (unpaid) {
       add(LATER.grows, {}, en("growsDaily"));

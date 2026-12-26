@@ -50,7 +50,7 @@ describe("gold loan letters", () => {
     expect(loanDate).toBe(f.loan_date);
     const slabs: Slab[] = f.rate_slabs.map((s: any) => ({ withinDays: s.within_days, rate: s.rate, unit: s.unit }));
     const r = figures(letterInterest({
-      principalPaise: paise(f.principal), processingFeePaise: paise(f.processing_fee), loanDate, asOf: AS_OF, slabs,
+      principalPaise: paise(f.principal), processingFeePaise: paise(f.processing_fee), loanDate, asOf: AS_OF, slabs, slabBasis: "whole_period",
     }));
     expect(r.daysElapsed).toBe(want.days_elapsed);
     expect(formatPaise(r.interestPaise)).toBe(want.interest_owed);

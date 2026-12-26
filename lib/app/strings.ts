@@ -227,6 +227,9 @@ export const T = {
   total: { ta: "மொத்தம் கட்ட வேண்டியது", en: "Total to pay" },
   principalPlus: { ta: "அசல் {p} + வட்டி {i}", en: "Principal {p} + interest {i}" },
   daysSoFar: { ta: "{n} நாட்கள் ஆகின்றன", en: "{n} days so far" },
+  daysAt: { ta: "{n} நாட்கள்: {rate}", en: "{n} days at {rate}" },
+  /** Only when the letter does not make clear which days a rate covers. */
+  allAtOneRate: { ta: "எல்லா நாட்களையும் இந்த ஒரே விகிதத்தில் கணக்கிட்டுள்ளோம்; கடன் கொடுத்தவரின் கணக்கு வேறாக இருக்கலாம்.", en: "All the days are counted at this one rate. The lender's figure may be different." },
   monthsCharged: { ta: "{n} மாத வட்டி", en: "{n} months charged" },
   deadline: { ta: "மீட்கக் கடைசித் தேதி", en: "Redeem by" },
   maturity: { ta: "கடன் காலம் முடியும் தேதி", en: "Loan period ends" },
@@ -364,9 +367,10 @@ export const LATER = {
   noRate: { ta: "{DATE} அன்றைக்கான வட்டி விகிதம் கடிதத்தில் இல்லை.", en: "The letter gives no interest rate for {DATE}." },
   closes: { ta: "ஆம், முழுத் தொகையையும் கட்டினால் அசலும் வட்டியும் முடிந்துவிடும்; வேறு கட்டணம் உண்டா என்று கேளுங்கள்.", en: "Yes, paying the full amount clears the loan amount and the interest. Ask whether there is any other charge." },
   grows: { ta: "கட்டாவிட்டால் வட்டி ஒவ்வொரு நாளும் கூடிக்கொண்டே போகும்.", en: "If you do not pay, the interest grows every day." },
-  higher: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக உயரும்.", en: "From {DATE} the interest rate goes up to {RATE}." },
   /** Only when the letter says that a new rate goes back to the loan date. */
   whole: { ta: "{DATE}-க்குப் பிறகு கட்டினால், கடன் எடுத்த நாளிலிருந்தே முழுக் காலத்துக்கும் {RATE} வட்டி.", en: "If you pay after {DATE}, the rate is {RATE} for the whole period, from the day you took the loan." },
+  /** Only when the letter says that a new rate is for new days. */
+  newDays: { ta: "{DATE} முதல் வரும் நாட்களுக்கு மட்டும் {RATE} வட்டி; அதற்கு முந்தைய நாட்களுக்குப் பழைய விகிதமே.", en: "Only the days from {DATE} on are at {RATE}; the days before that stay at the old rate." },
   other: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக மாறும்.", en: "From {DATE} the interest rate becomes {RATE}." },
   ends: { ta: "கடன் காலம் {DATE} அன்று முடியும்.", en: "The loan period ends on {DATE}." },
   ended: { ta: "கடன் காலம் {DATE} அன்று முடிந்துவிட்டது.", en: "The loan period ended on {DATE}." },

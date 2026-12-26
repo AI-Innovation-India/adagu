@@ -4,10 +4,10 @@
  * rewrites docs/tamil_review.md.
  */
 export type ExplainCase =
-  | "ticket_open" | "ticket_close" | "ticket_last_day" | "ticket_past" | "letter_next" | "letter_next_no_saving" | "letter_top";
+  | "ticket_open" | "ticket_close" | "ticket_last_day" | "ticket_past" | "letter_next" | "letter_next_new_days" | "letter_next_no_saving" | "letter_top" | "letter_unclear";
 
 export type Placeholder =
-  | "INTEREST" | "TOTAL" | "DEADLINE" | "DAYS_LEFT" | "STILL_REDEEMABLE" | "NEXT_SLAB_DATE" | "PAY_BY" | "SAVE" | "PER_30_DAYS";
+  | "INTEREST" | "TOTAL" | "DEADLINE" | "DAYS_LEFT" | "STILL_REDEEMABLE" | "NEXT_SLAB_DATE" | "NEXT_RATE" | "PAY_BY" | "SAVE" | "PER_30_DAYS";
 
 export interface TemplateLine {
   ta: string;
@@ -20,6 +20,9 @@ const TOTAL: TemplateLine = {
   ta: "அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது {TOTAL}.",
   meaning: "Principal and interest together, the total to pay is {TOTAL}.",
 };
+
+/** When the letter does not make clear which days a rate covers. No amount for a later day is shown with it. */
+export const UNCLEAR = { ta: "இந்தக் கடிதத்தின் வட்டி விதி தெளிவாக இல்லை; கடன் கொடுத்தவரிடம் கேளுங்கள்.", en: "The interest rule in this letter is not clear; ask the lender." };
 
 export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly TemplateLine[] }> = {
   ticket_open: {
@@ -56,16 +59,24 @@ export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly Temp
     ],
   },
   letter_next: {
-    when: "Gold loan letter, a dearer slab is ahead",
+    when: "Gold loan letter, a dearer slab is ahead and its rate covers the whole period",
     lines: [
       INTEREST, TOTAL,
-      { ta: "{NEXT_SLAB_DATE} முதல் அதிக வட்டி விகிதம் வரும்.", meaning: "From {NEXT_SLAB_DATE} a higher interest rate applies." },
-      { ta: "அதற்கு முன், {PAY_BY} அன்றே வட்டியைக் கட்டினால், {SAVE} மிச்சமாகும்.", meaning: "If you pay the interest before that, on {PAY_BY} itself, you save {SAVE}." },
+      { ta: "{PAY_BY} அன்றே வட்டியைக் கட்டினால், {SAVE} மிச்சமாகும்.", meaning: "If you pay the interest on {PAY_BY} itself, you save {SAVE}." },
+      { ta: "அதற்குப் பிறகு கட்டினால், கடன் எடுத்த நாளிலிருந்தே முழுக் காலத்துக்கும் {NEXT_RATE} வட்டி.", meaning: "If you pay after that, the interest is {NEXT_RATE} for the whole period, from the day you took the loan." },
     ],
+  },
+  letter_next_new_days: {
+    when: "Gold loan letter, a dearer slab is ahead and its rate covers only the new days",
+    lines: [INTEREST, TOTAL, { ta: "{NEXT_SLAB_DATE} முதல் வரும் நாட்களுக்கு மட்டும் {NEXT_RATE} வட்டி; அதற்கு முந்தைய நாட்களுக்குப் பழைய விகிதமே.", meaning: "Only the days from {NEXT_SLAB_DATE} on are at {NEXT_RATE}; the days before that stay at the old rate." }],
   },
   letter_next_no_saving: {
     when: "Gold loan letter, a slab is ahead but its rate is not higher",
     lines: [INTEREST, TOTAL, { ta: "அடுத்த வட்டி விகிதம் {NEXT_SLAB_DATE} அன்று தொடங்கும்.", meaning: "The next interest rate starts on {NEXT_SLAB_DATE}." }],
+  },
+  letter_unclear: {
+    when: "Gold loan letter that does not make clear which days a rate covers",
+    lines: [INTEREST, TOTAL, { ta: UNCLEAR.ta, meaning: UNCLEAR.en }],
   },
   letter_top: {
     when: "Gold loan letter, already in the last slab",

@@ -25,11 +25,12 @@ const broken = (text: string | null): Translations => ({ ...SAVED, hi: { ...SAVE
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-/** Read and set aside: the Hindi said that the extra amount is itself more than the total. Answers with it are in English. */
-const SET_ASIDE = { hi: [EN.moreThanNow as string], te: [], kn: [] } satisfies Record<string, string[]> as Record<string, string[]>;
+/** Not translated yet: it costs a Mayura call. Set aside: the Hindi that said the extra amount is itself more than the total. Answers with one of these are in English. */
+const WAITING = EN.ruleUnclear as string;
+const SET_ASIDE = { hi: [WAITING, EN.moreThanNow as string], te: [WAITING], kn: [WAITING] } satisfies Record<string, string[]> as Record<string, string[]>;
 
 describe("the check on a translation", () => {
-  test("every sentence has a translation, but for one that was read and set aside", () => {
+  test("every sentence has a translation, but for one that is waiting and one that was set aside", () => {
     for (const lang of TRANSLATED) expect(Object.values(EN).filter((source) => !SAVED[lang][source]), lang).toEqual(SET_ASIDE[lang]);
   });
   test("what Mayura really returned passes", () => {
@@ -65,7 +66,7 @@ describe("a broken translation", () => {
   test.each([["a lost placeholder", GOOD.replace("{AMOUNT}", "")], ["a digit", GOOD.replace("{AMOUNT}", "₹9,999.00")], ["none saved", null]])("%s: the whole answer is in English, with our figures, and it is logged", (_, text) => {
     const answer = answerIn("hi", L1(), broken(text));
     expect(answer.lang).toBe("en");
-    expect(answer.shown).toBe("The interest so far is ₹4,471.23. The total to pay, with the loan amount and the interest together, is ₹1,24,471.23. A higher interest rate starts on 31 December 2026. If you pay on or before 30 December 2026, you will save ₹1,249.31.");
+    expect(answer.shown).toBe("The interest so far is ₹4,471.23. The total to pay, with the loan amount and the interest together, is ₹1,24,471.23. If you pay on or before 30 December 2026, you will save ₹1,249.31. If you pay after 30 December 2026, the interest rate is 20% a year for the whole time, starting from the day you took the loan.");
     expect(answer.shown + answer.spoken).not.toMatch(/9,999|\p{Script=Devanagari}/u);
     expect(console.info).toHaveBeenCalledWith(expect.stringMatching(/^translation: hi payBy not used \(\w+\), answered in English$/));
     // Another language is not affected.

@@ -3,6 +3,7 @@ import { ABOUT, answerQuestion } from "../sarvam/chat";
 import { causeOf, mayPass } from "../sarvam/client";
 import { answerFrom, checkAnswer, factsFor, lawsFor, withoutRepeats, type AnswerRejection, type FactId, type Reply } from "../rules/answer";
 import { isIsoDate } from "../rules/dates";
+import { SLAB_BASES } from "../rules/letter";
 import { CONVENTIONS } from "../rules/pawn";
 import { CLAUSE_KEPT, MAX_QUESTION } from "./ask_body";
 import { byRule } from "./by_rule";
@@ -34,7 +35,7 @@ const FORM: Record<Confirmed["kind"], Record<string, Test>> = {
     extraChargesPaise: whole, hasTamil: oneOf(true, false, null), hasEnglish: oneOf(true, false, null),
   },
   gold_loan_letter: {
-    kind: oneOf("gold_loan_letter"), ...BASE, processingFeePaise: whole, goldPriceClause: oneOf(null, CLAUSE_KEPT),
+    kind: oneOf("gold_loan_letter"), ...BASE, processingFeePaise: whole, slabBasis: oneOf(null, ...SLAB_BASES), goldPriceClause: oneOf(null, CLAUSE_KEPT),
     period: orNull((v) => fits(v, { n: whole, unit: oneOf("month", "day") }) && isPeriod(v as Period)),
     slabs: (v) => Array.isArray(v) && v.length <= 12 && v.every((row) => fits(row, { ...RATE, withinDays: orNull(whole) })),
   },

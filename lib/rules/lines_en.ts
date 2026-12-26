@@ -65,6 +65,7 @@ export const EN = {
   canAsk: "You can ask about the interest, the total and the dates.",
   onScreenTicket: "This answer is about the ticket on this screen.",
   onScreenLetter: "This answer is about the letter on this screen.",
+  ruleUnclear: "The interest rule in this letter is not clear, so ask the lender.",
   // Paying on another day, or not paying.
   sameAmount: "If you pay on {DATE}, the amount is the same.",
   moreThanNow: "That is {AMOUNT} more than the amount now.",

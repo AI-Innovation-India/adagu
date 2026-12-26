@@ -36,7 +36,8 @@ async function one(id: string, read: any): Promise<string> {
 
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const { documents } = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8"));
+  const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents;
+  const documents = { ...read("m00_photographed_extract"), ...read("letters_extract") };
   for (const path of ["public", "preview"]) mkdirSync(`${DIR}/${path}`, { recursive: true });
   const parts = await Promise.all(["T1", "T3", "L1", "L3"].map((id) => one(id, documents[id])));
   const text = [
