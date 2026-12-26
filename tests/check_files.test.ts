@@ -56,6 +56,22 @@ describe("images", () => {
     expect(jpegOrientation(await photo().withMetadata({ orientation: 6 }).jpeg().toBuffer())).toBe(6);
     expect(jpegOrientation(await photo().jpeg().toBuffer())).toBe(1);
   });
+  test("a name is looked for in an .m4a's name, tags and extra data, but not in its sound", () => {
+    const box = (type: string, data: string) => { const b = Buffer.alloc(8 + Buffer.byteLength(data)); b.writeUInt32BE(b.length, 0); b.write(type + data, 4); return b; };
+    const clip = (sound: string, tag = "", end = "") => Buffer.concat([box("ftyp", "M4A "), box("moov", tag), box("mdat", sound), Buffer.from(end)]);
+    const hasName = nameMatcher(["Zed"]);
+    const why = (buf: Buffer, path = "data/samples/demo/x.m4a") => checkFile(path, buf, { hasName }).join();
+    expect(why(clip("\u0001Zed\u0002"))).toBe("");
+    for (const found of [clip("", " Zed "), clip("", "", " Zed "), Buffer.concat([clip(""), box("free", " Zed ")]), Buffer.from("\u0001Zed\u0002")]) expect(why(found)).toMatch(/denylist/);
+    expect(why(clip(""), "data/samples/demo/Zed.m4a")).toMatch(/file name contains a name/);
+    expect(why(clip("\u0001Zed\u0002"), "docs/x.ogg")).toMatch(/denylist/); // no other file is let off
+    expect(checkFile("data/samples/demo/x.m4a", clip("my-secret-value"), { secrets: ["my-secret-value"] }).join()).toMatch(/secret/);
+  });
+  test("a short Latin name must be a whole word; a Tamil one may have an ending", () => {
+    const has = nameMatcher(["Zed", "மணி"]);
+    for (const yes of ["Zed", "to zed, please", "(ZED)", "மணி வந்தார்", "மணிக்கு"]) expect(has(yes), yes).toBe(true);
+    for (const no of ["zeds", "amazed", "zed1", "கண்மணி"]) expect(has(no), no).toBe(false);
+  });
   test("file rules", async () => {
     const good = stripMetadata(await photo().png().toBuffer());
     const dirty = await photo().withExif(exif).jpeg().toBuffer();

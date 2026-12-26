@@ -45,7 +45,8 @@ function withoutKnownHashes(path, text) {
 export function nameMatcher(names) {
   const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   const patterns = names.map((name) => {
-    // Tamil adds case endings to names, so only Latin names must end at a word boundary.
+    // A Latin name must be a whole word, or a short one would be found inside many others.
+    // Tamil adds case endings to names, however short, so a Tamil name may go on after its start.
     const end = /^[\p{Script=Latin}\s.'-]+$/u.test(name) ? "(?![\\p{L}\\p{M}\\p{N}])" : "";
     return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escape(name.normalize("NFC"))}${end}`, "iu");
   });
@@ -64,6 +65,25 @@ export function checkText(path, text, { secrets = [], hasName = () => false } = 
   for (const [reason, re] of TEXT_RULES) if (re.test(visible)) problems.push(reason);
   if (hasName(text)) problems.push("contains a name from private/denylist.txt");
   return problems;
+}
+
+/**
+ * An .m4a without its compressed sound, where a short name can turn up by chance. Everything else
+ * stays: tags, and any data before, between or after the parts. A file that is not laid out as an
+ * .m4a should be comes back whole.
+ */
+export function withoutSound(buf) {
+  const kept = [];
+  let at = 0;
+  while (at < buf.length) {
+    if (at + 8 > buf.length) return buf;
+    const size = buf.readUInt32BE(at);
+    const type = buf.toString("latin1", at + 4, at + 8);
+    if (size < 8 || at + size > buf.length || (at === 0 && type !== "ftyp")) return buf;
+    kept.push(type === "mdat" ? buf.subarray(at, at + 8) : buf.subarray(at, at + size));
+    at += size;
+  }
+  return Buffer.concat(kept);
 }
 
 /** @returns {string[]} reasons this file must not be pushed */
@@ -89,6 +109,12 @@ export function checkFile(path, buf, ctx = {}) {
       } else if (kind !== "pdf") problems.push("is not a PNG, JPEG or PDF, so its metadata cannot be checked");
     }
     if (!SVG.test(path)) return problems;
+  }
+  if (/\.m4a$/i.test(path)) {
+    // Only the search for names leaves the sound out. What each clip says is searched in the .json files.
+    problems.push(...checkText(path, buf.toString("utf8"), { ...ctx, hasName: () => false }));
+    if (ctx.hasName?.(withoutSound(buf).toString("utf8"))) problems.push("contains a name from private/denylist.txt");
+    return problems;
   }
   problems.push(...checkText(path, buf.toString("utf8"), ctx));
   return problems;
