@@ -17,6 +17,7 @@ import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton } from "./play_button";
 import { useSite, useWords } from "./site";
+import { TermsCard } from "./terms_card";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
 function Figure({ label, value, asOf, children, className = "", id }: {
@@ -142,6 +143,7 @@ function ResultBody({ result, speak = false, saved = [], example }: Props) {
       {waiting && <Waiting step={result.step!} asOf={asOf} />}
       <CompareCard key={`compare ${asOf}`} result={result} example={example} />
       {(live || demo) && <AskCard key={asOf} result={result} saved={saved} />}
+      <TermsCard result={result} />
       {notes.flags.length > 0 && (
         <section className="flags">
           <h2>{t(T.thingsToKnow)}</h2>

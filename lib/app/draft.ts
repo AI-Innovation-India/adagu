@@ -169,6 +169,8 @@ export interface ConfirmedTicket extends ConfirmedBase {
   extraChargesPaise: number;
   hasTamil: boolean | null;
   hasEnglish: boolean | null;
+  /** The ticket's own words on interest, as read. */
+  interestRule?: string;
 }
 export interface ConfirmedLetter extends ConfirmedBase {
   kind: "gold_loan_letter";
@@ -247,6 +249,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
       receivedPaise: optional("received", parseRupeesToPaise, amount, "bad_amount"),
       extraChargesPaise: optional("extraCharges", parseRupeesToPaise, amount, "bad_amount") ?? 0,
       hasTamil: yesNo(answers.hasTamil), hasEnglish: yesNo(answers.hasEnglish),
+      ...(draft.fields.interest_rule?.source && { interestRule: draft.fields.interest_rule.source }),
     };
   } else {
     if (v.processing_fee > v.principal) issues.processing_fee = "fee_too_big";

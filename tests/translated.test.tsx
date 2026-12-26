@@ -4,14 +4,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as speak } from "../app/api/speak/route";
 import { AnswerLangPicker, AnswerLangProvider, OtherAnswer } from "../components/answer_lang";
 import { LangProvider } from "../components/lang";
+import { DemoFrame } from "../components/site";
 import { ResultView } from "../components/result_view";
 import voiceOther from "../data/samples/demo/voice_other.json";
 import { savedQuestions } from "../lib/app/demo_questions";
 import { answerFrom, factsFor, notToldLines } from "../lib/rules/answer";
 import { resultSummary, summaryLines } from "../lib/rules/explanation";
 import { LAWS } from "../lib/rules/laws";
-import { EN } from "../lib/rules/lines_en";
-import { answerIn, checkTranslation, line, SAVED, splitSentences, TRANSLATED, type Translations } from "../lib/rules/translated";
+import { CORE, EN } from "../lib/rules/lines_en";
+import { answerIn, checkTranslation, line, SAVED, splitSentences, TEXT_ONLY, TRANSLATED, type Translations } from "../lib/rules/translated";
 import { translate } from "../lib/sarvam/translate";
 import { resultOf } from "../scripts/ask_check";
 import { otherTexts } from "../scripts/demo_texts";
@@ -25,16 +26,25 @@ const broken = (text: string | null): Translations => ({ ...SAVED, hi: { ...SAVE
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+/** Every sentence, and every answer, is there in these. */
+const FULL = TRANSLATED.filter((lang) => !TEXT_ONLY.includes(lang));
 /** Not translated yet: it costs a Mayura call. Set aside: the Hindi that said the extra amount is itself more than the total. Answers with one of these are in English. */
 const WAITING = EN.ruleUnclear as string;
 const SET_ASIDE = { hi: [WAITING, EN.moreThanNow as string], te: [WAITING], kn: [WAITING] } satisfies Record<string, string[]> as Record<string, string[]>;
 
 describe("the check on a translation", () => {
   test("every sentence has a translation, but for one that is waiting and one that was set aside", () => {
-    for (const lang of TRANSLATED) expect(Object.values(EN).filter((source) => !SAVED[lang][source]), lang).toEqual(SET_ASIDE[lang]);
+    for (const lang of FULL) expect(Object.values(EN).filter((source) => !SAVED[lang][source]), lang).toEqual(SET_ASIDE[lang]);
+  });
+  test("the text-only languages have the core sentences and no others; the Marathi that turned the jewel into a receipt is set aside", () => {
+    const core = [...new Set(Object.values(EN) as string[])].filter((s) => CORE.some((key) => EN[key] === s));
+    for (const lang of TEXT_ONLY) {
+      expect(Object.keys(SAVED[lang]), lang).toEqual(core);
+      expect(core.filter((s) => SAVED[lang][s] === null), lang).toEqual(lang === "mr" ? [EN.deadlinePassed] : []);
+    }
   });
   test("what Mayura really returned passes", () => {
-    for (const lang of TRANSLATED) for (const source of Object.values(EN).filter((s) => !SET_ASIDE[lang]!.includes(s))) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
+    for (const lang of TRANSLATED) for (const source of Object.keys(SAVED[lang]).filter((s) => SAVED[lang][s] !== null)) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
   });
   test.each([
     ["a lost placeholder", GOOD.replace("{AMOUNT}", ""), "lost_placeholder"],
@@ -88,6 +98,7 @@ describe("figures", () => {
   const figures = (text: string) => (text.match(/₹[\d,.]*\d|\d+%|\d+/g) ?? []).sort();
   test("every sample's summary has the same figures in each language as in English", () => {
     for (const id of SAMPLES) for (const lang of TRANSLATED) {
+      if (id === "T3" && lang === "mr") continue; // past its date: the sentence set aside
       const { lines } = summaryLines(resultOf(id))!;
       const [own, english] = [answerIn(lang, lines), answerIn("hi", lines, { ...SAVED, hi: {} })];
       expect(own.lang, id).toBe(lang);
@@ -97,7 +108,7 @@ describe("figures", () => {
     }
   });
   test("every fact of every sample can be said in each language", () => {
-    for (const id of SAMPLES) for (const [name, fact] of Object.entries(factsFor(resultOf(id)))) for (const lang of TRANSLATED) {
+    for (const id of SAMPLES) for (const [name, fact] of Object.entries(factsFor(resultOf(id)))) for (const lang of FULL) {
       expect(fact.en.length, name).toBeGreaterThan(0);
       expect(answerIn(lang, fact.en).lang, `${id} ${name}`).toBe(lang);
     }
@@ -139,7 +150,7 @@ describe("answers and samples", () => {
     for (const lang of TRANSLATED) expect(answerIn(lang, lines).shown.match(/2027/g), lang).toHaveLength(1);
   });
   test("every saved sample question has a translation, so trying one costs nothing", () => {
-    for (const id of ["T1", "L1"]) for (const { reply } of savedQuestions(id)) for (const lang of TRANSLATED) {
+    for (const id of ["T1", "L1"]) for (const { reply } of savedQuestions(id)) for (const lang of FULL) {
       const lines = reply ? answerFrom(resultOf(id), reply).lines : notToldLines(resultOf(id).kind);
       if (lines.length > 0) expect(answerIn(lang, lines).lang).toBe(lang);
     }
@@ -159,10 +170,27 @@ describe("answers and samples", () => {
   test("the picker is on the result, starts in Tamil and says what is read", () => {
     const html = renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("L1")} /></LangProvider>);
     expect(html).toContain('lang="ta" aria-pressed="true"');
-    for (const name of ["हिन्दी", "తెలుగు", "ಕನ್ನಡ"]) expect(html).toContain(name);
-    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada.");
+    for (const name of ["हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "मराठी", "ગુજરાતી", "ଓଡ଼ିଆ", "ਪੰਜਾਬੀ"]) expect(html).toContain(name);
+    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are still in English.");
     expect(renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("T1")} /></LangProvider>)).toContain("The law shown here is for Tamil Nadu only.");
     expect(renderToStaticMarkup(<LangProvider><AnswerLangProvider initial="te"><AnswerLangPicker /></AnswerLangProvider></LangProvider>)).toContain('lang="te" aria-pressed="true"');
+  });
+  test("a text-only language shows the answer and says there is no voice; only L1's sample has one", () => {
+    const show = (lines: Parameters<typeof OtherAnswer>[0]["lines"], voice?: Record<string, string>) => {
+      const answer = <OtherAnswer to="ml" lines={lines} laws={[]} />;
+      return renderToStaticMarkup(<LangProvider initial="en">{voice ? <DemoFrame voice={voice}>{answer}</DemoFrame> : answer}</LangProvider>);
+    };
+    expect(show(L1())).toContain("text only, with no voice");
+    expect(show(L1())).toContain("₹4,471.23 ആണ്.");
+    expect(show(L1())).not.toContain("Listen");
+    expect(show(L1(), voiceOther.files)).toContain("Listen");
+    expect(show(summaryLines(resultOf("T1"))!.lines, voiceOther.files)).not.toContain("Listen");
+  });
+  test("an answer not translated yet is in English and says why, which is not that a check failed", () => {
+    const html = renderToStaticMarkup(<LangProvider initial="en"><OtherAnswer to="gu" lines={[line("askOtherCharges")]} laws={[]} /></LangProvider>);
+    expect(html).toContain(`<p lang="en" class="words">${EN.askOtherCharges}`);
+    expect(html).toContain("not translated into this language yet");
+    expect(html).not.toContain("failed our check");
   });
   test("a translated answer says it was not checked by a native speaker", () => {
     const html = renderToStaticMarkup(<LangProvider initial="en"><OtherAnswer to="te" lines={L1()} laws={[]} /></LangProvider>);
@@ -171,7 +199,7 @@ describe("answers and samples", () => {
   });
   test("the README says the same", () => {
     const readme = readFileSync("README.md", "utf8");
-    for (const said of ["read in Tamil and English only", "Hindi, Telugu and Kannada", "Tamil Nadu only", "not reviewed by a native speaker"]) expect(readme).toContain(said);
+    for (const said of ["read in Tamil and English only", "Hindi, Telugu and Kannada", "Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi", "Tamil Nadu only", "not reviewed by a native speaker"]) expect(readme).toContain(said);
   });
 });
 
@@ -187,6 +215,9 @@ describe("Sarvam calls", () => {
     expect(calls[0]).toMatchObject({ url: "https://api.sarvam.ai/translate", body: { model: "mayura:v1", mode: "formal", source_language_code: "en-IN", target_language_code: "hi-IN" } });
     reply({ translated_text: " " });
     await expect(translate("Fine.", "hi")).rejects.toThrow("no_text");
+    reply({ translated_text: "ଠିକ୍ ଅଛି।" });
+    await translate("சரி.", "or", "ta");
+    expect(calls.at(-1)!.body).toMatchObject({ source_language_code: "ta-IN", target_language_code: "od-IN" });
     await expect(translate("x".repeat(1001), "hi")).rejects.toThrow("too_long");
   });
   test.each([["hi", "ब्याज 4,471 रुपये है।", "ritu_hi_customer"], ["te", "వడ్డీ 4,471 రూపాయలు.", "bindu_te_customer"], ["kn", "ಬಡ್ಡಿ 4,471 ರೂಪಾಯಿ.", "spoorthi_kn_customer"], ["en", "The interest is 4,471 rupees.", "ishita_en_customer"]])("%s is spoken by its own public voice, never the preview one", async (lang, text, speaker) => {
@@ -199,7 +230,7 @@ describe("Sarvam calls", () => {
   });
   test("text in another script, or an unknown language, is refused before a call", async () => {
     reply({ audios: ["AAAA"] });
-    for (const body of [{ text: "Hello", lang: "hi" }, { text: "வட்டி", lang: "te" }, { text: "ब्याज" }, { text: "வட்டி", lang: "ml" }, { text: "வட்டி 5" }, { text: "x", lang: "toString" }]) expect((await say(body, "refused")).status, JSON.stringify(body)).toBe(400);
+    for (const body of [{ text: "Hello", lang: "hi" }, { text: "வட்டி", lang: "te" }, { text: "ब्याज" }, { text: "വായ്പ", lang: "ml" }, { text: "வட்டி 5" }, { text: "x", lang: "toString" }]) expect((await say(body, "refused")).status, JSON.stringify(body)).toBe(400);
     expect(calls).toHaveLength(0);
   });
 });

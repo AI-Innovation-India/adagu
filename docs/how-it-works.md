@@ -23,11 +23,13 @@ Sample L3 has one made-up rate, labelled as an example.
 ## Languages
 
 - Documents are read in Tamil and English only. Questions are asked in Tamil. The app's own screens are in Tamil and English.
-- On a result, the short summary and the answers to questions can also be shown and spoken in Hindi, Telugu and Kannada.
+- On a result, the short summary and the answers to questions can also be shown and spoken in Hindi, Telugu and Kannada. In Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi they are text only, except sample L1's summary, and only the 33 most used sentences are translated so far.
 - **Those answers are machine translated and not reviewed by a native speaker.** The app says so under each one. We read them ourselves and reworded the English where a translation was clearly wrong, but that is not a native speaker's check, and some sentences still sound stiff.
 - Law rows are for Tamil Nadu only. They are never translated: with another answer language, the Act or Rule is quoted in its original English with its source, and one line in the chosen language says so.
 
-Every answer is built from 81 fixed English sentences with placeholders (`lib/rules/lines_en.ts`). Mayura translated them ahead of time, and the results are kept unedited in `data/translations.json`, so choosing a language makes no translation call, and no amount, name or question is ever sent to be translated. Code then fills in the figures. If a placeholder is missing, or a digit or an untranslated word has come in, the whole answer is shown in English and the reason is logged. That check cannot tell whether a translation is a good one. One Telugu sentence that passed it said the opposite of the English, and was translated again from other words. One Hindi sentence, on how much more a later day costs, was misleading and is set aside, so an answer with it is in English, and so is one that says a letter's interest rule is not clear, which is not translated yet.
+Every answer is built from 81 fixed English sentences with placeholders (`lib/rules/lines_en.ts`). Mayura translated them ahead of time, and the results are kept unedited in `data/translations.json`, so choosing a language makes no translation call, and no amount, name or question is sent to be translated. Code then fills in the figures. If a placeholder is missing, or a digit or an untranslated word has come in, the whole answer is shown in English and the reason is logged. That check cannot tell whether a translation is a good one. One Telugu sentence that passed it said the opposite of the English, and was translated again from other words. One Hindi sentence, on how much more a later day costs, was misleading and is set aside, so an answer with it is in English, and so is one that says a letter's interest rule is not clear, which is not translated yet. One Marathi sentence, on a last date that has passed, turned the jewel into a purchase receipt and is set aside too.
+
+The interest rule printed on a ticket or letter, and a letter's clause on not paying, are shown in their own words with a button that translates them live (`app/api/translate`). Only that sentence is sent. `lib/rules/term.ts` checks that it has exactly the same numbers as the original, in any script's digits, and only the letters of the chosen language. If not, only the printed sentence stays on the screen. The check cannot tell whether the meaning is right, so the result is marked as machine translated.
 
 Samples T1, T2 and L1 have a saved voice for the summary in each language. Other sample answers are shown in the language without one.
 
@@ -38,7 +40,7 @@ Samples T1, T2 and L1 have a saved voice for the summary in each language. Other
 - Samples T1 and L1 have four saved questions each, with the answers `/api/ask` gave and saved audio, labelled "Saved examples. Not live." Every sample also has a typed question box, labelled "Live", which counts against the same limits and daily caps. So does Listen on its answer. With `DEMO_ONLY=true` only the saved ones stay.
 - `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
 - Each visitor can make 6 uploads, 10 voice requests, 10 recordings, 10 questions and 5 explanation requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
-- A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set), `DAILY_VOICE_CAP` voice calls (200), `DAILY_CHAT_CAP` chat calls (100, one or two for each question) and `DAILY_LISTEN_CAP` recordings turned into text (100) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
+- A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set), `DAILY_VOICE_CAP` voice calls (200), `DAILY_CHAT_CAP` chat calls (100, one or two for each question), `DAILY_LISTEN_CAP` recordings turned into text (100) and `DAILY_TRANSLATE_CAP` printed terms translated (50) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
 
 ## Tracing a failure
 
@@ -63,7 +65,7 @@ If a result cannot be shown, the app shows a Recalculate button, and the report 
 | `npm run demo:files` | remakes the sample files |
 | `npm run demo:questions` | remakes the saved sample questions |
 | `npm run demo:translate` | translates only new or changed sentences |
-| `npm run demo:voices` | makes the sample voices in Hindi, Telugu and Kannada |
+| `npm run demo:voices` | makes the sample voices in the translated languages |
 | `npm run ask:check` | asks the twenty test questions |
 | `npm run eval:vision` | scores the reading of the sample photos |
 | `npm run eval:vision -- --photos=DIR` | the same for photos at another size; prints only |

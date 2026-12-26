@@ -127,6 +127,7 @@ export const ASK_PROBLEM: Record<AskProblem, Text> = {
   nothing_heard: { ta: "எதுவும் கேட்கவில்லை. ஃபோனுக்கு அருகில் மீண்டும் பேசுங்கள்.", en: "Nothing was heard. Speak again, close to the phone." },
   listen_failed: { ta: "உங்கள் பேச்சைப் புரிந்துகொள்ள முடியவில்லை. மீண்டும் முயற்சி செய்யவும், அல்லது கேள்வியை எழுதவும்.", en: "Your voice could not be turned into text. Try again, or type your question." },
   ask_failed: { ta: "இப்போது பதில் சொல்ல முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் கேளுங்கள்.", en: "The question could not be answered right now. Try again in a moment." },
+  translate_failed: { ta: "இப்போது மொழிபெயர்க்க முடியவில்லை. அச்சிட்ட வாக்கியம் மேலே உள்ளது.", en: "It could not be translated right now. The printed sentence is above." },
   too_many: TOO_MANY,
   daily_cap: { ta: "இன்று கேட்கக்கூடிய கேள்விகளின் எண்ணிக்கை முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள். இந்தத் திரையில் உள்ள கணக்கு சரியானதே.", en: "Today's free questions are all used up. Please come back tomorrow. The figures on this screen are still right." },
 };
@@ -258,9 +259,11 @@ export const T = {
   /** Above a summary in another language. */
   explainOther: { ta: "சுருக்கமாகச் சொன்னால்", en: "In short" },
   answerLang: { ta: "பதில் எந்த மொழியில் வேண்டும்?", en: "Answer language" },
-  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம்.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada." },
+  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம். மற்ற மொழிகளில் பதில் எழுத்தில் மட்டுமே; சில பதில்கள் இன்னும் ஆங்கிலத்தில் உள்ளன.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are still in English." },
   machineTranslated: { ta: "இயந்திர மொழிபெயர்ப்பு; அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை.", en: "Machine translated, not reviewed by a native speaker." },
   translationFailed: { ta: "மொழிபெயர்ப்பு எங்கள் சரிபார்ப்பில் தேறவில்லை. அதனால் பதில் ஆங்கிலத்தில் உள்ளது.", en: "The translation failed our check, so this answer is in English." },
+  notTranslatedYet: { ta: "இந்தப் பதில் இன்னும் இந்த மொழிக்கு மொழிபெயர்க்கப்படவில்லை. அதனால் ஆங்கிலத்தில் உள்ளது.", en: "This answer is not translated into this language yet, so it is in English." },
+  textOnly: { ta: "இந்த மொழியில் பதில் எழுத்தில் மட்டுமே; குரல் இல்லை.", en: "Answers in this language are text only, with no voice." },
   noVoiceInLang: { ta: "இந்த மாதிரிப் பதிலுக்கு இந்த மொழியில் சேமித்த குரல் இல்லை.", en: "This sample answer has no saved voice in this language." },
   lawPlace: { ta: "இந்தச் சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "The law shown here is for Tamil Nadu only." },
   readsOnly: { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ள சீட்டுகளையும் கடிதங்களையும் மட்டுமே படிக்க முடியும்.", en: "Only tickets and letters in Tamil and English can be read." },
@@ -307,17 +310,17 @@ export const HOME = {
     { name: "Sarvam-105B", does: { ta: "கேள்விக்கான விடையைத் தேர்ந்தெடுக்கிறது; தொகைகளை நிரல் நிரப்புகிறது", en: "answers questions; code fills in the figures" } },
     { name: "Saaras", does: { ta: "நீங்கள் பேசுவதைக் கேட்டு எழுத்தாக்குகிறது", en: "hears your question" } },
     { name: "Bulbul", does: { ta: "பதிலைப் பேசுகிறது", en: "speaks the answer" } },
-    { name: "Mayura", does: { ta: "எங்கள் நிலையான வாக்கியங்களை ஒரு முறை இந்தி, தெலுங்கு, கன்னடத்துக்கு மொழிபெயர்த்தது", en: "translated our fixed sentences once, into Hindi, Telugu and Kannada" } },
+    { name: "Mayura", does: { ta: "எங்கள் நிலையான வாக்கியங்களை ஒரு முறை ஒன்பது மொழிகளுக்கு மொழிபெயர்த்தது; நீங்கள் கேட்டால் சீட்டில் உள்ள வாக்கியத்தையும் மொழிபெயர்க்கும்", en: "translated our fixed sentences once, into nine languages, and translates a term from your paper when you ask" } },
   ],
   about: { ta: "Adagu பற்றி", en: "About" },
   aboutText: [
     { ta: "நகையை அடகு வைத்தவர்கள் தங்கள் சீட்டையும் கடிதத்தையும் புரிந்துகொள்ள Adagu உதவுகிறது. தமிழ்நாட்டு அடகுச் சீட்டுகளையும் நிதி நிறுவன நகைக்கடன் கடிதங்களையும் படிக்கும்.", en: "Adagu helps people who have pledged gold understand their own paper. It reads Tamil Nadu pawn tickets and finance-company gold loan letters." },
-    { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ளவற்றை மட்டுமே படிக்கும். பதில்கள் இந்தி, தெலுங்கு, கன்னடத்திலும் உண்டு; அவை இயந்திர மொழிபெயர்ப்பு, அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை. சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "It reads Tamil and English only. Answers also come in Hindi, Telugu and Kannada; those are machine translated and not reviewed by a native speaker. The law shown is for Tamil Nadu only." },
+    { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ளவற்றை மட்டுமே படிக்கும். பதில்கள் இந்தி, தெலுங்கு, கன்னடத்திலும் உண்டு; முக்கியமான பதில்கள் மலையாளம், வங்காளம், மராத்தி, குஜராத்தி, ஒடியா, பஞ்சாபியிலும் எழுத்தில் உண்டு. அவை இயந்திர மொழிபெயர்ப்பு, அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை. சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "It reads Tamil and English only. Answers also come in Hindi, Telugu and Kannada, and the main ones, as text only, in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. Those are machine translated and not reviewed by a native speaker. The law shown is for Tamil Nadu only." },
   ],
   privacy: { ta: "தனியுரிமை", en: "Privacy" },
   privacyText: [
     { ta: "உங்கள் சீட்டுகளை Adagu இந்த ஃபோனில் மட்டுமே சேமிக்கும்; எங்கள் சர்வரில் சேமிக்காது. தொகைகளும் தேதிகளும் உள்ள பதிலின் ஒலி மட்டும், இணைப்பு தடைபட்டால் மீண்டும் அனுப்புவதற்காக, அங்கே 10 நிமிடம் இருக்கும். படிப்பதற்காக, படம் எங்கள் சர்வர் வழியாக Sarvam AI-க்குச் செல்லும். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்.", en: "Adagu saves your tickets only on this phone. They are not stored on our server. It keeps only the spoken answer, with its amounts and dates, for 10 minutes, so it can be sent again if the connection drops. To be read, a photo goes through our server to Sarvam AI, which keeps it for 45 days by default." },
-    { ta: "கேள்வி கேட்டால், உங்கள் குரல், கேள்வி, தொகைகள், தேதிகள் Sarvam AI-க்குச் செல்லும்; உங்கள் பெயரையோ சீட்டு எண்ணையோ நாங்கள் சேர்ப்பதில்லை.", en: "If you ask a question, your recording, the question, the amounts and the dates go to Sarvam AI. We do not add your name or ticket number." },
+    { ta: "கேள்வி கேட்டால், உங்கள் குரல், கேள்வி, தொகைகள், தேதிகள் Sarvam AI-க்குச் செல்லும்; உங்கள் பெயரையோ சீட்டு எண்ணையோ நாங்கள் சேர்ப்பதில்லை. சீட்டில் உள்ள ஒரு வாக்கியத்தை மொழிபெயர்க்கச் சொன்னால், அந்த வாக்கியம் மட்டும் செல்லும்.", en: "If you ask a question, your recording, the question, the amounts and the dates go to Sarvam AI. We do not add your name or ticket number. If you ask for a sentence on your paper to be translated, only that sentence goes." },
   ],
   pages: { ta: "இந்தப் பக்கத்தில்", en: "On this site" },
   github: { ta: "GitHub-இல் நிரல்", en: "Code on GitHub" },
@@ -331,6 +334,22 @@ export const NOT_FOUND = {
   text: { ta: "இணைப்பு தவறாக இருக்கலாம், அல்லது பக்கம் மாறியிருக்கலாம்.", en: "The link may be wrong, or the page may have moved." },
   home: { ta: "முகப்புக்குச் செல்", en: "Go to the home page" },
 };
+
+/** The paper's own sentences, and translating one of them. */
+export const TERMS = {
+  onTicket: { ta: "சீட்டில் எழுதியிருப்பது", en: "What the ticket itself says" },
+  onLetter: { ta: "கடிதத்தில் எழுதியிருப்பது", en: "What the letter itself says" },
+  rule: { ta: "வட்டி விதி", en: "Interest rule" },
+  default: { ta: "பணம் கட்டாவிட்டால்", en: "If you do not pay" },
+  translate: { ta: "இதை என் மொழியில் படி", en: "Translate this term" },
+  asking: { ta: "மொழிபெயர்க்கிறது…", en: "Translating…" },
+  failedCheck: { ta: "மொழிபெயர்ப்பில் எண்களோ எழுத்துகளோ சரியாக வரவில்லை. அதனால் அதைக் காட்டவில்லை; மேலே உள்ள அச்சிட்ட வாக்கியத்தைப் பாருங்கள்.", en: "The translation failed our check of its numbers and letters, so it is not shown. Use the printed sentence above." },
+  translate_failed: ASK_PROBLEM.translate_failed,
+  too_many: TOO_MANY,
+  daily_cap: { ta: "இன்றைய மொழிபெயர்ப்புகளின் எண்ணிக்கை முடிந்துவிட்டது. நாளை மீண்டும் முயலுங்கள். அச்சிட்ட வாக்கியம் மேலே உள்ளது.", en: "Today's free translations are all used up. Please try again tomorrow. The printed sentence is above." },
+  privacy: { ta: "அழுத்தினால் அந்த ஒரு வாக்கியம் மட்டும் Sarvam AI-க்குச் செல்லும்.", en: "Pressing it sends only that sentence to Sarvam AI." },
+  privacySample: { ta: "இது நேரடி மொழிபெயர்ப்பு: அழுத்தினால் அந்த ஒரு வாக்கியம் மட்டும் Sarvam AI-க்குச் செல்லும்.", en: "This is translated live: pressing it sends only that sentence to Sarvam AI." },
+} as const satisfies Record<string, Text>;
 
 /** Comparing with a rate the person was quoted elsewhere. */
 export const COMPARE = {

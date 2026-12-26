@@ -4,7 +4,7 @@
 
 You photograph a Tamil Nadu pawn ticket or a gold loan letter, and check what Adagu read.
 It shows the interest owed today, the total to pay, the date that matters next, and what you save by paying before it.
-It answers questions in spoken Tamil, and shows and speaks its answers in Hindi, Telugu and Kannada too.
+It answers questions in spoken Tamil, and shows and speaks its answers in Hindi, Telugu and Kannada too. The main answers also come as text in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi.
 
 Built by one person for the Sarvam Year-End Hackathon, December 2026 (Track 3, Save More Money).
 
@@ -26,15 +26,17 @@ Samples show what Sarvam really returned for our synthetic documents, saved earl
 | Saaras | Turns a spoken question into text | [lib/sarvam/stt.ts](lib/sarvam/stt.ts) |
 | Sarvam-105B | Picks which computed facts and law rows answer the question, and words the facts around placeholders | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) |
 | Bulbul | Speaks the answer | [lib/sarvam/tts.ts](lib/sarvam/tts.ts) |
-| Mayura | Translated our fixed sentences, ahead of time | [lib/sarvam/translate.ts](lib/sarvam/translate.ts) |
+| Mayura | Translated our fixed sentences, ahead of time. Translates a printed term when you ask | [lib/sarvam/translate.ts](lib/sarvam/translate.ts) |
 
-**Mayura is never called by the live app.** Every translated answer is built from 81 fixed sentences: 70 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). One Hindi sentence came back misleading and was set aside, so a Hindi answer that needs it is shown in English. The one that says a letter's interest rule is not clear is not translated yet, so that answer is in English too. So no user's data is sent to be translated, and code puts the exact figures in afterwards.
+**Answers are never translated live.** Every translated answer is built from 81 fixed sentences: 70 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi have only the 33 most used ones so far. An answer that needs a sentence not translated yet is in English, and so is one that needs a sentence we set aside as misleading: one in Hindi and one in Marathi. No amount, date or name is sent for these answers. Code puts the exact figures in afterwards.
+
+**One thing is translated live, when you press for it.** Under the interest rule printed on a ticket or letter, and the letter's clause on not paying, "Translate this term" sends that one sentence to Mayura. Code checks that every number is still there and that no other script came in. If the check fails, only the printed sentence is shown.
 
 Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/sarvam-calls.md).
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 684 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 710 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -73,6 +75,9 @@ Every document, person and shop in this repository is fictional.
 - Tested on synthetic documents only. No real customer has used it yet.
 - Documents are read in Tamil and English only. Questions are asked in Tamil.
 - Answers in Hindi, Telugu and Kannada are machine translated and not reviewed by a native speaker.
+- So are those in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. They are text only, except the summary of sample L1, and some answers are still in English.
+- A printed term translated on request is a machine translation too. The check covers its numbers and letters, not its meaning.
+- A pawn ticket's auction clause is not read, so only its interest rule can be translated.
 - Only three samples (T1, T2 and L1) have a saved voice in those languages, and only for the summary.
 - The law rows are for Tamil Nadu only.
 - Adagu does not show the legal cap on interest. It uses the rate printed on the document.
@@ -97,6 +102,6 @@ npm run dev                  # http://localhost:3000
 | `SARVAM_API_KEY` | For live readings, questions and voice. The samples open without it. |
 | `SARVAM_TTS_MODEL` | Optional. Leave empty to use Bulbul. |
 | `DEMO_ONLY` | Optional. `true` turns off every live Sarvam call. |
-| `DAILY_VISION_CAP`, `DAILY_VOICE_CAP`, `DAILY_CHAT_CAP`, `DAILY_LISTEN_CAP` | Optional daily limits: 60, 200, 100 and 100 if empty. |
+| `DAILY_VISION_CAP`, `DAILY_VOICE_CAP`, `DAILY_CHAT_CAP`, `DAILY_LISTEN_CAP`, `DAILY_TRANSLATE_CAP` | Optional daily limits: 60, 200, 100, 100 and 50 if empty. |
 
 Before pushing, run `git config core.hooksPath .githooks`. It turns on the privacy check, which needs your own `private/banned_words.txt` and `private/denylist.txt`.

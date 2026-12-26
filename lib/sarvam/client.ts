@@ -22,8 +22,8 @@ export class SarvamError extends Error {
 export const mayPass = (error: unknown) =>
   error instanceof SarvamError && error.code !== "SARVAM_API_KEY_not_set" && (error.status === null || error.status === 429 || error.status >= 500);
 
-const STEP: Record<string, StepName> = { extract: "upload", "extract status": "extract", "extract results": "extract", chat: "chat", listen: "stt", speech: "tts" };
-const OURS = ["invalid_json", "no_job_id", "job_failed", "job_rejected", "job_partially_completed", "no_transcript", "no_audio", "reply_cut_off", "reply_not_json"];
+const STEP: Record<string, StepName> = { extract: "upload", "extract status": "extract", "extract results": "extract", chat: "chat", listen: "stt", speech: "tts", translate: "translate" };
+const OURS = ["invalid_json", "no_job_id", "job_failed", "job_rejected", "job_partially_completed", "no_transcript", "no_audio", "no_text", "reply_cut_off", "reply_not_json"];
 
 /** The kind of failure, in our own words. Sarvam's code is not used, as we do not choose what is in it. */
 export function causeOf(error: unknown): string {

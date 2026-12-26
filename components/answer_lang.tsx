@@ -2,14 +2,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { T } from "../lib/app/strings";
 import type { LawRow } from "../lib/rules/laws";
-import { answerIn, line, TRANSLATED, type Line, type TranslatedLang } from "../lib/rules/translated";
+import { answerIn, line, TEXT_ONLY, TRANSLATED, type Line, type TranslatedLang } from "../lib/rules/translated";
 import { useLang } from "./lang";
 import { LawSource } from "./law";
 import { PlayButton } from "./play_button";
 import { useSite } from "./site";
 
 export type AnswerLang = "ta" | TranslatedLang;
-const NAME: Record<AnswerLang, string> = { ta: "தமிழ்", hi: "हिन्दी", te: "తెలుగు", kn: "ಕನ್ನಡ" };
+export const LANG_NAME: Record<AnswerLang, string> = { ta: "தமிழ்", hi: "हिन्दी", te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", bn: "বাংলা", mr: "मराठी", gu: "ગુજરાતી", or: "ଓଡ଼ିଆ", pa: "ਪੰਜਾਬੀ" };
 const KEY = "adagu-answer-lang";
 const Context = createContext<{ answerLang: AnswerLang; picked: boolean; pick: (lang: AnswerLang) => void }>({ answerLang: "ta", picked: false, pick: () => {} });
 /** picked: chosen by a tap on this screen, so the voice should wait for a tap too. */
@@ -42,7 +42,7 @@ export function AnswerLangPicker() {
         <p id="answer-lang">{t(T.answerLang)}</p>
         <div className="choices">
           {(["ta", ...TRANSLATED] as const).map((lang) => (
-            <button key={lang} type="button" lang={lang} aria-pressed={answerLang === lang} onClick={() => pick(lang)}>{NAME[lang]}</button>
+            <button key={lang} type="button" lang={lang} aria-pressed={answerLang === lang} onClick={() => pick(lang)}>{LANG_NAME[lang]}</button>
           ))}
         </div>
       </div>
@@ -67,14 +67,15 @@ export function OtherAnswer({ to, lines, laws, about, auto, live }: { to: Transl
   const lang = (text ?? note)?.lang ?? to;
   // The law's own words are in English, so the voice only says that they are on the screen.
   const spoken = [text, note].filter((part) => part?.lang === lang).map((part) => part!.spoken).join(" ");
-  const canSpeak = live ? !demoOnly : voice ? Boolean(voice[spoken]) : true;
+  const textOnly = (TEXT_ONLY as readonly string[]).includes(lang) && !voice?.[spoken];
+  const canSpeak = textOnly ? false : live ? !demoOnly : voice ? Boolean(voice[spoken]) : true;
   return (
     <>
       {text && <p lang={text.lang} className="words"><Sentences text={text.shown} /></p>}
       {laws.map((row) => <div key={row.id} className="law"><blockquote lang="en">{row.quote}</blockquote><LawSource row={row} /></div>)}
       {note && <p lang={note.lang} className="law-note">{note.shown}</p>}
-      {text?.fellBack && <p className="notice">{t(T.translationFailed)}</p>}
-      {canSpeak ? <PlayButton key={spoken} text={spoken} lang={lang} about={about} auto={auto} live={live} /> : <p className="hint">{t(T.noVoiceInLang)}</p>}
+      {text?.fellBack && <p className="notice">{t(text.fellBack.endsWith("not_yet") ? T.notTranslatedYet : T.translationFailed)}</p>}
+      {canSpeak ? <PlayButton key={spoken} text={spoken} lang={lang} about={about} auto={auto} live={live} /> : <p className="hint">{t(textOnly ? T.textOnly : T.noVoiceInLang)}</p>}
       {text && !text.fellBack && <p className="hint machine"><span lang={machine.lang}>{machine.shown}</span> {t(T.machineTranslated)}</p>}
     </>
   );

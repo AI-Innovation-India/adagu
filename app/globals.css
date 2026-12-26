@@ -14,7 +14,7 @@
 }
 * { box-sizing: border-box; }
 html { font-size: 118.75%; -webkit-text-size-adjust: 100%; } /* 19px base, and still follows the phone's setting */
-body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font), "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Kannada", "Nirmala UI", sans-serif; line-height: 1.5; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font), "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Oriya", "Noto Sans Gurmukhi", "Nirmala UI", sans-serif; line-height: 1.5; }
 main { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
 h1, h2, p, dl, dd, ul, fieldset { margin: 0; padding: 0; }
 h1 { font-size: 1.6rem; line-height: 1.25; }
@@ -127,8 +127,8 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .answer-lang { display: grid; gap: .4rem; }
 .answer-lang p { margin: 0; }
 .answer-lang #answer-lang { font-weight: 700; margin-bottom: .4rem; }
-.answer-lang .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: .5rem; }
-.answer-lang button { padding-inline: .3rem; }
+.answer-lang .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: .4rem; }
+.answer-lang button { padding-inline: .2rem; font-size: .88rem; }
 .answer-lang button[aria-pressed=true] { color: #fff; background: var(--green); }
 .law blockquote { margin: 0; }
 .law-note { font-weight: 600; margin: 0; }
@@ -169,6 +169,14 @@ html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .outcome, h1, h2, .figure, section { scroll-margin-top: 1rem; }
 .wait { font-weight: 600; font-variant-numeric: tabular-nums; }
 .advice { font-weight: 700; }
+.terms, .term, .term > div { display: grid; gap: .8rem; }
+.terms { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+.term + .term { border-top: 1px solid var(--line); padding-top: .8rem; }
+.term h3 { margin: 0; font-size: 1rem; }
+.term blockquote { margin: 0; overflow-wrap: anywhere; }
+.term > div:empty { display: none; }
+.term button[aria-disabled=true] { opacity: .6; }
+.term .words { font-size: 1.1rem; font-weight: 600; }
 .see-read { display: inline-block; padding: .5rem 0; font-weight: 600; }
 .saved-examples { display: grid; gap: .6rem; padding-bottom: 1rem; margin-bottom: .2rem; border-bottom: 2px solid var(--line); }
 .saved-examples .tag, .compared .tag { justify-self: start; padding: .1rem .6rem; font-weight: 700; background: var(--amber); border: 1px solid var(--amber-line); border-radius: 6px; }

@@ -3,7 +3,7 @@ import { DEMO_DATE } from "../lib/app/demo_date";
 import { demoWords } from "../lib/app/demo_words";
 import { homeCard } from "../lib/app/home";
 import { cardSpeech, notesSpeech, resultSummary, summaryLines } from "../lib/rules/explanation";
-import { answerIn, TRANSLATED } from "../lib/rules/translated";
+import { answerIn, TEXT_ONLY, TRANSLATED } from "../lib/rules/translated";
 
 /** Every text the demo screens can speak, by file name. */
 export function demoTexts(): [name: string, text: string][] {
@@ -15,12 +15,12 @@ export function demoTexts(): [name: string, text: string][] {
   });
 }
 
-/** The samples whose main answer has a saved voice in the translated languages. */
+/** The samples whose main answer has a saved voice in the translated languages. The text-only ones have it for L1. */
 export const OTHER_VOICED = ["L1", "T1", "T2"];
 export function otherTexts() {
   return demoTickets().filter(({ id }) => OTHER_VOICED.includes(id)).flatMap((ticket) => {
     const { lines } = summaryLines(homeCard(ticket, DEMO_DATE).result!)!;
-    return TRANSLATED.map((lang) => {
+    return TRANSLATED.filter((lang) => ticket.id === "L1" || !TEXT_ONLY.includes(lang)).map((lang) => {
       const answer = answerIn(lang, lines);
       if (answer.fellBack) throw new Error(`${ticket.id} ${lang}: ${answer.fellBack}`);
       return { sample: ticket.id, name: `${ticket.id}_summary`, lang, text: answer.spoken, shown: answer.shown };

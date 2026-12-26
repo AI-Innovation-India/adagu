@@ -11,12 +11,13 @@ import { FAULTS, type Fault } from "./fault";
 import { todayInIndia } from "./result";
 import { mark } from "./trace_log";
 
-export type Capped = "vision" | "voice" | "chat" | "listen";
+export type Capped = "vision" | "voice" | "chat" | "listen" | "translate";
 const CAPS = {
   vision: { name: "DAILY_VISION_CAP", normal: 60 },
   voice: { name: "DAILY_VOICE_CAP", normal: 200 },
   chat: { name: "DAILY_CHAT_CAP", normal: 100 },
   listen: { name: "DAILY_LISTEN_CAP", normal: 100 },
+  translate: { name: "DAILY_TRANSLATE_CAP", normal: 50 },
 } as const;
 const KEEP_S = 2 * 24 * 60 * 60;
 const KEEP_KEY_S = 60 * 60;

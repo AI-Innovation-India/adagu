@@ -1,5 +1,5 @@
 /**
- * Saves the voice of sample answers in Hindi, Telugu and Kannada, in data/samples/demo/voice_other.json.
+ * Saves the voice of sample answers in the translated languages, in data/samples/demo/voice_other.json.
  * Audio for unchanged words is kept. Uses one Sarvam voice call for each new answer, and needs ffmpeg.
  * Name samples to do only those: `npm run demo:voices -- L1`.
  */

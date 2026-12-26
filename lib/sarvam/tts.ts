@@ -1,6 +1,7 @@
 import type { AnswerText } from "../rules/translated";
 import { mark } from "../app/trace_log";
 import { SarvamError, sarvamFetch } from "./client";
+import { sarvamCode } from "./translate";
 
 export const TTS_MODEL = "bulbul:v4-flash";
 export type VoicePath = "preview" | "public";
@@ -11,7 +12,10 @@ export const VOICE: Record<VoicePath, string> = { preview: "vijay_ta_narration",
 export const PACE: Record<VoicePath, number> = { preview: 1, public: 0.9 };
 /** The public voices for translated answers, and for English when a translation cannot be used. */
 export type OtherLang = AnswerText["lang"];
-export const OTHER_VOICE: Record<OtherLang, string> = { hi: "ritu_hi_customer", te: "bindu_te_customer", kn: "spoorthi_kn_customer", en: "ishita_en_customer" };
+export const OTHER_VOICE: Record<OtherLang, string> = { hi: "ritu_hi_customer", te: "bindu_te_customer", kn: "spoorthi_kn_customer", en: "ishita_en_customer",
+  // Only for saved samples: see TEXT_ONLY in lib/rules/translated.ts.
+  ml: "sreejith_ml_customer", bn: "roopa_bn_conversational", mr: "ishita_mr_conversational", gu: "pooja_gu_customer", or: "snigdha_or_customer", pa: "anand_pa_customer",
+};
 const PREVIEW_TIMEOUT_MS = 10_000;
 const PUBLIC_TIMEOUT_MS = 30_000;
 const PREVIEW_MAX_LENGTH = 500;
@@ -27,7 +31,7 @@ async function request(path: VoicePath, model: string, text: string, codec: Code
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text, language_code: `${lang}-IN`, model, speaker: lang === "ta" ? VOICE[path] : OTHER_VOICE[lang], pace: PACE[path], ...settings,
+      text, language_code: sarvamCode(lang), model, speaker: lang === "ta" ? VOICE[path] : OTHER_VOICE[lang], pace: PACE[path], ...settings,
       speech_sample_rate: 24000, output_audio_codec: codec,
     }),
     signal,

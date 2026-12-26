@@ -1,5 +1,6 @@
 /** The phone's side of a question: record it, turn it into text, and get the answer. */
 import { answerFrom, type Answer, type Reply } from "../rules/answer";
+import type { TermLang } from "../rules/term";
 import type { AskBody } from "./ask_body";
 import { compareQuestion } from "./compare_question";
 import type { Fault, StepName } from "./fault";
@@ -7,7 +8,7 @@ import { laterQuestion } from "./later_question";
 import type { Result } from "./result";
 import { tracedFetch } from "./trace";
 
-export type AskProblem = "mic_blocked" | "mic_failed" | "nothing_heard" | "listen_failed" | "ask_failed" | "too_many" | "daily_cap";
+export type AskProblem = "mic_blocked" | "mic_failed" | "nothing_heard" | "listen_failed" | "ask_failed" | "translate_failed" | "too_many" | "daily_cap";
 export class AskError extends Error {
   /** waitSeconds: with too_many, how long until the server takes another question. */
   constructor(readonly problem: AskProblem, readonly waitSeconds = 0) { super(problem); }
@@ -76,6 +77,13 @@ export async function hear(audio: Blob, trace: string): Promise<string> {
   const { text } = (await send(trace, "stt", "/api/listen", audio, "listen_failed")) as { text?: unknown };
   if (typeof text !== "string" || !text) throw new AskError("listen_failed");
   return text;
+}
+
+/** One printed sentence in another language. Null when the translation did not pass the server's check. */
+export async function translateTerm(text: string, to: TermLang, trace: string): Promise<string | null> {
+  const { text: translated } = (await send(trace, "translate", "/api/translate", JSON.stringify({ text, to }), "translate_failed")) as { text?: unknown };
+  if (translated !== null && typeof translated !== "string") throw new AskError("translate_failed");
+  return translated;
 }
 
 /** Null when the ticket does not say. A question about a rate from elsewhere, paying on another day or not paying is answered here and not sent. The figures are filled in here, from the result on the screen. */
