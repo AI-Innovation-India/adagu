@@ -1,14 +1,13 @@
 /**
  * Translates every sentence in lib/rules/lines_en.ts that data/translations.json does not have yet, and
  * saves what Mayura returned, unedited. A sentence that fails its check is saved as null, so the app
- * answers in English and nothing is asked again. Uses Sarvam credits: about four calls a language.
- * The TEXT_ONLY languages get only the CORE sentences, two calls each, unless --all is given.
+ * answers in English and nothing is asked again. Uses Sarvam credits: about six calls a language.
  * Name a language to do only that one. --dry shows the number of calls and makes none.
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { CORE, EN } from "../lib/rules/lines_en";
+import { EN } from "../lib/rules/lines_en";
 import { MOST_CHARACTERS, translate, TRANSLATE_MODEL } from "../lib/sarvam/translate";
-import { checkTranslation, splitSentences, TEXT_ONLY, TRANSLATED, type Translations } from "../lib/rules/translated";
+import { checkTranslation, splitSentences, TRANSLATED, type Translations } from "../lib/rules/translated";
 
 const FILE = "data/translations.json";
 
@@ -21,8 +20,7 @@ async function main() {
   let calls = 0;
   await Promise.all(TRANSLATED.filter((lang) => only.length === 0 || only.includes(lang)).map(async (lang) => {
     const batches: string[][] = [];
-    const wanted = TEXT_ONLY.includes(lang) && !process.argv.includes("--all") ? CORE.map((key) => EN[key] as string) : all;
-    for (const s of wanted.filter((l) => !(l in lines[lang]))) {
+    for (const s of all.filter((l) => !(l in lines[lang]))) {
       const last = batches.at(-1);
       if (last && [...last, s].join("\n").length <= MOST_CHARACTERS) last.push(s);
       else batches.push([s]);

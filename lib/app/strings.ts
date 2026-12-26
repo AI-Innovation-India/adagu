@@ -259,7 +259,7 @@ export const T = {
   /** Above a summary in another language. */
   explainOther: { ta: "சுருக்கமாகச் சொன்னால்", en: "In short" },
   answerLang: { ta: "பதில் எந்த மொழியில் வேண்டும்?", en: "Answer language" },
-  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம். மற்ற மொழிகளில் பதில் எழுத்தில் மட்டுமே; சில பதில்கள் இன்னும் ஆங்கிலத்தில் உள்ளன.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are still in English." },
+  answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம். மற்ற மொழிகளில் பதில் எழுத்தில் மட்டுமே; சில பதில்கள் ஆங்கிலத்தில் இருக்கும்.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are in English." },
   machineTranslated: { ta: "இயந்திர மொழிபெயர்ப்பு; அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை.", en: "Machine translated, not reviewed by a native speaker." },
   translationFailed: { ta: "மொழிபெயர்ப்பு எங்கள் சரிபார்ப்பில் தேறவில்லை. அதனால் பதில் ஆங்கிலத்தில் உள்ளது.", en: "The translation failed our check, so this answer is in English." },
   notTranslatedYet: { ta: "இந்தப் பதில் இன்னும் இந்த மொழிக்கு மொழிபெயர்க்கப்படவில்லை. அதனால் ஆங்கிலத்தில் உள்ளது.", en: "This answer is not translated into this language yet, so it is in English." },
@@ -315,7 +315,7 @@ export const HOME = {
   about: { ta: "Adagu பற்றி", en: "About" },
   aboutText: [
     { ta: "நகையை அடகு வைத்தவர்கள் தங்கள் சீட்டையும் கடிதத்தையும் புரிந்துகொள்ள Adagu உதவுகிறது. தமிழ்நாட்டு அடகுச் சீட்டுகளையும் நிதி நிறுவன நகைக்கடன் கடிதங்களையும் படிக்கும்.", en: "Adagu helps people who have pledged gold understand their own paper. It reads Tamil Nadu pawn tickets and finance-company gold loan letters." },
-    { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ளவற்றை மட்டுமே படிக்கும். பதில்கள் இந்தி, தெலுங்கு, கன்னடத்திலும் உண்டு; முக்கியமான பதில்கள் மலையாளம், வங்காளம், மராத்தி, குஜராத்தி, ஒடியா, பஞ்சாபியிலும் எழுத்தில் உண்டு. அவை இயந்திர மொழிபெயர்ப்பு, அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை. சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "It reads Tamil and English only. Answers also come in Hindi, Telugu and Kannada, and the main ones, as text only, in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. Those are machine translated and not reviewed by a native speaker. The law shown is for Tamil Nadu only." },
+    { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ளவற்றை மட்டுமே படிக்கும். பதில்கள் இந்தி, தெலுங்கு, கன்னடத்திலும் உண்டு; மலையாளம், வங்காளம், மராத்தி, குஜராத்தி, ஒடியா, பஞ்சாபியிலும் எழுத்தில் உண்டு. அவை இயந்திர மொழிபெயர்ப்பு, அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை. சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "It reads Tamil and English only. Answers also come in Hindi, Telugu and Kannada, and as text only in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi. Those are machine translated and not reviewed by a native speaker. The law shown is for Tamil Nadu only." },
   ],
   privacy: { ta: "தனியுரிமை", en: "Privacy" },
   privacyText: [

@@ -11,8 +11,8 @@ import { savedQuestions } from "../lib/app/demo_questions";
 import { answerFrom, factsFor, notToldLines } from "../lib/rules/answer";
 import { resultSummary, summaryLines } from "../lib/rules/explanation";
 import { LAWS } from "../lib/rules/laws";
-import { CORE, EN } from "../lib/rules/lines_en";
-import { answerIn, checkTranslation, line, SAVED, splitSentences, TEXT_ONLY, TRANSLATED, type Translations } from "../lib/rules/translated";
+import { EN, type LineKey } from "../lib/rules/lines_en";
+import { answerIn, checkTranslation, line, SAVED, splitSentences, TRANSLATED, type Line, type TranslatedLang, type Translations } from "../lib/rules/translated";
 import { translate } from "../lib/sarvam/translate";
 import { resultOf } from "../scripts/ask_check";
 import { otherTexts } from "../scripts/demo_texts";
@@ -26,21 +26,28 @@ const broken = (text: string | null): Translations => ({ ...SAVED, hi: { ...SAVE
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-/** Every sentence, and every answer, is there in these. */
-const FULL = TRANSLATED.filter((lang) => !TEXT_ONLY.includes(lang));
-/** Not translated yet: it costs a Mayura call. Set aside: the Hindi that said the extra amount is itself more than the total. Answers with one of these are in English. */
-const WAITING = EN.ruleUnclear as string;
-const SET_ASIDE = { hi: [WAITING, EN.moreThanNow as string], te: [WAITING], kn: [WAITING] } satisfies Record<string, string[]> as Record<string, string[]>;
+/** Read, and found to say something else, such as that the borrower may ask for the money back. The Punjabi interestEnough came back half in Hindi. Answers with one of these are in English. */
+const SET_ASIDE: Record<TranslatedLang, LineKey[]> = {
+  hi: ["moreThanNow"],
+  te: [],
+  kn: [],
+  ml: ["clauseTopUp", "onScreenLetter", "defaultAuction", "compareLess", "compareHere", "compareThere", "compareWhichUnit"],
+  bn: ["interestAlone", "clauseRecall", "moreThanNow", "compareWhichUnit"],
+  mr: ["deadlinePassed", "countMonthHalf", "clauseRecall", "clauseTopUp"],
+  gu: ["moreThanNow"],
+  or: ["moreThanNow", "compareOwedStays", "compareWhichUnit"],
+  pa: ["interestEnough", "moreThanNow", "compareOwedStays"],
+};
+const setAside = (lang: TranslatedLang) => SET_ASIDE[lang].map((key) => EN[key] as string);
+/** In this language, or in English because of a sentence that was set aside, and for no other reason. */
+const expectSaid = (lang: TranslatedLang, lines: readonly Line[], about: string) =>
+  expect(answerIn(lang, lines).lang, about).toBe(lines.some(({ key }) => setAside(lang).includes(EN[key])) ? "en" : lang);
 
 describe("the check on a translation", () => {
-  test("every sentence has a translation, but for one that is waiting and one that was set aside", () => {
-    for (const lang of FULL) expect(Object.values(EN).filter((source) => !SAVED[lang][source]), lang).toEqual(SET_ASIDE[lang]);
-  });
-  test("the text-only languages have the core sentences and no others; the Marathi that turned the jewel into a receipt is set aside", () => {
-    const core = [...new Set(Object.values(EN) as string[])].filter((s) => CORE.some((key) => EN[key] === s));
-    for (const lang of TEXT_ONLY) {
-      expect(Object.keys(SAVED[lang]), lang).toEqual(core);
-      expect(core.filter((s) => SAVED[lang][s] === null), lang).toEqual(lang === "mr" ? [EN.deadlinePassed] : []);
+  test("every sentence has a translation, but for those that were set aside", () => {
+    for (const lang of TRANSLATED) {
+      expect(Object.values(EN).filter((source) => SAVED[lang][source] === undefined), lang).toEqual([]);
+      expect(Object.values(EN).filter((source) => SAVED[lang][source] === null), lang).toEqual(setAside(lang));
     }
   });
   test("what Mayura really returned passes", () => {
@@ -108,9 +115,9 @@ describe("figures", () => {
     }
   });
   test("every fact of every sample can be said in each language", () => {
-    for (const id of SAMPLES) for (const [name, fact] of Object.entries(factsFor(resultOf(id)))) for (const lang of FULL) {
+    for (const id of SAMPLES) for (const [name, fact] of Object.entries(factsFor(resultOf(id)))) for (const lang of TRANSLATED) {
       expect(fact.en.length, name).toBeGreaterThan(0);
-      expect(answerIn(lang, fact.en).lang, `${id} ${name}`).toBe(lang);
+      expectSaid(lang, fact.en, `${id} ${name} ${lang}`);
     }
   });
   test("Telugu says the year first, so that 30 is not heard as 32", () => {
@@ -150,9 +157,9 @@ describe("answers and samples", () => {
     for (const lang of TRANSLATED) expect(answerIn(lang, lines).shown.match(/2027/g), lang).toHaveLength(1);
   });
   test("every saved sample question has a translation, so trying one costs nothing", () => {
-    for (const id of ["T1", "L1"]) for (const { reply } of savedQuestions(id)) for (const lang of FULL) {
+    for (const id of ["T1", "L1"]) for (const { reply } of savedQuestions(id)) for (const lang of TRANSLATED) {
       const lines = reply ? answerFrom(resultOf(id), reply).lines : notToldLines(resultOf(id).kind);
-      if (lines.length > 0) expect(answerIn(lang, lines).lang).toBe(lang);
+      if (lines.length > 0) expectSaid(lang, lines, `${id} ${lang}`);
     }
   });
   test("the letter's gold clause is quoted, not translated", () => {
@@ -171,7 +178,7 @@ describe("answers and samples", () => {
     const html = renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("L1")} /></LangProvider>);
     expect(html).toContain('lang="ta" aria-pressed="true"');
     for (const name of ["हिन्दी", "తెలుగు", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "मराठी", "ગુજરાતી", "ଓଡ଼ିଆ", "ਪੰਜਾਬੀ"]) expect(html).toContain(name);
-    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are still in English.");
+    expect(html).toContain("Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada. The other languages are text only, and some of their answers are in English.");
     expect(renderToStaticMarkup(<LangProvider initial="en"><ResultView result={resultOf("T1")} /></LangProvider>)).toContain("The law shown here is for Tamil Nadu only.");
     expect(renderToStaticMarkup(<LangProvider><AnswerLangProvider initial="te"><AnswerLangPicker /></AnswerLangProvider></LangProvider>)).toContain('lang="te" aria-pressed="true"');
   });
@@ -187,7 +194,10 @@ describe("answers and samples", () => {
     expect(show(summaryLines(resultOf("T1"))!.lines, voiceOther.files)).not.toContain("Listen");
   });
   test("an answer not translated yet is in English and says why, which is not that a check failed", () => {
-    const html = renderToStaticMarkup(<LangProvider initial="en"><OtherAnswer to="gu" lines={[line("askOtherCharges")]} laws={[]} /></LangProvider>);
+    const kept = SAVED.gu[EN.askOtherCharges]!;
+    delete SAVED.gu[EN.askOtherCharges];
+    let html: string;
+    try { html = renderToStaticMarkup(<LangProvider initial="en"><OtherAnswer to="gu" lines={[line("askOtherCharges")]} laws={[]} /></LangProvider>); } finally { SAVED.gu[EN.askOtherCharges] = kept; }
     expect(html).toContain(`<p lang="en" class="words">${EN.askOtherCharges}`);
     expect(html).toContain("not translated into this language yet");
     expect(html).not.toContain("failed our check");

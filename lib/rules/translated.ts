@@ -10,7 +10,7 @@ import { EN, type LineKey } from "./lines_en";
 
 export const TRANSLATED = ["hi", "te", "kn", "ml", "bn", "mr", "gu", "or", "pa"] as const;
 export type TranslatedLang = (typeof TRANSLATED)[number];
-/** Only the CORE sentences are translated, and only sample L1's summary has a voice. */
+/** No voice, but for sample L1's summary. */
 export const TEXT_ONLY: readonly TranslatedLang[] = ["ml", "bn", "mr", "gu", "or", "pa"];
 /** The language an answer is really in: English when the translation could not be used. */
 export type AnswerText = { lang: TranslatedLang | "en"; shown: string; spoken: string; fellBack: string | null };

@@ -95,11 +95,3 @@ export const EN = {
   compareWhichUnit: "Please ask again and say whether that interest rate is for a month or for a year.",
 } as const;
 export type LineKey = keyof typeof EN;
-
-/** What every language has: all that a summary can need, what stands around an answer, and the commonest answers. */
-export const CORE: readonly LineKey[] = [
-  "interest", "total", "deadline", "deadlineToday", "deadlinePassed", "daysLeft", "onlyDaysLeft", "getReady", "goNow", "askShop", "beforeDeadline",
-  "higherRate", "nextRate", "thatRate", "topRate", "growsDaily", "payBy", "payOn", "perMonth", "wholePeriodRate", "ruleUnclear",
-  "principal", "rateNow", "rateOnTicket", "nextMonthInterest", "nextMonthTotal", "maturity",
-  "notToldTicket", "notToldLetter", "canAsk", "lawOriginal", "notAdvice", "machine",
-];
