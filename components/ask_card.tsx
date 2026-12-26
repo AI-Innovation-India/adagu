@@ -38,17 +38,17 @@ function Wait({ until, onReady }: { until: number; onReady: () => void }) {
 /** What the voice says for an answer; null is a question the ticket does not answer. */
 export const answerSpeech = (kind: Result["kind"], answer: Answer | null) => answer?.spoken ?? `${NOT_TOLD[kind].ta} ${T.askCan.ta}`;
 
-/** A law row here relies on the legal notice at the end of the result. */
-function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer: Answer | null; auto?: boolean; live?: boolean }) {
+/** Everything in it is in Tamil, as the answer is, whatever language the app is in. A law row here relies on the legal notice at the end of the result. */
+export function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer: Answer | null; auto?: boolean; live?: boolean }) {
   const { t } = useLang();
   const words = useWords();
   const { answerLang } = useAnswerLang();
   if (answerLang !== "ta") return <OtherAnswer to={answerLang} lines={answer ? answer.lines : notToldLines(kind)} laws={answer?.laws ?? []} about={t(T.askTitle)} auto={auto} live={live} />;
   return (
     <>
-      {answer === null && <><p className="words">{t(NOT_TOLD[kind])}</p><p>{t(T.askCan)}</p></>}
+      {answer === null && <><p lang="ta" className="words">{NOT_TOLD[kind].ta}</p><p lang="ta">{T.askCan.ta}</p></>}
       {answer?.shown && <p lang="ta" className="words"><Sentences text={words(answer.shown)} /></p>}
-      {answer?.laws.map((row) => <Law key={row.id} row={row} />)}
+      {answer?.laws.map((row) => <Law key={row.id} row={row} inTamil />)}
       <PlayButton text={words(answerSpeech(kind, answer), "spoken")} about={t(T.askTitle)} auto={auto} live={live} />
     </>
   );

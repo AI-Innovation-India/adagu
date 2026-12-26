@@ -3,6 +3,7 @@ import { answerFrom, type Answer, type Reply } from "../rules/answer";
 import type { AskBody } from "./ask_body";
 import { compareQuestion } from "./compare_question";
 import type { Fault, StepName } from "./fault";
+import { laterQuestion } from "./later_question";
 import type { Result } from "./result";
 import { tracedFetch } from "./trace";
 
@@ -77,10 +78,12 @@ export async function hear(audio: Blob, trace: string): Promise<string> {
   return text;
 }
 
-/** Null when the ticket does not say. A question about a rate from elsewhere is answered here and not sent. The figures are filled in here, from the result on the screen. */
+/** Null when the ticket does not say. A question about a rate from elsewhere, paying on another day or not paying is answered here and not sent. The figures are filled in here, from the result on the screen. */
 export async function ask(body: AskBody, result: Result, trace: string): Promise<Answer | null> {
-  const compared = compareQuestion(body.question, result);
-  if (compared !== undefined) return compared;
+  for (const answered of [compareQuestion, laterQuestion]) {
+    const answer = answered(body.question, result);
+    if (answer !== undefined) return answer;
+  }
   const { answer } = (await send(trace, "chat", "/api/ask", JSON.stringify(body), "ask_failed")) as { answer?: Reply | null };
   if (answer === null) return null;
   try {

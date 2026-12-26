@@ -37,6 +37,7 @@ export const FIELD: Record<string, Text> = {
   net_weight: { ta: "நிகர எடை", en: "Net weight" },
   period: { ta: "கடன் காலம் (இருந்தால்)", en: "Period of the loan (if printed)" },
   gold_price_clause: { ta: "தங்க விலை குறைந்தால் என்ன என்ற விதி (இருந்தால்)", en: "What it says if the gold price falls (if printed)" },
+  default_clause: { ta: "கடன் கட்டாவிட்டால் என்ன என்ற விதி (இருந்தால்)", en: "What it says if the loan is not paid (if printed)" },
   day_limit: { ta: "எத்தனை நாளுக்குள்", en: "Paid within" },
 };
 
@@ -351,6 +352,31 @@ export const COMPARE = {
   owedStays: { ta: "இப்போது மாற்றினாலும் இந்த வட்டி குறையாது.", en: "Moving the loan now does not reduce the interest already owed here." },
   leavesOut: { ta: "இந்த ஒப்பீட்டில் செயலாக்கக் கட்டணம், நகை மதிப்பீட்டுக் கட்டணம், நகையை மாற்றும் செலவு சேரவில்லை.", en: "This comparison leaves out processing fees, valuation charges and the cost of moving the gold." },
   askLender: { ta: "புதிதாகக் கடன் தருபவரிடம் எல்லாக் கட்டணங்களையும் கேளுங்கள்.", en: "Ask the new lender for their full charges." },
+} satisfies Record<string, Text>;
+
+/** Paying on another day, and what happens if it is not paid. Our own sentences, filled in by lib/rules/later.ts. */
+export const LATER = {
+  today: { ta: "இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}.", en: "The total to pay today is {TOTAL}." },
+  onDate: { ta: "{DATE} அன்று கட்டினால் வட்டி {INTEREST}, மொத்தம் {TOTAL}.", en: "If you pay on {DATE}, the interest is {INTEREST} and the total {TOTAL}." },
+  same: { ta: "{DATE} அன்று கட்டினாலும் அதே தொகைதான்.", en: "If you pay on {DATE}, it is the same amount." },
+  more: { ta: "இது இன்றைவிட {MORE} அதிகம்.", en: "That is {MORE} more than today." },
+  noRate: { ta: "{DATE} அன்றைக்கான வட்டி விகிதம் கடிதத்தில் இல்லை.", en: "The letter gives no interest rate for {DATE}." },
+  closes: { ta: "ஆம், முழுத் தொகையையும் கட்டினால் அசலும் வட்டியும் முடிந்துவிடும்; வேறு கட்டணம் உண்டா என்று கேளுங்கள்.", en: "Yes, paying the full amount clears the loan amount and the interest. Ask whether there is any other charge." },
+  grows: { ta: "கட்டாவிட்டால் வட்டி ஒவ்வொரு நாளும் கூடிக்கொண்டே போகும்.", en: "If you do not pay, the interest grows every day." },
+  higher: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக உயரும்.", en: "From {DATE} the interest rate goes up to {RATE}." },
+  other: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக மாறும்.", en: "From {DATE} the interest rate becomes {RATE}." },
+  ends: { ta: "கடன் காலம் {DATE} அன்று முடியும்.", en: "The loan period ends on {DATE}." },
+  ended: { ta: "கடன் காலம் {DATE} அன்று முடிந்துவிட்டது.", en: "The loan period ended on {DATE}." },
+  notSaid: { ta: "கடன் காலம் முடிந்த பிறகு என்ன ஆகும் என்று இந்தக் கடிதம் சொல்லவில்லை; கடன் கொடுத்தவரிடம் கேளுங்கள்.", en: "The letter doesn't say what happens after the loan period ends; ask the lender." },
+  /** For a letter read before Adagu looked for this term. */
+  seeTerms: { ta: "கடன் காலம் முடிந்த பிறகு என்ன ஆகும் என்பதைக் கடிதத்தின் விதிகளில் பாருங்கள்; கடன் கொடுத்தவரிடமும் கேளுங்கள்.", en: "See the letter's terms for what happens after the loan period ends, and ask the lender." },
+  letterSays: { ta: "கட்டாவிட்டால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: {CLAUSE}.", en: "Your letter says this about not paying: {CLAUSE}." },
+  auction: { ta: "நகையை ஏலம் விடலாம்", en: "the jewel may be auctioned" },
+  auctionAfterNotice: { ta: "அறிவிப்பு கொடுத்த பிறகு நகையை ஏலம் விடலாம்", en: "the jewel may be auctioned after notice is given" },
+  readIt: { ta: "அதைத் திரையில் படிக்கலாம்", en: "you can read it on the screen" },
+  redeemPassed: { ta: "நகையை மீட்கக் கடைசித் தேதி {DATE}; அது முடிந்துவிட்டது.", en: "The last date to redeem the jewel was {DATE}; it has passed." },
+  perMonth: { ta: "கட்டாவிட்டால் மாதத்துக்கு {AMOUNT} வட்டி கூடும்.", en: "If you do not pay, {AMOUNT} interest is added a month." },
+  interestThen: { ta: "கட்டாவிட்டால் {DATE} அன்று வட்டி {AMOUNT} ஆகும்.", en: "If you do not pay, the interest becomes {AMOUNT} on {DATE}." },
 } satisfies Record<string, Text>;
 
 export const fill = (text: string, values: Record<string, string | number>) =>

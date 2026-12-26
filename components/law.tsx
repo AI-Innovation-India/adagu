@@ -14,12 +14,12 @@ export function LawSource({ row }: { row: LawRow }) {
   );
 }
 
-/** A row of data/laws.json with its citation. The screen that shows it must also show LEGAL_NOTICE. */
-export function Law({ row }: { row: LawRow }) {
+/** A row of data/laws.json with its citation. inTamil: inside a Tamil answer, whatever language the app is in. The screen that shows it must also show LEGAL_NOTICE. */
+export function Law({ row, inTamil }: { row: LawRow; inTamil?: boolean }) {
   const { lang } = useLang();
   return (
     <div className="law">
-      <p>{lang === "ta" ? row.plain_ta : row.plain_en}</p>
+      <p lang={inTamil ? "ta" : undefined}>{inTamil || lang === "ta" ? row.plain_ta : row.plain_en}</p>
       <LawSource row={row} />
     </div>
   );

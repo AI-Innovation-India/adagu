@@ -58,6 +58,7 @@ export const FIELDS: Record<DocumentKind, { fields: FieldSpec[]; rows: "items" |
       { name: "processing_fee", type: "money" },
       { name: "period", type: "period", optional: true },
       { name: "gold_price_clause", type: "text", optional: true },
+      { name: "default_clause", type: "text", optional: true },
     ],
     rows: "rate_slabs",
     columns: [
@@ -117,7 +118,11 @@ export function draftFromRead<K extends DocumentKind>(kind: K, document: Documen
   const { fields, rows, columns } = FIELDS[kind];
   const read = document as unknown as Record<string, ReadField> & Record<string, Record<string, ReadField>[]>;
   const pick = (specs: FieldSpec[], from: Record<string, ReadField>) =>
-    Object.fromEntries(specs.map((spec) => [spec.name, draftField(spec, from[spec.name] ?? { value: null, source_text: null })]));
+    Object.fromEntries(specs.flatMap((spec) => {
+      const field = from[spec.name];
+      // An older reading never looked for it, which is not the same as finding none.
+      return !field && spec.name === "default_clause" ? [] : [[spec.name, draftField(spec, field ?? { value: null, source_text: null })]];
+    }));
   const mismatch = mismatchIn(kind, document);
   return {
     ...(mismatch && { mismatch }),
@@ -169,6 +174,8 @@ export interface ConfirmedLetter extends ConfirmedBase {
   period: Period | null;
   /** The letter's own words on a fall in the gold price. */
   goldPriceClause: string | null;
+  /** Its own words on not paying in time. Null: it has none. Undefined: it was read before Adagu asked for this. */
+  defaultClause?: string | null;
   slabs: Slab[];
 }
 export type Confirmed = ConfirmedTicket | ConfirmedLetter;
@@ -238,7 +245,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
   } else {
     if (v.processing_fee > v.principal) issues.processing_fee = "fee_too_big";
     const slabs = rows.map((r): Slab => ({ withinDays: r.day_limit, rate: r.rate_number, unit: r.rate_unit }));
-    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, period: v.period, goldPriceClause: v.gold_price_clause, slabs };
+    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, period: v.period, goldPriceClause: v.gold_price_clause, slabs, ...(draft.fields.default_clause && { defaultClause: v.default_clause }) };
     // With every field readable, the only thing left for the rules to refuse is the order of the slabs.
     if (Object.keys(issues).length === 0) {
       const tried = letterInterest({ ...facts, loanDate: startDate, asOf });

@@ -65,6 +65,16 @@ export const EN = {
   canAsk: "You can ask about the interest, the total and the dates.",
   onScreenTicket: "This answer is about the ticket on this screen.",
   onScreenLetter: "This answer is about the letter on this screen.",
+  // Paying on another day, or not paying.
+  sameAmount: "If you pay on {DATE}, the amount is the same.",
+  moreThanNow: "That is {AMOUNT} more than the amount now.",
+  noRateThen: "The letter gives no interest rate for {DATE}.",
+  clearsLoan: "If you pay the full amount, the loan amount and the interest are both cleared.",
+  askOtherCharges: "Ask whether there is any other charge.",
+  letterSilent: "The letter does not say what happens after the loan period ends, so ask the lender.",
+  seeTerms: "Read the terms of the letter to see what happens after the loan period ends, and ask the lender too.",
+  defaultAuction: "Your letter says that if the loan is not paid in time, the lender can auction the jewel.",
+  defaultOther: "Your letter has a term about not paying in time, which you can read on the screen.",
   // Shown around an answer, not in it.
   lawOriginal: "This legal text is shown in its original language.",
   notAdvice: "Information, not legal advice.",

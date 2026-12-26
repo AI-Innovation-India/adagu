@@ -1,7 +1,7 @@
 /** Server side of a question about one ticket: work out its facts, let the model choose from them, check everything. */
 import { ABOUT, answerQuestion } from "../sarvam/chat";
 import { causeOf, mayPass } from "../sarvam/client";
-import { answerFrom, checkAnswer, factsFor, lawsFor, type AnswerRejection, type FactId, type Reply } from "../rules/answer";
+import { answerFrom, checkAnswer, factsFor, lawsFor, withoutRepeats, type AnswerRejection, type FactId, type Reply } from "../rules/answer";
 import { isIsoDate } from "../rules/dates";
 import { CONVENTIONS } from "../rules/pawn";
 import { CLAUSE_KEPT, MAX_QUESTION } from "./ask_body";
@@ -72,7 +72,8 @@ function readChoice(raw: unknown, result: Result): { told: boolean; facts: FactI
 /** What the law or a close last date adds to an answer, and the finished reply. Throws if the phone could not show it. */
 function finish(result: Result, given: { facts: FactId[]; sentences: string[]; laws: string[] }, onScreen: boolean): Reply {
   const [all, rows] = [factsFor(result), lawsFor(result)];
-  const reply: Reply = { facts: [...given.facts], sentences: [...given.sentences], laws: [...given.laws], onScreen };
+  const facts = withoutRepeats(all, given.facts);
+  const reply: Reply = { facts, sentences: facts.map((id) => given.sentences[given.facts.indexOf(id)]!), laws: [...given.laws], onScreen };
   const alsoLaw = (id: string) => { if (!reply.laws.includes(id) && rows.some((row) => row.id === id)) reply.laws.unshift(id); };
   // A passed date never stands alone: the law says the jewel can still be redeemed until it is sold.
   if (reply.facts.includes("DEADLINE_PASSED")) alsoLaw("act-11-2");

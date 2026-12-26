@@ -44,6 +44,7 @@ export interface GoldLoanLetter {
   processing_fee: ReadField;
   period: ReadField;
   gold_price_clause: ReadField;
+  default_clause: ReadField;
   rate_slabs: LetterSlab[];
 }
 
@@ -95,6 +96,8 @@ export const DEFINITIONS: Record<DocumentKind, Definition> = {
       period: "How long the loan runs, as printed, such as '12 months', printed as Period of loan, Tenure or கடன் காலம்",
       gold_price_clause:
         "The full printed sentence that says what happens if the price or value of gold falls, such as paying the difference or giving more gold. Null if no sentence says this",
+      default_clause:
+        "The full printed sentence that says what happens if the loan or the interest is not paid by the end of the loan period, such as an auction of the ornaments. Null if no sentence says this",
     },
     list: {
       name: "rate_slabs",

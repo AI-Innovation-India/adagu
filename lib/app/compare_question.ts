@@ -12,7 +12,7 @@ import { COMPARE, ON_SCREEN } from "./strings";
 import { whoseTicket } from "./whose";
 
 /** Numbers that speech-to-text may write as words. A word it does not know leaves the question to the model. */
-const ONES: [string, number][] = [
+export const ONES: [string, number][] = [
   ["ஒன்றரை|ஒன்னரை|ஒண்ணரை", 1.5], ["இரண்டரை|ரெண்டரை", 2.5], ["மூன்றரை|மூணரை", 3.5],
   ["ஒன்று|ஒன்னு|ஒண்ணு|ஒரு", 1], ["இரண்டு|ரெண்டு", 2], ["மூன்று|மூணு", 3], ["நான்கு|நாலு", 4], ["ஐந்து|அஞ்சு", 5],
   ["ஆறு", 6], ["ஏழு", 7], ["எட்டு", 8], ["ஒன்பது|ஒம்பது|ஒம்போது", 9], ["பத்து", 10], ["பதினொன்று|பதினொன்னு|பதினொண்ணு", 11],

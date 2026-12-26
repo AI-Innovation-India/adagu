@@ -41,10 +41,10 @@ export interface Fact {
 }
 export type Facts = Partial<Record<FactId, Fact>>;
 
-const rupees = (paise: number): Value => ({ shown: formatRupees(paise), spoken: spokenRupees(paise) });
-const date = (iso: string): Value => ({ shown: formatDate(iso, "ta"), spoken: spokenDate(iso) });
+export const rupees = (paise: number): Value => ({ shown: formatRupees(paise), spoken: spokenRupees(paise) });
+export const date = (iso: string): Value => ({ shown: formatDate(iso, "ta"), spoken: spokenDate(iso) });
 const days = (n: number): Value => ({ shown: `${n} ${n === 1 ? "நாள்" : "நாட்கள்"}`, spoken: spokenDays(n) });
-const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
+export const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
 
 const COUNTED: Record<Convention, Line> = {
   month_part_full: en("countMonthFull"), month_half_15: en("countMonthHalf", { DAYS: 15 }),
@@ -230,6 +230,20 @@ export function checkAnswer(facts: Facts, chosen: readonly FactId[], raw: unknow
 
 // ---- the answer on the phone ----
 
+/** The rows as they are spoken after an answer, always with the legal notice. */
+export const lawSpeech = (rows: readonly LawRow[]) => spokenText([...rows.map((row) => row.plain_ta), LEGAL_NOTICE.ta].join(" "));
+
+/** The chosen facts without any whose every value another one also says, so no figure is said twice. */
+export function withoutRepeats(facts: Facts, chosen: readonly FactId[]): FactId[] {
+  const values = (id: FactId) => Object.values(facts[id]!.values).map((v) => v.shown);
+  const kept = [...chosen];
+  for (const id of chosen) {
+    const others = new Set(kept.filter((k) => k !== id).flatMap(values));
+    if (kept.length > 1 && values(id).every((v) => others.has(v))) kept.splice(kept.indexOf(id), 1);
+  }
+  return kept;
+}
+
 /** What the server sends back. Every value is filled in on the phone, from its own copy of the facts. */
 export interface Reply {
   facts: FactId[];
@@ -268,7 +282,7 @@ export function answerFrom(result: Result, reply: Reply): Answer {
     const text = fillIn(reply.sentences, { values }, as);
     return reply.onScreen ? `${ON_SCREEN[result.kind]}, ${text}` : text;
   };
-  const law = laws.length > 0 ? [spokenText([...laws.map((row) => row.plain_ta), LEGAL_NOTICE.ta].join(" "))] : [];
+  const law = laws.length > 0 ? [lawSpeech(laws)] : [];
   const about = reply.onScreen ? [en(result.kind === "pawn_ticket" ? "onScreenTicket" : "onScreenLetter")] : [];
   return { shown: say("shown"), laws, spoken: [say("spoken"), ...law].join(" "), lines: [...about, ...reply.facts.flatMap((id) => facts[id]!.en)] };
 }
