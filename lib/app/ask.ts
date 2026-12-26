@@ -1,6 +1,7 @@
 /** The phone's side of a question: record it, turn it into text, and get the answer. */
 import { answerFrom, type Answer, type Reply } from "../rules/answer";
 import type { AskBody } from "./ask_body";
+import { compareQuestion } from "./compare_question";
 import type { Result } from "./result";
 
 export type AskProblem = "mic_blocked" | "mic_failed" | "nothing_heard" | "listen_failed" | "ask_failed" | "too_many" | "daily_cap";
@@ -74,8 +75,10 @@ export async function hear(audio: Blob): Promise<string> {
   return text;
 }
 
-/** Null when the ticket does not say. The figures are filled in here, from the result on the screen. */
+/** Null when the ticket does not say. A question about a rate from elsewhere is answered here and not sent. The figures are filled in here, from the result on the screen. */
 export async function ask(body: AskBody, result: Result): Promise<Answer | null> {
+  const compared = compareQuestion(body.question, result);
+  if (compared !== undefined) return compared;
   const { answer } = (await send("/api/ask", JSON.stringify(body), "ask_failed")) as { answer?: Reply | null };
   if (answer === null) return null;
   try {

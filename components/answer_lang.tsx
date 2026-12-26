@@ -67,7 +67,7 @@ export function OtherAnswer({ to, lines, laws, about, auto, live }: { to: Transl
       {text && <p lang={text.lang} className="words">{text.shown}</p>}
       {laws.map((row) => <div key={row.id} className="law"><blockquote lang="en">{row.quote}</blockquote><LawSource row={row} /></div>)}
       {note && <p lang={note.lang} className="law-note">{note.shown}</p>}
-      {text?.fellBack && <p className="notice">{t(T.translationFailed)}</p>}
+      {text?.fellBack && <p className="notice">{t(text.fellBack.endsWith(": missing") ? T.notTranslated : T.translationFailed)}</p>}
       {canSpeak ? <PlayButton key={spoken} text={spoken} lang={lang} about={about} auto={auto} live={live} /> : <p className="hint">{t(T.noVoiceInLang)}</p>}
       {text && !text.fellBack && <p className="hint machine"><span lang={machine.lang}>{machine.shown}</span> {t(T.machineTranslated)}</p>}
     </>

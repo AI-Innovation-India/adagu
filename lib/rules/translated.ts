@@ -6,7 +6,7 @@
 import data from "../../data/translations.json";
 import { formatDate, LONG_MONTHS } from "./dates";
 import { formatRupees, type Rate } from "./interest";
-import { EN, type LineKey } from "./lines_en";
+import { ENGLISH, type LineKey } from "./lines_en";
 
 export const TRANSLATED = ["hi", "te", "kn"] as const;
 export type TranslatedLang = (typeof TRANSLATED)[number];
@@ -112,12 +112,12 @@ export const SAVED = data.lines as Translations;
 /** The answer in this language, or all of it in English if one sentence cannot be used. */
 export function answerIn(lang: TranslatedLang, lines: readonly Line[], saved: Translations = SAVED): AnswerText {
   for (const { key } of lines) {
-    const fault = checkTranslation(EN[key], saved[lang][EN[key]], lang);
+    const fault = checkTranslation(ENGLISH[key], saved[lang][ENGLISH[key]], lang);
     if (!fault) continue;
     console.info(`translation: ${lang} ${key} not used (${fault}), answered in English`);
-    const english = (l: Line) => EN[l.key];
+    const english = (l: Line) => ENGLISH[l.key];
     return { lang: "en", shown: say(lines, english, "en", "shown"), spoken: say(lines, english, "en", "spoken"), fellBack: `${key}: ${fault}` };
   }
-  const own = (l: Line) => saved[lang][EN[l.key]]!;
+  const own = (l: Line) => saved[lang][ENGLISH[l.key]]!;
   return { lang, shown: say(lines, own, lang, "shown"), spoken: say(lines, own, lang, "spoken"), fellBack: null };
 }

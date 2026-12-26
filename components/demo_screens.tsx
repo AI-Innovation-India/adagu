@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
 import type { SavedQuestion } from "../lib/app/demo_questions";
+import type { Rate } from "../lib/rules/interest";
 import type { Draft } from "../lib/app/draft";
 import { homeCards } from "../lib/app/home";
 import type { SavedTicket } from "../lib/app/store";
@@ -39,7 +40,7 @@ export function DemoList({ documents }: { documents: { id: string; kind: Documen
  * The same result and confirm screens as a real ticket, from a saved reading. The result comes first,
  * and a reload stays on it; the check form is one tap away. Nothing is stored.
  */
-export function DemoTicket({ draft: initial, photos: urls, saved }: { draft: Draft; photos: string[]; saved: readonly SavedQuestion[] }) {
+export function DemoTicket({ draft: initial, photos: urls, saved, example }: { draft: Draft; photos: string[]; saved: readonly SavedQuestion[]; example?: Rate }) {
   const { t } = useLang();
   const [draft, setDraft] = useState(initial);
   const [owner, setOwner] = useState("");
@@ -77,7 +78,7 @@ export function DemoTicket({ draft: initial, photos: urls, saved }: { draft: Dra
   return (
     <main>
       <a href="?screen=check" className="see-read" onClick={(event) => { event.preventDefault(); fromResult.current = true; openScreen("check"); }}>{t(T.seeRead)}</a>
-      <SafeResult draft={draft} asOf={DEMO_DATE} speak={justConfirmed} saved={saved} />
+      <SafeResult draft={draft} asOf={DEMO_DATE} speak={justConfirmed} saved={saved} example={example} />
       <div className="buttons after">
         <Link href="/demo" className="button">{t(T.otherSample)}</Link>
       </div>

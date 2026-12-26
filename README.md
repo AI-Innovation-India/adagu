@@ -7,6 +7,7 @@ Adagu is a Tamil-first mobile web app for people who have pledged gold. You phot
 - the interest owed today and the total to pay
 - the redemption deadline, or the date the next interest slab starts
 - how much you save by paying before that date
+- how the interest compares with a rate you were quoted elsewhere
 
 Answers are spoken in Tamil, and can also be shown and spoken in Hindi, Telugu and Kannada. It is being built for the Sarvam Year-End Hackathon, December 2026, and is not finished.
 
@@ -25,6 +26,16 @@ If a result cannot be shown, the app shows a Recalculate button and adds one to 
 On a result you can ask about that ticket, by voice (up to 20 seconds) or by typing. Saaras turns speech into text. Sarvam-105B then picks which of the ticket's computed facts and `data/laws.json` rows answer it, and words the facts around placeholders. Code fills in every amount and date, shows law rows word for word, and uses our own sentence if the model's wording fails a check. If nothing answers the question, the app says "this ticket doesn't tell me that". Gold prices, bank rates and advice are never answered. A question that names a relative ("அம்மாவோட சீட்டு") is answered about the open ticket and says so first. A relative's loan, a neighbour's or friend's ticket, and "my second ticket" are refused by code before the model is asked. [docs/m07-questions.md](docs/m07-questions.md) has twenty test questions with their answers.
 
 A few questions are answered by rule (`lib/app/by_rule.ts`), without asking the model: interest taken in advance (s.7(2), pawn tickets only) and, on a letter, interest only or full amount, this month's interest, next month, what paying early saves, and a fall in the gold price. That last one quotes the letter's own clause, so the photo must include the terms at the bottom of the page. "This loan" and "loan" alone always mean the open document.
+
+## Comparing a rate
+
+On any result you can type a rate you were quoted elsewhere, per month or per year. `lib/rules/compare.ts` works out simple interest on the same principal for the same days, with a year as 365 days and a monthly rate counted 12 times, and shows the difference from what your document charges. It takes 0.1% to 60% a year, or the same per month, and shows no figure for anything else. No rate is suggested and no bank is named. The typed rate is not saved and does not leave the phone.
+
+The comparison leaves out processing fees, valuation charges and the cost of moving the gold, and the screen says so. It also says that moving the loan now does not reduce interest already owed. Many pawn tickets charge by the month while the comparison counts days, so part of a difference can come from that; the screen says this too.
+
+A question such as "bank-la 9% na evvalavu?" is answered the same way by rule (`lib/app/compare_question.ts`), on the phone. A typed one is not sent anywhere. A spoken one goes to Saaras to become text, and if you press Listen, the answer's sentence, rate included, is sent to be spoken. If the question does not say per month or per year and the rate could be either, the app asks. These answers are not translated yet: with Hindi, Telugu or Kannada chosen, they are in English.
+
+Sample L3 has one made-up rate, labelled as an example.
 
 ## Languages
 

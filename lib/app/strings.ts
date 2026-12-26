@@ -257,6 +257,7 @@ export const T = {
   answerLangNote: { ta: "சீட்டுகளைத் தமிழிலும் ஆங்கிலத்திலும் மட்டுமே படிக்க முடியும். பதிலை இந்தி, தெலுங்கு, கன்னடத்திலும் கேட்கலாம்.", en: "Documents are read in Tamil and English only. Spoken answers are also in Hindi, Telugu and Kannada." },
   machineTranslated: { ta: "இயந்திர மொழிபெயர்ப்பு; அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை.", en: "Machine translated, not reviewed by a native speaker." },
   translationFailed: { ta: "மொழிபெயர்ப்பு எங்கள் சரிபார்ப்பில் தேறவில்லை. அதனால் பதில் ஆங்கிலத்தில் உள்ளது.", en: "The translation failed our check, so this answer is in English." },
+  notTranslated: { ta: "இந்தப் பதில் இன்னும் மொழிபெயர்க்கப்படவில்லை. அதனால் ஆங்கிலத்தில் உள்ளது.", en: "This answer has not been translated yet, so it is in English." },
   noVoiceInLang: { ta: "இந்த மாதிரிப் பதிலுக்கு இந்த மொழியில் சேமித்த குரல் இல்லை.", en: "This sample answer has no saved voice in this language." },
   lawPlace: { ta: "இந்தச் சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "The law shown here is for Tamil Nadu only." },
   readsOnly: { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ள சீட்டுகளையும் கடிதங்களையும் மட்டுமே படிக்க முடியும்.", en: "Only tickets and letters in Tamil and English can be read." },
@@ -274,5 +275,32 @@ export const T = {
 } as const satisfies Record<string, Text>;
 
 /** Puts already worked-out values into a sentence. */
+/** Comparing with a rate the person was quoted elsewhere. */
+export const COMPARE = {
+  title: { ta: "வேறு இடத்து வட்டியுடன் ஒப்பிடுங்கள்", en: "Compare with a rate from elsewhere" },
+  onPhone: { ta: "நீங்கள் எழுதும் விகிதம் இந்த ஃபோனை விட்டு வெளியே போகாது.", en: "The rate you type here does not leave this phone." },
+  rate: { ta: "அங்கே சொன்ன வட்டி விகிதம் (%)", en: "The rate they told you (%)" },
+  unit: { ta: "அந்த வட்டி எதற்கு?", en: "That rate is" },
+  go: { ta: "ஒப்பிடு", en: "Compare" },
+  example: { ta: "உதாரணம்: {rate}% {unit}", en: "Example: {rate}% {unit}" },
+  exampleTag: { ta: "உதாரணம் மட்டும். எந்த வங்கியின் விகிதமும் அல்ல.", en: "Only an example. Not any bank's rate." },
+  badRate: { ta: "இந்த விகிதத்தை ஒப்பிட முடியாது. ஆண்டுக்கு 0.1% முதல் 60% வரை, அல்லது மாதத்துக்கு 5% வரை எழுதுங்கள். மாதமா, ஆண்டா என்றும் பாருங்கள்.", en: "This rate cannot be compared. Type 0.1% to 60% a year, or up to 5% a month. Check whether it is monthly or yearly too." },
+  /** Also spoken, so it has no digits. */
+  badRateSaid: { ta: "இந்த விகிதத்தை ஒப்பிட முடியாது. ஆண்டுக்கு அறுபது சதவீதம் வரை, அல்லது மாதத்துக்கு ஐந்து சதவீதம் வரை உள்ள விகிதத்தைக் கேளுங்கள்.", en: "This rate cannot be compared. Ask about a rate up to sixty per cent a year, or five per cent a month." },
+  noUnit: { ta: "மாதத்துக்கா, ஆண்டுக்கா என்று தேர்ந்தெடுங்கள்.", en: "Choose per month or per year." },
+  whichUnit: { ta: "அந்த வட்டி மாதத்துக்கா, ஆண்டுக்கா? அதையும் சேர்த்து மீண்டும் கேளுங்கள்.", en: "Is that rate for a month or for a year? Ask again and say which." },
+  noDays: { ta: "கடன் வாங்கி இன்னும் ஒரு நாள் கூட ஆகவில்லை. அதனால் ஒப்பிட எதுவும் இல்லை.", en: "The loan is not a day old yet, so there is nothing to compare." },
+  less: { ta: "அங்கே இதே நாட்களுக்கு வட்டி இவ்வளவு குறைவு", en: "For the same days, interest there would be less by" },
+  more: { ta: "அங்கே இதே நாட்களுக்கு வட்டி இவ்வளவு அதிகம்", en: "For the same days, interest there would be more by" },
+  same: { ta: "இதே நாட்களுக்கு இரண்டு வட்டியும் ஒன்றே", en: "For the same days, the interest is the same" },
+  hereTicket: { ta: "இந்தச் சீட்டின்படி வட்டி", en: "Interest on this ticket" },
+  hereLetter: { ta: "இந்தக் கடிதத்தின்படி வட்டி", en: "Interest on this letter" },
+  there: { ta: "{unit} {rate}% என்றால் வட்டி", en: "Interest at {rate}% {unit}" },
+  byMonth: { ta: "இந்தச் சீட்டு மாதக் கணக்கில் வட்டி போடுகிறது; ஒப்பீடு நாள் கணக்கில் போடுகிறது.", en: "This ticket charges by the month; the comparison counts days." },
+  owedStays: { ta: "இதுவரை ஆன வட்டி, இப்போது வேறு இடத்துக்கு மாற்றினாலும் குறையாது.", en: "Moving the loan now does not reduce the interest already owed here." },
+  leavesOut: { ta: "இந்த ஒப்பீட்டில் செயலாக்கக் கட்டணம், நகை மதிப்பீட்டுக் கட்டணம், நகையை மாற்றும் செலவு சேரவில்லை.", en: "This comparison leaves out processing fees, valuation charges and the cost of moving the gold." },
+  askLender: { ta: "புதிதாகக் கடன் தருபவரிடம் எல்லாக் கட்டணங்களையும் கேளுங்கள்.", en: "Ask the new lender for their full charges." },
+} satisfies Record<string, Text>;
+
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])).replace(/\b1 (day|month|second)s\b/g, "1 $1");

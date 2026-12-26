@@ -5,11 +5,12 @@ import type { LetterResult, Result, TicketResult } from "../lib/app/result";
 import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation";
-import { formatRupees } from "../lib/rules/interest";
+import { formatRupees, type Rate } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import type { NextStep } from "../lib/rules/next_step";
 import { AnswerLangPicker, AnswerLangProvider } from "./answer_lang";
 import { AskCard } from "./ask_card";
+import { CompareCard } from "./compare_card";
 import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
 import { Law } from "./law";
@@ -94,10 +95,11 @@ function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResu
   );
 }
 
-export const ResultView = (props: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) =>
+interface Props { result: Result; speak?: boolean; saved?: readonly SavedQuestion[]; example?: Rate }
+export const ResultView = (props: Props) =>
   <AnswerLangProvider><ResultBody {...props} /></AnswerLangProvider>;
 
-function ResultBody({ result, speak = false, saved = [] }: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) {
+function ResultBody({ result, speak = false, saved = [], example }: Props) {
   const { t, lang } = useLang();
   const { live, demo } = useSite();
   const { facts, asOf, interest, notes } = result;
@@ -127,6 +129,7 @@ function ResultBody({ result, speak = false, saved = [] }: { result: Result; spe
       </Figure>
       {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <><NextSlab result={result} /><LoanEnds result={result} /></>}
       {waiting && <Waiting step={result.step!} asOf={asOf} />}
+      <CompareCard key={`compare ${asOf}`} result={result} example={example} />
       {(live || demo) && <AskCard key={asOf} result={result} saved={saved} />}
       {notes.flags.length > 0 && (
         <section className="flags">
