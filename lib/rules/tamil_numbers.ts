@@ -65,6 +65,14 @@ export function spokenDate(date: string): string {
 
 export const spokenDays = (n: number) => `${counting(n)} ${n === 1 ? "நாள்" : "நாட்கள்"}`;
 
+/** A rate such as "1.25": "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்". */
+export function spokenPercent(rate: string): string {
+  const [whole = "", part] = rate.split(".");
+  if (!/^\d{1,7}$/.test(whole) || (part !== undefined && !/^\d+$/.test(part))) throw new RangeError("needs a plain decimal");
+  const said = part === undefined ? counting(Number(whole)) : `${tamilNumber(Number(whole))} புள்ளி ${[...part].map((d) => tamilNumber(Number(d))).join(" ")}`;
+  return `${said} சதவீதம்`;
+}
+
 /** Our own finished text, with every amount and count in words. Each count in it stands before a noun. */
 export const spokenText = (text: string) => text
   .replace(/₹([\d,]+)\.(\d{2})/g, (_, whole: string, paise: string) => spokenRupees(Number(whole.replaceAll(",", "") + paise)))

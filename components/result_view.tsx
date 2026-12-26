@@ -7,10 +7,12 @@ import { notesSpeech } from "../lib/rules/explanation";
 import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import type { NextStep } from "../lib/rules/next_step";
+import { AskCard } from "./ask_card";
 import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton } from "./play_button";
+import { useSite } from "./site";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
 function Figure({ label, value, asOf, children, className = "", id }: {
@@ -73,6 +75,7 @@ function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResu
 
 export function ResultView({ result, speak = false }: { result: Result; speak?: boolean }) {
   const { t, lang } = useLang();
+  const { live } = useSite();
   const { facts, asOf, interest, notes } = result;
   const unit = result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!;
   const warnings = notesSpeech(result);
@@ -96,6 +99,7 @@ export function ResultView({ result, speak = false }: { result: Result; speak?: 
       </Figure>
       {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <NextSlab result={result} />}
       {result.step && <Waiting step={result.step} asOf={asOf} />}
+      {live && <AskCard key={asOf} result={result} />}
       {notes.flags.length > 0 && (
         <section className="flags">
           <h2>{t(T.thingsToKnow)}</h2>

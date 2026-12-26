@@ -4,6 +4,7 @@ import type { Text } from "../rules/flags";
 import type { RuleProblem } from "../rules/interest";
 import type { RateUnit } from "../rules/normalise";
 import type { Convention } from "../rules/pawn";
+import type { AskProblem } from "./ask";
 import type { Issue } from "./draft";
 import type { ReadProblem, Step } from "./photo";
 
@@ -101,7 +102,35 @@ export const LOOKS_LIKE: Record<DocumentKind, { ask: Text; button: Text }> = {
   },
 };
 
+export const NOT_TOLD: Record<DocumentKind, Text> = {
+  pawn_ticket: { ta: "இந்தச் சீட்டு அதைச் சொல்லவில்லை.", en: "This ticket doesn't tell me that." },
+  gold_loan_letter: { ta: "இந்தக் கடிதம் அதைச் சொல்லவில்லை.", en: "This letter doesn't tell me that." },
+};
+export const ASK_PROBLEM: Record<AskProblem, Text> = {
+  mic_blocked: { ta: "மைக்கைப் பயன்படுத்த அனுமதி இல்லை. உலாவி அமைப்பில் மைக்கை அனுமதிக்கவும், அல்லது கேள்வியை எழுதவும்.", en: "The microphone is blocked. Allow it in the browser settings, or type your question." },
+  mic_failed: { ta: "மைக்கைத் திறக்க முடியவில்லை. கேள்வியை எழுதிக் கேட்கலாம்.", en: "The microphone could not be opened. You can type your question." },
+  nothing_heard: { ta: "எதுவும் கேட்கவில்லை. ஃபோனுக்கு அருகில் மீண்டும் பேசுங்கள்.", en: "Nothing was heard. Speak again, close to the phone." },
+  listen_failed: { ta: "உங்கள் பேச்சைப் புரிந்துகொள்ள முடியவில்லை. மீண்டும் முயற்சி செய்யவும், அல்லது கேள்வியை எழுதவும்.", en: "Your voice could not be turned into text. Try again, or type your question." },
+  ask_failed: { ta: "இப்போது பதில் சொல்ல முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் கேளுங்கள்.", en: "The question could not be answered right now. Try again in a moment." },
+  too_many: TOO_MANY,
+  daily_cap: { ta: "இன்று கேட்கக்கூடிய கேள்விகளின் எண்ணிக்கை முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள். இந்தத் திரையில் உள்ள கணக்கு சரியானதே.", en: "Today's free questions are all used up. Please come back tomorrow. The figures on this screen are still right." },
+};
+
 export const T = {
+  askTitle: { ta: "இதைப் பற்றிக் கேளுங்கள்", en: "Ask about this" },
+  askSpeak: { ta: "பேசிக் கேளுங்கள்", en: "Ask by voice" },
+  askStop: { ta: "பேசி முடித்தேன்", en: "I'm done" },
+  askSeconds: { ta: "கேட்கிறேன்… {n} / {most} நொடி", en: "Listening… {n} of {most} seconds" },
+  askStarting: { ta: "மைக் திறக்கிறது…", en: "Opening the microphone…" },
+  askHearing: { ta: "உங்கள் கேள்வியைப் புரிந்துகொள்கிறேன்…", en: "Working out what you said…" },
+  askThinking: { ta: "பதில் தேடுகிறேன்…", en: "Finding the answer…" },
+  askOrType: { ta: "அல்லது எழுதிக் கேளுங்கள்", en: "Or type your question" },
+  askType: { ta: "உங்கள் கேள்வி", en: "Your question" },
+  askExample: { ta: "இன்று மொத்தம் எவ்வளவு?", en: "How much is it today?" },
+  askSend: { ta: "கேள்", en: "Ask" },
+  askYou: { ta: "உங்கள் கேள்வி", en: "You asked" },
+  askCan: { ta: "வட்டி, மொத்தத் தொகை, தேதிகள் பற்றிக் கேட்கலாம்.", en: "You can ask about the interest, the total and the dates." },
+  askPrivacy: { ta: "உங்கள் குரல், கேள்வி, இந்தத் தொகைகள், தேதிகள் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களைச் சொல்ல வேண்டாம்.", en: "Your voice, your question and these amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't say anyone's name." },
   tagline: { ta: "அடகு நகைக்கு எவ்வளவு வட்டி, எப்போது கடைசித் தேதி என்று பாருங்கள்.", en: "See the interest and the last date for your pledged gold." },
   myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
   noTickets: { ta: "இன்னும் சீட்டு எதுவும் இல்லை. உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுத்துத் தொடங்குங்கள்.", en: "No tickets yet. Start with a photo of your pawn ticket or gold loan letter." },

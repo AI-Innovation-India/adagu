@@ -46,6 +46,11 @@ async function voiceFor(text: string, saved: Record<string, string> | null): Pro
 
 /** The button that is speaking or about to, so that only one voice is heard at a time. */
 let active: { stop: () => void } | null = null;
+/** Silences whatever is speaking, or about to. */
+export function stopVoice() {
+  active?.stop();
+  active = null;
+}
 
 /** Speaks Tamil text. `about` names what it belongs to when a screen has several buttons.
  *  `auto` starts it without a press; if the browser refuses, the button is still there. */

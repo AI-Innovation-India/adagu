@@ -1,0 +1,176 @@
+/**
+ * Answers to a person's question. Code works out every fact and writes one sentence for each. A model
+ * may only choose facts and law rows and reword our sentences around placeholders; checkAnswer decides
+ * whether its wording is used.
+ */
+import type { Result } from "../app/result";
+import { CONVENTION, UNIT } from "../app/strings";
+import { formatDate } from "./dates";
+import { CLAIM, fillIn, NUMBER_WORD, placeholders, UNIT_WORD, type Value } from "./explanation";
+import { formatRupees } from "./interest";
+import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
+import type { Rate } from "./interest";
+import { spokenDate, spokenDays, spokenPercent, spokenRupees, spokenText } from "./tamil_numbers";
+import { STEP_LINES } from "./templates_ta";
+import { clean } from "./text";
+
+export const FACT_IDS = [
+  "PRINCIPAL", "PAWN_DATE", "LOAN_DATE", "RATE", "COUNTING", "DAYS_SO_FAR", "INTEREST", "TOTAL",
+  "DEADLINE", "DEADLINE_TODAY", "DEADLINE_PASSED", "DAYS_LEFT", "PER_DAY", "PER_30_DAYS",
+  "SAVING", "SAVING_TODAY", "INTEREST_LATER", "HIGHER_RATE_FROM", "NEXT_RATE_FROM", "PROCESSING_FEE",
+] as const;
+export type FactId = (typeof FACT_IDS)[number];
+
+export interface Fact {
+  /** For the model, in English. */
+  meaning: string;
+  /** Our own sentence, used whenever the model's wording is not. */
+  line: string;
+  values: Record<string, Value>;
+}
+export type Facts = Partial<Record<FactId, Fact>>;
+
+const rupees = (paise: number): Value => ({ shown: formatRupees(paise), spoken: spokenRupees(paise) });
+const date = (iso: string): Value => ({ shown: formatDate(iso, "ta"), spoken: spokenDate(iso) });
+const days = (n: number): Value => ({ shown: `${n} ${n === 1 ? "நாள்" : "நாட்கள்"}`, spoken: spokenDays(n) });
+const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
+
+/** Everything about this ticket or letter that an answer may use. No name, number, shop or item is in it. */
+export function factsFor(result: Result): Facts {
+  const { facts: given, interest, step } = result;
+  const facts: Facts = {
+    PRINCIPAL: { meaning: "the loan amount (principal) the person borrowed", line: "நீங்கள் வாங்கிய கடன் தொகை {PRINCIPAL}.", values: { PRINCIPAL: rupees(given.principalPaise) } },
+    DAYS_SO_FAR: { meaning: "number of days since the loan started", line: "இதுவரை ஆன நாட்கள்: {DAYS_SO_FAR}.", values: { DAYS_SO_FAR: days(interest.daysElapsed) } },
+    INTEREST: { meaning: "interest owed up to today", line: "இன்று வரை வட்டி {INTEREST}.", values: { INTEREST: rupees(interest.interestPaise) } },
+    TOTAL: { meaning: "total to pay today to get the gold back: principal plus interest", line: "அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது {TOTAL}.", values: { TOTAL: rupees(interest.totalPaise) } },
+  };
+  if (step?.kind === "daily") {
+    facts.PER_DAY = { meaning: "interest added for each day of waiting", line: "ஒரு நாளுக்குக் கூடும் வட்டி {PER_DAY}.", values: { PER_DAY: rupees(step.perDayPaise) } };
+    facts.PER_30_DAYS = { meaning: "interest added if the person waits one more month (30 days)", line: STEP_LINES.per_month.ta, values: { PER_30_DAYS: rupees(step.per30DaysPaise) } };
+  } else if (step) {
+    if (step.daysUntil === 1) facts.SAVING_TODAY = { meaning: "money saved by paying today, because interest goes up tomorrow", line: STEP_LINES.pay_today.ta, values: { SAVE: rupees(step.savingPaise) } };
+    else facts.SAVING = { meaning: "the last date to pay before interest goes up, and the money saved by paying by then", line: STEP_LINES.pay_by.ta, values: { PAY_BY: date(step.payBy), SAVE: rupees(step.savingPaise) } };
+    facts.INTEREST_LATER = { meaning: "the date the interest next goes up, and the whole interest if paid on that date", line: "{RISE_DATE} அன்று கட்டினால் வட்டி {INTEREST_LATER} ஆகும்.", values: { RISE_DATE: date(step.starts), INTEREST_LATER: rupees(step.interestFromStartPaise) } };
+  }
+  if (result.kind === "gold_loan_letter") {
+    const { slabs, processingFeePaise } = result.facts;
+    const { next, slabIndex } = result.interest;
+    facts.LOAN_DATE = { meaning: "the date the loan was taken", line: "கடன் வாங்கிய தேதி {LOAN_DATE}.", values: { LOAN_DATE: date(given.startDate) } };
+    facts.RATE = { meaning: "the interest rate (per cent) charged on this loan now", line: "இப்போதைய வட்டி விகிதம் {RATE}.", values: { RATE: rate(slabs[slabIndex]!) } };
+    facts.PROCESSING_FEE = { meaning: "the processing charge printed on the letter", line: "கடிதத்தில் உள்ள செயலாக்கக் கட்டணம் {PROCESSING_FEE}.", values: { PROCESSING_FEE: rupees(processingFeePaise) } };
+    if (next) {
+      const values = { NEXT_SLAB_DATE: date(next.starts), NEXT_RATE: rate(slabs[slabIndex + 1]!) };
+      if (next.dearer) facts.HIGHER_RATE_FROM = { meaning: "the date a higher interest rate starts, and that rate", line: "{NEXT_SLAB_DATE} முதல் அதிக வட்டி விகிதம் வரும்: {NEXT_RATE}.", values };
+      else facts.NEXT_RATE_FROM = { meaning: "the date the next interest rate starts, and that rate", line: "{NEXT_SLAB_DATE} முதல் அடுத்த வட்டி விகிதம்: {NEXT_RATE}.", values };
+    }
+    return facts;
+  }
+  const { deadline, daysLeft } = result.window;
+  const counting = CONVENTION[result.facts.convention].ta.replace(/\.$/, "");
+  facts.PAWN_DATE = { meaning: "the date the jewel was pawned", line: "அடகு வைத்த தேதி {PAWN_DATE}.", values: { PAWN_DATE: date(given.startDate) } };
+  facts.RATE = { meaning: "the interest rate (per cent) charged on this ticket", line: "சீட்டில் உள்ள வட்டி விகிதம் {RATE}.", values: { RATE: rate(result.facts) } };
+  facts.COUNTING = { meaning: "the way the ticket says interest is counted", line: "வட்டி கணக்கிடும் முறை: {COUNTING}.", values: { COUNTING: { shown: counting, spoken: spokenText(counting) } } };
+  const values = { DEADLINE: date(deadline) };
+  if (daysLeft < 0) facts.DEADLINE_PASSED = { meaning: "the last date to redeem the jewel, which has already passed", line: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது முடிந்துவிட்டது.", values };
+  else if (daysLeft === 0) facts.DEADLINE_TODAY = { meaning: "the last date to redeem the jewel, which is today", line: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது இன்றுதான்.", values };
+  else {
+    facts.DEADLINE = { meaning: "the last date to redeem the jewel", line: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}.", values };
+    facts.DAYS_LEFT = { meaning: "how many days are left until the last date to redeem the jewel", line: "கடைசித் தேதிக்கு இன்னும் {DAYS_LEFT} இருக்கிறது.", values: { DAYS_LEFT: days(daysLeft) } };
+  }
+  return facts;
+}
+
+/** The law rows an answer may quote. None for a letter, and not the one-year row if a longer period was agreed. */
+export const lawsFor = (result: Result, laws: readonly LawRow[] = LAWS): LawRow[] =>
+  result.kind === "gold_loan_letter" ? [] : laws.filter((row) => row.verified && !(row.id === "act-11-1" && result.facts.agreedMonths !== null));
+
+// ---- the check on a model's wording ----
+
+/** What a sentence must say for its values to mean what we computed. */
+const ABOUT: Record<FactId, RegExp> = {
+  PRINCIPAL: /(?:கடன்|அசல்)[^{]*\{PRINCIPAL/u,
+  PAWN_DATE: /அடகு[^{]*\{PAWN_DATE/u,
+  LOAN_DATE: /கடன்[^{]*\{LOAN_DATE/u,
+  RATE: /விகித[^{]*\{RATE/u,
+  COUNTING: /கணக்கிடு[^{]*\{COUNTING/u,
+  DAYS_SO_FAR: /இதுவரை[^{]*\{DAYS_SO_FAR/u,
+  INTEREST: /^(?=.*வரை).*வட்டி[^{]*\{INTEREST\}/u,
+  TOTAL: /மொத்த[^{]*\{TOTAL/u,
+  DEADLINE: /கடைசி[^{]*\{DEADLINE/u,
+  DEADLINE_TODAY: /கடைசி[^{]*\{DEADLINE\}.*இன்று/u,
+  DEADLINE_PASSED: /கடைசி[^{]*\{DEADLINE\}.*முடிந்துவிட்டது/u,
+  DAYS_LEFT: /கடைசி.*இன்னும் \{DAYS_LEFT/u,
+  PER_DAY: /நாளு.*(?:வட்டி|கூடு)/u,
+  PER_30_DAYS: /மாத.*\{PER_30_DAYS\}.*(?:கூடு|சேரு)/u,
+  SAVING: /\{PAY_BY\}-க்குள்.*\{SAVE\}.*மிச்ச/u,
+  SAVING_TODAY: /இன்றே.*\{SAVE\}.*மிச்ச/u,
+  INTEREST_LATER: /\{RISE_DATE\} அன்று கட்டினால்[^{]*வட்டி[^{]*\{INTEREST_LATER/u,
+  HIGHER_RATE_FROM: /\{NEXT_SLAB_DATE\} முதல்[^{]*அதிக[^{]*விகித[^{]*\{NEXT_RATE/u,
+  NEXT_RATE_FROM: /\{NEXT_SLAB_DATE\} முதல்[^{]*விகித[^{]*\{NEXT_RATE/u,
+  PROCESSING_FEE: /கட்டண[^{]*\{PROCESSING_FEE/u,
+};
+/** Advice, a yes or no, prices and banks are never the model's to state. */
+const NOT_ITS_JOB = /விலை|வங்கி|பேங்க்|சந்தை|நல்லது|நல்ல |சிறந்த|வேண்டாம்|இல்லை|கூடாது|கட்டாம|தேவை|லாம்(?![\p{L}\p{M}])|முடியும்|ஆம்(?![\p{L}\p{M}])/u;
+const MOST_WORDS = 12;
+
+export type AnswerRejection = "wrong_shape" | "not_plain_tamil" | "has_number" | "forbidden_claim" | "wrong_placeholders" | "wrong_meaning";
+export type CheckedAnswer = { ok: true; sentences: string[] } | { ok: false; reason: AnswerRejection };
+
+/** One sentence for each chosen fact, saying what that fact is and nothing more. */
+export function checkAnswer(facts: Facts, chosen: readonly FactId[], raw: unknown): CheckedAnswer {
+  const reject = (reason: AnswerRejection): CheckedAnswer => ({ ok: false, reason });
+  if (!Array.isArray(raw) || raw.length !== chosen.length || !raw.every((s) => typeof s === "string" && s.length <= 200)) return reject("wrong_shape");
+  const outside = (s: string) => s.replace(/\{[^{}]*\}/g, " ");
+  // Before clean(), which turns Tamil numerals into Western ones.
+  if (raw.some((s: string) => /\p{N}/u.test(outside(s)))) return reject("has_number");
+  const sentences = raw.map((s: string) => clean(s).replace(/ ([.,;!?])/g, "$1")).map((s) => (/[.!?]$/.test(s) ? s : `${s}.`));
+  for (const [i, s] of sentences.entries()) {
+    const id = chosen[i]!;
+    const plain = outside(s);
+    const words = plain.split(/[^\p{Script=Tamil}]+/u).filter(Boolean);
+    if (/[.!?]\s/.test(s) || words.length > MOST_WORDS || /\?/.test(s)) return reject("wrong_shape");
+    if (words.some((w) => NUMBER_WORD.test(w))) return reject("has_number");
+    if (/[^\p{Script=Tamil}\s.,;:!'"“”‘’()-]/u.test(plain) || UNIT_WORD.test(plain)) return reject("not_plain_tamil");
+    if (CLAIM.test(plain) || NOT_ITS_JOB.test(plain)) return reject("forbidden_claim");
+    const [used, wanted] = [placeholders(s), Object.keys(facts[id]?.values ?? {})];
+    if (used.length !== wanted.length || !wanted.every((p) => used.includes(p))) return reject("wrong_placeholders");
+    const glued = /[\p{L}\p{M}]\{|\}[\p{L}\p{M}{]/u.test(s) || /\}-(?!க்குள்)/u.test(s);
+    const passed = /முடிந்து|கடந்து|தாண்டி/u.test(plain);
+    if (glued || !ABOUT[id].test(s) || passed !== (id === "DEADLINE_PASSED")) return reject("wrong_meaning");
+    if (id !== "TOTAL" && /மொத்த/u.test(plain)) return reject("wrong_meaning");
+  }
+  return { ok: true, sentences };
+}
+
+// ---- the answer on the phone ----
+
+/** What the server sends back. Every value is filled in on the phone, from its own copy of the facts. */
+export interface Reply {
+  facts: FactId[];
+  sentences: string[];
+  laws: string[];
+}
+export interface Answer {
+  /** Always Tamil. Empty when only the law answers the question. */
+  shown: string;
+  laws: LawRow[];
+  spoken: string;
+}
+
+/** Throws if the reply does not fit this ticket, so nothing half-filled is ever shown. */
+export function answerFrom(result: Result, reply: Reply): Answer {
+  const facts = factsFor(result);
+  const laws = reply.laws.map((id) => {
+    const row = lawsFor(result).find((r) => r.id === id);
+    if (!row) throw new Error("a law row that does not apply");
+    return row;
+  });
+  const values = Object.assign({}, ...reply.facts.map((id) => {
+    if (!facts[id]) throw new Error("a fact this ticket does not have");
+    return facts[id].values;
+  })) as Record<string, Value>;
+  if (reply.sentences.length === 0 && laws.length === 0) throw new Error("an empty answer");
+  const say = (as: keyof Value) => fillIn(reply.sentences, { values }, as);
+  const law = laws.length > 0 ? [spokenText([...laws.map((row) => row.plain_ta), LEGAL_NOTICE.ta].join(" "))] : [];
+  return { shown: say("shown"), laws, spoken: [say("spoken"), ...law].filter(Boolean).join(" ") };
+}

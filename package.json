@@ -12,6 +12,7 @@
     "test": "vitest run",
     "check:bundle": "node scripts/check_bundle.mjs",
     "review:tamil": "tsx scripts/tamil_review.ts",
+    "ask:check": "tsx scripts/ask_check.ts",
     "audio:check": "tsx scripts/audio_check.ts",
     "check:flow": "vitest run tests/confirm_flow.test.tsx",
     "demo:files": "tsx scripts/demo_files.ts",

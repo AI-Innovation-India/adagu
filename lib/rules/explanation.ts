@@ -18,7 +18,7 @@ export interface Explanation {
   values: Partial<Record<Placeholder, Value>>;
 }
 
-const placeholders = (text: string) => [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]!);
+export const placeholders = (text: string) => [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]!);
 
 /** Every placeholder of a case is required; its template uses exactly these. */
 export const REQUIRED = Object.fromEntries(
@@ -72,7 +72,7 @@ export type Rejection =
  * Tamil number words, by how a word starts, in written and spoken forms. Deliberately wide: it also
  * stops ஒரு meaning "a". A wrong rejection costs nothing, because our template is shown instead.
  */
-const NUMBER_WORD = new RegExp(
+export const NUMBER_WORD = new RegExp(
   "^(?:" + [
     "பூஜ்ஜிய", "பூஜ்ய", "சுழிய", "ஒன்று", "ஒன்றா", "ஒன்றே", "ஒன்றி", "ஒண்ணு", "ஒரு", "ஓரு", "ஓர்$", "ஓராயிர", "இரண்ட", "இரண்டு", "ரெண்ட",
     "இருபத", "இருபத்", "இருநூ", "இரட்ட", "இருமட", "மூன்று", "மூன்றா", "மூணு", "மூவாயிர", "மும்மட", "முப்பத", "முந்நூ", "முன்னூ",
@@ -84,8 +84,8 @@ const NUMBER_WORD = new RegExp(
 );
 
 /** Law, loss, auction and refusal are never the model's to state; the only legal sentence is a placeholder. */
-const CLAIM = /சட்ட|விதிமுறை|உரிமை|இழ|பறி|ஏல|விற்|அபராத|தண்ட|முடியாது|முடியாம|கிடைக்காது|தர மாட்டா|போய்விடும்/u;
-const UNIT_WORD = /ரூபாய்|ரூபா|பைசா|காசு|₹|சதவீத|விழுக்காடு|%/u;
+export const CLAIM = /சட்ட|விதிமுறை|உரிமை|இழ|பறி|ஏல|விற்|அபராத|தண்ட|முடியாது|முடியாம|கிடைக்காது|தர மாட்டா|போய்விடும்/u;
+export const UNIT_WORD = /ரூபாய்|ரூபா|பைசா|காசு|₹|சதவீத|விழுக்காடு|%/u;
 
 /** What a sentence must say for its placeholder to mean what we computed. The label comes before the amount. */
 const ABOUT: Partial<Record<Placeholder, RegExp>> = {

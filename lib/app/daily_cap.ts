@@ -10,11 +10,12 @@ import { getCache } from "@vercel/functions";
 import { FAULTS, type Fault } from "./fault";
 import { todayInIndia } from "./result";
 
-export type Capped = "vision" | "voice" | "chat";
+export type Capped = "vision" | "voice" | "chat" | "listen";
 const CAPS = {
   vision: { name: "DAILY_VISION_CAP", normal: 60 },
   voice: { name: "DAILY_VOICE_CAP", normal: 200 },
   chat: { name: "DAILY_CHAT_CAP", normal: 100 },
+  listen: { name: "DAILY_LISTEN_CAP", normal: 100 },
 } as const;
 const KEEP_S = 2 * 24 * 60 * 60;
 const KEEP_KEY_S = 60 * 60;
