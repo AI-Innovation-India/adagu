@@ -1,6 +1,9 @@
 # Private: real documents, raw Sarvam output, banned words. Never commit.
 /private/
 
+# Demo recordings, video and audio. Never commit.
+/Video/
+
 # Secrets
 .env
 .env.*
