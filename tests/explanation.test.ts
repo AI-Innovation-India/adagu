@@ -167,7 +167,7 @@ describe("routes", () => {
   const request = (body: unknown) => new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body), headers: { "x-real-ip": `test-${visitors++}` } });
   function setUp(...replies: (() => Response)[]) {
     const logged: string[] = [];
-    for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => { if (!/^(daily (voice: \d+\/200|chat: \d+\/100)$|Runtime Cache unavailable)/.test(a.join(" "))) logged.push(a.join(" ")); }); // the day's count has its own tests
+    for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => { const line = a.join(" "); if (/^(daily (voice: \d+\/200|chat: \d+\/100)$|Runtime Cache unavailable)/.test(line) || !line.startsWith("{")) return; const l = JSON.parse(line); if (l.step === "request") logged.push([l.route, l.error, l.cause, l.fallback].join(" ")); }); // the day's count and the other steps have their own tests
     vi.stubEnv("SARVAM_API_KEY", "test-key");
     const sent: any[] = [];
     vi.stubGlobal("fetch", async (_: string, init: RequestInit) => { sent.push(JSON.parse(init.body as string)); return replies[Math.min(sent.length, replies.length) - 1]!(); });
@@ -179,17 +179,17 @@ describe("routes", () => {
   test("good model text is used; bad text is tried once more and then replaced by the template", async () => {
     const good = setUp(chat(["இன்று வரை வட்டி 500."]), chat(GOOD));
     expect(await (await explain(request(T1))).json()).toEqual({ sentences: GOOD, source: "model" });
-    expect(good.logged).toEqual(["explain: ticket_open used model"]);
+    expect(good.logged).toEqual(["explain   false"]);
     vi.restoreAllMocks();
     const bad = setUp(chat(["இன்று வரை வட்டி 500."]));
     expect(await (await explain(request(T1))).json()).toEqual({ sentences: templateSentences("ticket_open"), source: "template" });
     expect(bad.sent).toHaveLength(2);
-    expect(bad.logged).toEqual(["explain: ticket_open used template (has_digit)"]);
+    expect(bad.logged).toEqual(["explain  has_digit true"]);
   });
   test("a failed call uses the template", async () => {
     const { logged } = setUp(() => Response.json({}, { status: 500 }));
     expect((await (await explain(request(T1))).json()).source).toBe("template");
-    expect(logged).toEqual(["explain: ticket_open used template (call_failed)"]);
+    expect(logged).toEqual(["explain  call_failed true"]);
   });
   test("only well-formed facts are passed on", async () => {
     const { sent } = setUp(chat(GOOD));
@@ -228,19 +228,19 @@ describe("routes", () => {
       expect([r.status, r.path, r.body]).toEqual([200, "public", "public"]);
       expect(r.sent).toHaveLength(1);
       expect(r.sent[0]).toMatchObject({ text, model: "bulbul:v4-flash", language_code: "ta-IN", enable_preprocessing: false });
-      expect(r.logged).toEqual(["speak: public"]);
+      expect(r.logged).toEqual(["speak   false"]);
     });
     test("a wrong value: falls back to public, and the value is not logged", async () => {
       const r = await play("wrong-model", refused(400), audio("public"));
       expect([r.status, r.path, r.body]).toEqual([200, "public", "public"]);
       expect(r.sent.map((s) => s.model)).toEqual(["wrong-model", "bulbul:v4-flash"]);
-      expect(r.logged).toEqual(["speak: public"]);
+      expect(r.logged).toEqual(["speak   true"]);
     });
     test("a working value: preview, with no public call", async () => {
       const r = await play("some-model", audio("preview"));
       expect([r.status, r.path, r.body]).toEqual([200, "preview", "preview"]);
       expect(r.sent).toHaveLength(1);
-      expect(r.logged).toEqual(["speak: preview"]);
+      expect(r.logged).toEqual(["speak   false"]);
     });
     test("no answer in 10 seconds: falls back to public", async () => {
       const limits: number[] = [];
@@ -254,7 +254,7 @@ describe("routes", () => {
     test("both fail: an error, never silence", async () => {
       const r = await play("some-model", refused(500));
       expect([r.status, r.path]).toEqual([502, null]);
-      expect(r.logged).toEqual(["speak: Sarvam speech failed (500, invalid_request_error)"]);
+      expect(r.logged).toEqual(["speak speech_failed sarvam_error true"]);
     });
     test("text that is not Tamil words is refused", async () => {
       const { sent } = setUp(audio("public"));

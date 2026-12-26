@@ -113,7 +113,7 @@ describe("a question about a rate", () => {
   test("is answered on the phone, and nothing is sent", async () => {
     const send = vi.fn();
     vi.stubGlobal("fetch", send);
-    expect(await ask(askBody("bank-la 9% na evvalavu?", L3), L3)).toEqual(nine);
+    expect(await ask(askBody("bank-la 9% na evvalavu?", L3), L3, "a1b2c3")).toEqual(nine);
     expect(send).not.toHaveBeenCalled();
   });
   test("is translated, with every figure in place", () => {

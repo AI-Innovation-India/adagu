@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import type { Fault } from "../lib/app/fault";
 import { cached, cacheKey } from "../lib/app/store";
 import { T } from "../lib/app/strings";
+import { newTrace, reportFault, tracedFetch } from "../lib/app/trace";
 import type { Text } from "../lib/rules/flags";
 import type { AnswerText } from "../lib/rules/translated";
 import { useLang } from "./lang";
 import { useSite } from "./site";
+import { TraceContext, TraceId } from "./trace";
 
 /** A moment of silence as a WAV. Played inside the tap, it lets iPhones play the real audio once that arrives. */
 function silence(): Blob {
@@ -23,25 +26,25 @@ function silence(): Blob {
 type SpokenLang = "ta" | AnswerText["lang"];
 
 class VoiceError extends Error {
-  constructor(readonly shown: Text) { super("no voice"); }
+  constructor(readonly shown: Text, readonly code: Fault = "voice_failed") { super("no voice"); }
 }
 
 /** From this phone's cache or the server. A demo screen has only its saved files and never asks the server to speak. */
-async function voiceFor(text: string, saved: Record<string, string> | null, lang: SpokenLang): Promise<Blob> {
+async function voiceFor(text: string, saved: Record<string, string> | null, lang: SpokenLang, trace: string): Promise<Blob> {
   if (saved) {
     const file = saved[text];
     if (!file) throw new VoiceError(T.demoNoVoice);
-    const response = await fetch(`/demo-files/${file}`, { signal: AbortSignal.timeout(20_000) });
+    const response = await tracedFetch(trace, "tts", `/demo-files/${file}`, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new VoiceError(T.voiceFailed);
     return response.blob();
   }
   const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
   return cached([keyFor("preview"), keyFor("public")], async () => {
-    const response = await fetch("/api/speak", {
+    const response = await tracedFetch(trace, "tts", "/api/speak", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lang === "ta" ? { text } : { text, lang }), signal: AbortSignal.timeout(45_000),
     });
-    if (response.status === 503 && (await response.json().catch(() => null))?.error === "daily_cap") throw new VoiceError(T.voiceCap);
-    if (!response.ok) throw new VoiceError(response.status === 429 ? T.tooMany : T.voiceFailed);
+    if (response.status === 503 && (await response.json().catch(() => null))?.error === "daily_cap") throw new VoiceError(T.voiceCap, "daily_cap");
+    if (!response.ok) throw response.status === 429 ? new VoiceError(T.tooMany, "too_many") : new VoiceError(T.voiceFailed);
     const path = response.headers.get("X-Voice") === "preview" ? "preview" : "public";
     return { value: await response.blob(), key: keyFor(path) };
   });
@@ -66,6 +69,8 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
   const silent = demoOnly && !voice; // the switch is on, so there is nothing to ask for a voice
   const [problem, setProblem] = useState<Text>(T.voiceFailed);
   const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
+  const within = useContext(TraceContext);
+  const [trace, setTrace] = useState<string | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
   const gone = useRef(false);
@@ -88,6 +93,7 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
     }
     if (active !== me.current) active?.stop();
     active = me.current;
+    const id = within ?? newTrace();
     const audio = (player.current ??= new Audio());
     audio.onended = () => setState("idle");
     try {
@@ -97,7 +103,7 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
         audio.src = quiet;
         audio.onended = null;
         void audio.play().catch(() => {});
-        const blob = await voiceFor(text, voice, lang).finally(() => URL.revokeObjectURL(quiet));
+        const blob = await voiceFor(text, voice, lang, id).finally(() => URL.revokeObjectURL(quiet));
         if (gone.current) return;
         url.current = URL.createObjectURL(blob);
         audio.src = url.current;
@@ -113,6 +119,9 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
       if (gone.current) return;
       setProblem(error instanceof VoiceError ? error.shown : T.voiceFailed);
       setState(blocked ? "idle" : "failed");
+      if (blocked) return;
+      setTrace(id);
+      void reportFault({ trace: id, step: "tts", error: error instanceof VoiceError ? error.code : "voice_failed" });
     }
   };
   useEffect(() => {
@@ -136,6 +145,7 @@ export function PlayButton({ text, about, auto = false, live = false, lang = "ta
       {state === "failed" && problem === T.voiceCap && (
         <div role="alert" className="notice"><p lang="ta">{problem.ta}</p><p lang="en">{problem.en}</p><Link href="/demo" className="button">{t(T.trySample)}</Link></div>
       )}
+      {state === "failed" && trace && <TraceId id={trace} />}
     </>
   );
 }

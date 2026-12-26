@@ -9,6 +9,7 @@
 import { getCache } from "@vercel/functions";
 import { FAULTS, type Fault } from "./fault";
 import { todayInIndia } from "./result";
+import { mark } from "./trace_log";
 
 export type Capped = "vision" | "voice" | "chat" | "listen";
 const CAPS = {
@@ -44,6 +45,7 @@ async function take(what: Capped, calls: number, once?: string): Promise<boolean
   const before = Math.max(typeof shared === "number" ? shared : 0, seen.get(key) ?? 0);
   const cap = capFor(what);
   if (before + calls > cap) {
+    mark({ cap: true });
     console.info(`daily ${what}: ${before}/${cap}, refused`);
     return false;
   }
@@ -74,7 +76,7 @@ async function faultsAt(key: string): Promise<number> {
   return Math.max(typeof shared === "number" ? shared : 0, seen.get(key) ?? 0);
 }
 
-/** One more time that a result could not be shown. A number per day and kind is all that is kept. */
+/** One more time that a step failed on a phone. A number per day and kind is all that is kept. */
 export function countFault(fault: Fault): Promise<void> {
   const mine = queue.then(async () => {
     const key = faultKey(todayInIndia(), fault);
@@ -87,12 +89,12 @@ export function countFault(fault: Fault): Promise<void> {
   return mine;
 }
 
-/** The counts for each of the last 7 days in India, today first. */
-export async function faultCounts(now = Date.now()): Promise<Record<string, Record<Fault, number>>> {
+/** The counts for each of the last 7 days in India, today first. Codes that did not happen are left out. */
+export async function faultCounts(now = Date.now()): Promise<Record<string, Partial<Record<Fault, number>>>> {
   const days = Array.from({ length: FAULT_DAYS }, (_, i) => todayInIndia(new Date(now - i * DAY_MS)));
   return Object.fromEntries(await Promise.all(days.map(async (day) => {
-    const counts = await Promise.all(FAULTS.map(async (fault) => [fault, await faultsAt(faultKey(day, fault))]));
-    return [day, Object.fromEntries(counts)];
+    const counts = await Promise.all(FAULTS.map(async (fault) => [fault, await faultsAt(faultKey(day, fault))] as const));
+    return [day, Object.fromEntries(counts.filter(([, count]) => count > 0))];
   })));
 }
 

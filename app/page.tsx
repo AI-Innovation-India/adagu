@@ -6,6 +6,7 @@ import { useLang } from "../components/lang";
 import { LiveOff, useSite } from "../components/site";
 import { TicketCard } from "../components/ticket_card";
 import { useToday } from "../components/use_today";
+import { FaultTrace } from "../components/trace";
 import { homeCards } from "../lib/app/home";
 import { forgetScan } from "../lib/app/scan_memory";
 import { listTickets, type SavedTicket } from "../lib/app/store";
@@ -30,6 +31,7 @@ export default function Home() {
     <section className="mine">
       <h2 className="list-title">{t(T.myTickets)}</h2>
       {tickets === "failed" && <p role="alert" className="error">{t(T.storageFailed)}</p>}
+      {tickets === "failed" && <FaultTrace step="store" error="storage_failed" />}
       {Array.isArray(tickets) && tickets.length === 0 && <p>{t(T.noTickets)}</p>}
       {Array.isArray(tickets) && today && <ul className="cards">{homeCards(tickets, today).map((card) => <TicketCard key={card.ticket.id} card={card} />)}</ul>}
       <p className="hint">{t(T.onlyOnPhone)}</p>

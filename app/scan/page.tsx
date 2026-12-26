@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLang } from "../../components/lang";
+import { FaultTrace } from "../../components/trace";
 import { NavBar, openTicket, useTicketId } from "../../components/nav";
 import { LiveOff, useSite } from "../../components/site";
 import { Reading, useReader } from "../../components/reading";
@@ -52,6 +53,7 @@ function PhotoPicker({ id, label, hint, photo, onPhoto }: {
         {photo && <button type="button" className="quiet" onClick={() => onPhoto(null)}>{t(T.remove)}</button>}
       </div>
       {problem && <p role="alert" className="error">{t(problem)}</p>}
+      {problem && <FaultTrace step="photo" error="photo_unreadable" />}
     </section>
   );
 }

@@ -3,18 +3,20 @@ import { Component, useEffect, useState, type ReactNode } from "react";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { Rate } from "../lib/rules/interest";
 import { confirmDraft, type Draft } from "../lib/app/draft";
-import { reportFault } from "../lib/app/fault";
 import { resultFor } from "../lib/app/result";
 import { RULE_PROBLEM, T } from "../lib/app/strings";
+import { newTrace, recordStep, reportFault } from "../lib/app/trace";
 import { useLang } from "./lang";
 import { ResultView } from "./result_view";
+import { TraceId } from "./trace";
 
 /** Shown in place of a result that failed. */
-export function ResultFault({ onRecalculate }: { onRecalculate: () => void }) {
+export function ResultFault({ onRecalculate, trace }: { onRecalculate: () => void; trace: string }) {
   const { t } = useLang();
   return (
     <section className="result-fault">
       <p role="alert" className="error">{t(T.resultFault)}</p>
+      <TraceId id={trace} />
       <button type="button" className="main" onClick={onRecalculate}>{t(T.recalculate)}</button>
     </section>
   );
@@ -44,9 +46,12 @@ interface Props {
 export function Worked({ draft, asOf, speak, saved, example, onSettled }: Props) {
   const { t } = useLang();
   useEffect(() => onSettled?.(), [onSettled]);
+  const startedAt = performance.now();
   const checked = confirmDraft(draft, asOf);
   if (!checked.ok) throw new Error("confirmed details no longer pass the check");
   const worked = resultFor(checked.facts, asOf);
+  const ms = Math.round(performance.now() - startedAt);
+  useEffect(() => recordStep({ trace: newTrace(), step: "rules", ms, status: null, error: null }), [draft, asOf]);
   return worked.ok
     ? <ResultView result={worked.result} speak={speak} saved={saved} example={example} />
     : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>;
@@ -55,9 +60,10 @@ export function Worked({ draft, asOf, speak, saved, example, onSettled }: Props)
 /** Its children, or a message with a button that starts them afresh. Never a blank. Each failure is counted. */
 export function Recover({ children, onFault }: { children: ReactNode; onFault?: () => void }) {
   const [attempt, setAttempt] = useState(0);
+  const [trace, setTrace] = useState(newTrace);
   return (
-    <Catch key={attempt} fallback={<ResultFault onRecalculate={() => setAttempt((n) => n + 1)} />}
-      onFault={() => { onFault?.(); reportFault("result_error"); }}>
+    <Catch key={attempt} fallback={<ResultFault trace={trace} onRecalculate={() => { setTrace(newTrace()); setAttempt((n) => n + 1); }} />}
+      onFault={() => { onFault?.(); void reportFault({ trace, step: "rules", error: "result_error" }); }}>
       {children}
     </Catch>
   );

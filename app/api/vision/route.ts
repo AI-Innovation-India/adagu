@@ -1,13 +1,14 @@
 /**
  * Starts reading one document with Sarvam Extract and replies with a job ID at once. The phone
  * then asks /api/vision/{id} until it is done. The images exist only for this request, nothing
- * is kept on our server, and logs hold only the step, status and error code of a failure.
+ * is kept on our server, and logs hold only timings, statuses and error codes.
  */
 import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
 import { jobToken, submissionKey } from "../../../lib/app/job_token";
+import { mark, withTrace } from "../../../lib/app/trace_log";
 import type { DocumentKind } from "../../../lib/documents/schemas";
-import { mayPass, SarvamError } from "../../../lib/sarvam/client";
+import { causeOf, mayPass, SarvamError } from "../../../lib/sarvam/client";
 import { startExtract, type Page } from "../../../lib/sarvam/vision";
 
 export const maxDuration = 30; // mostly for a slow phone to finish sending
@@ -23,7 +24,7 @@ function imageType(bytes: Uint8Array): Page["type"] | null {
   return starts(0x89, 0x50, 0x4e, 0x47) ? "image/png" : null;
 }
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withTrace("vision", async (request: Request): Promise<Response> => {
   const refused = gate(request, "vision");
   if (refused) return refused;
   const body = await withBody(request, MAX_BYTES + 10_000);
@@ -54,8 +55,8 @@ export async function POST(request: Request): Promise<Response> {
     const jobId = await startExtract(kind as DocumentKind, pages, { key, signal: AbortSignal.timeout(WAIT_MS) });
     return reply({ id: jobToken(kind as DocumentKind, jobId) }, 202);
   } catch (error) {
-    console.error("vision:", error instanceof SarvamError ? error.message : "unexpected error");
+    mark({ cause: causeOf(error) });
     if (error instanceof SarvamError && error.status === 429) return reply({ error: "too_many" }, 429);
     return mayPass(error) ? reply({ error: "ask_again" }, 504) : reply({ error: "read_failed" }, 502);
   }
-}
+});

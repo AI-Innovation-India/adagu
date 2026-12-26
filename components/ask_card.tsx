@@ -5,6 +5,8 @@ import { ask, AskError, canRecord, hear, MAX_SECONDS, record, type AskProblem, t
 import { askBody, MAX_QUESTION } from "../lib/app/ask_body";
 import type { Result } from "../lib/app/result";
 import { ASK_PROBLEM, fill, NOT_TOLD, T } from "../lib/app/strings";
+import type { StepName } from "../lib/app/fault";
+import { newTrace, reportFault } from "../lib/app/trace";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import { answerFrom, notToldLines, type Answer } from "../lib/rules/answer";
 import { OtherAnswer, Sentences, useAnswerLang } from "./answer_lang";
@@ -12,8 +14,9 @@ import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton, stopVoice } from "./play_button";
 import { useSite, useWords } from "./site";
+import { TraceContext, TraceId } from "./trace";
 
-type State = { at: "idle" | "starting" | "recording" | "hearing" | "asking" } | { at: "answered"; question: string; answer: Answer | null; aloud: boolean } | { at: "failed"; problem: AskProblem } | { at: "wait"; until: number };
+type State = { at: "idle" | "starting" | "recording" | "hearing" | "asking" } | { at: "answered"; question: string; answer: Answer | null; aloud: boolean; trace: string } | { at: "failed"; problem: AskProblem; trace: string } | { at: "wait"; until: number; trace: string };
 
 /** Counts down, then says it is time. No error: nothing went wrong. */
 function Wait({ until, onReady }: { until: number; onReady: () => void }) {
@@ -123,12 +126,15 @@ function AskLive({ result, sample }: { result: Result; sample: boolean }) {
   }, [state]);
 
   const show = (next: State) => { if (!gone.current) setState(next); };
-  const failed = (error: unknown) => show(error instanceof AskError && error.problem === "too_many"
-    ? { at: "wait", until: Date.now() + error.waitSeconds * 1000 }
-    : { at: "failed", problem: error instanceof AskError ? error.problem : "ask_failed" });
-  const answer = async (question: string, aloud: boolean) => {
+  /** One trace ID for a question, from the microphone to the spoken answer. */
+  const failed = (error: unknown, trace: string, step: StepName) => {
+    const problem = error instanceof AskError ? error.problem : "ask_failed";
+    void reportFault({ trace, step, error: problem });
+    show(error instanceof AskError && problem === "too_many" ? { at: "wait", until: Date.now() + error.waitSeconds * 1000, trace } : { at: "failed", problem, trace });
+  };
+  const answer = async (question: string, aloud: boolean, trace: string) => {
     show({ at: "asking" });
-    show({ at: "answered", question, answer: await ask(askBody(question, result), result), aloud });
+    show({ at: "answered", question, answer: await ask(askBody(question, result), result, trace), aloud, trace });
   };
   const [ready, setReady] = useState(true);
   useEffect(() => setReady(state.at !== "wait"), [state]);
@@ -139,30 +145,34 @@ function AskLive({ result, sample }: { result: Result; sample: boolean }) {
     const question = text.trim();
     if (busy || state.at === "recording" || !question) return;
     stopVoice();
-    answer(question, false).catch(failed);
+    const trace = newTrace();
+    answer(question, false, trace).catch((error: unknown) => failed(error, trace, "chat"));
   };
   const press = async () => {
     if (busy) return;
     if (state.at === "recording") return recording.current?.stop();
     stopVoice(); // or it would be recorded too
     setState({ at: "starting" });
+    const trace = newTrace();
     try {
       const started = await record((audio) => {
         recording.current = null;
-        if (!audio) return failed(new AskError("nothing_heard"));
+        if (!audio) return failed(new AskError("nothing_heard"), trace, "mic");
         show({ at: "hearing" });
-        hear(audio).then((heard) => {
+        let step: StepName = "stt";
+        hear(audio, trace).then((heard) => {
           if (gone.current) return;
           const question = heard.slice(0, MAX_QUESTION);
           setText(question); // so a word heard wrongly can be corrected
-          return answer(question, true);
-        }).catch(failed);
+          step = "chat";
+          return answer(question, true, trace);
+        }).catch((error: unknown) => failed(error, trace, step));
       });
       if (gone.current) return started.discard();
       recording.current = started;
       setState({ at: "recording" });
     } catch (error) {
-      failed(error);
+      failed(error, trace, "mic");
     }
   };
 
@@ -194,10 +204,11 @@ function AskLive({ result, sample }: { result: Result; sample: boolean }) {
         {state.at === "failed" && state.problem === "daily_cap" && (
           <div className="notice"><p lang="ta">{ASK_PROBLEM.daily_cap.ta}</p><p lang="en">{ASK_PROBLEM.daily_cap.en}</p>{!sample && <Link href="/demo" className="button">{t(T.trySample)}</Link>}</div>
         )}
+        {(state.at === "failed" || state.at === "wait") && <TraceId id={state.trace} />}
         {state.at === "answered" && (
           <div className="answer">
             <p className="hint">{t(T.askYou)}: <span lang="ta">{state.question}</span></p>
-            <AnswerView key={state.question} kind={result.kind} answer={state.answer} auto={state.aloud} live />
+            <TraceContext value={state.trace}><AnswerView key={state.question} kind={result.kind} answer={state.answer} auto={state.aloud} live /></TraceContext>
           </div>
         )}
       </div>

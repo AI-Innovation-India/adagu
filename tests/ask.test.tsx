@@ -318,7 +318,7 @@ describe("the routes", () => {
     for (let i = 0; i < 11; i++) seen.push((await listenRoute(post(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), "one-phone"))).status);
     expect(seen).toEqual([...Array(10).fill(200), 429]);
     vi.stubGlobal("fetch", async () => Response.json({ error: "too_many" }, { status: 429, headers: { "Retry-After": "37" } }));
-    await expect(ask(askBody("மொத்தம்?", resultOf("T1")), resultOf("T1"))).rejects.toMatchObject({ problem: "too_many", waitSeconds: 37 });
+    await expect(ask(askBody("மொத்தம்?", resultOf("T1")), resultOf("T1"), "a1b2c3")).rejects.toMatchObject({ problem: "too_many", waitSeconds: 37 });
   });
   test("listen sends Tamil audio to the documented model, and passes back only the text", async () => {
     replies = [() => Response.json({ request_id: "r", transcript: " வட்டி எவ்வளவு? ", language_code: "ta-IN" })];

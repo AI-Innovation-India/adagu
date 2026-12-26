@@ -1,7 +1,8 @@
-/** Reads one explanation aloud. Keeps nothing, and logs only which voice was used, the day's count or an error code. */
+/** Reads one explanation aloud. Keeps nothing, and logs only timings, the day's count, error codes and whether the voice was the fallback. */
 import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
-import { SarvamError } from "../../../lib/sarvam/client";
+import { mark, withTrace } from "../../../lib/app/trace_log";
+import { causeOf } from "../../../lib/sarvam/client";
 import { mostCalls, OTHER_VOICE, speakOther, speakTamil, type OtherLang } from "../../../lib/sarvam/tts";
 
 export const maxDuration = 45;
@@ -19,7 +20,7 @@ const OTHER: Record<OtherLang, RegExp> = {
 };
 const isOther = (lang: unknown): lang is OtherLang => typeof lang === "string" && Object.hasOwn(OTHER_VOICE, lang);
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withTrace("speak", async (request: Request): Promise<Response> => {
   const refused = gate(request, "speak");
   if (refused) return refused;
   const sent = await withBody(request, 16_000);
@@ -32,10 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!(await allowToday("voice", isOther(lang) ? 1 : mostCalls(text)))) return capReached();
   try {
     const { audio, path } = isOther(lang) ? { audio: await speakOther(text, lang), path: "public" } : await speakTamil(text);
-    console.info(`speak: ${path}${isOther(lang) ? ` ${lang}` : ""}`);
     return new Response(audio, { headers: { ...HEADERS, "Content-Type": "audio/mpeg", "X-Voice": path } });
   } catch (error) {
-    console.error("speak:", error instanceof SarvamError ? error.message : "unexpected error");
+    mark({ cause: causeOf(error) });
     return Response.json({ error: "speech_failed" }, { status: 502, headers: HEADERS });
   }
-}
+});

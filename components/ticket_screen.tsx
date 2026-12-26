@@ -8,9 +8,10 @@ import { NavBar, openScreen, useScreen } from "./nav";
 import { Recover, ResultFault, SafeResult } from "./safe_result";
 import { useToday } from "./use_today";
 import type { Draft } from "../lib/app/draft";
-import { reportFault } from "../lib/app/fault";
 import { deleteTicket, getTicket, saveTicket, type SavedTicket } from "../lib/app/store";
 import { T } from "../lib/app/strings";
+import { newTrace, reportFault } from "../lib/app/trace";
+import { FaultTrace } from "./trace";
 
 /** The result appears at once after Confirm. If it is not there by now, something went wrong. */
 const RESULT_WAIT_MS = 2_000;
@@ -31,6 +32,7 @@ function Ticket({ id }: { id: string }) {
   /** From Confirm until the result, or its own error message, is on the screen. */
   const [waiting, setWaiting] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [trace, setTrace] = useState("");
   /** The result is the screen before this one, so Confirm goes back to it. */
   const fromResult = useRef(false);
   /** Only right after Confirm, so opening a saved ticket stays quiet. */
@@ -56,7 +58,9 @@ function Ticket({ id }: { id: string }) {
     const timer = setTimeout(() => {
       setWaiting(false);
       setMissing(true);
-      reportFault("result_missing");
+      const id = newTrace();
+      setTrace(id);
+      void reportFault({ trace: id, step: "rules", error: "result_missing" });
     }, RESULT_WAIT_MS);
     return () => clearTimeout(timer);
   }, [waiting]);
@@ -64,7 +68,7 @@ function Ticket({ id }: { id: string }) {
 
   if (ticket === "loading" || today === null) return <main><p role="status">{t(T.loading)}</p></main>;
   if (typeof ticket === "string") {
-    return <main><p>{t(ticket === "missing" ? T.ticketMissing : T.storageFailed)}</p><Link className="button" href="/">{t(T.myTickets)}</Link><NavBar /></main>;
+    return <main><p>{t(ticket === "missing" ? T.ticketMissing : T.storageFailed)}</p>{ticket === "failed" && <FaultTrace step="store" error="storage_failed" />}<Link className="button" href="/">{t(T.myTickets)}</Link><NavBar /></main>;
   }
 
   const confirm = (draft: Draft, owner: string) => {
@@ -91,7 +95,7 @@ function Ticket({ id }: { id: string }) {
 
   if (missing) {
     const recalculate = () => { setMissing(false); setShowAnyway(true); setWaiting(true); openScreen(null); };
-    return <main><ResultFault onRecalculate={recalculate} /><NavBar /></main>;
+    return <main><ResultFault trace={trace} onRecalculate={recalculate} /><NavBar /></main>;
   }
   // No figure is worked out until the person has confirmed.
   if (!ticket.confirmed || editing) {
@@ -105,7 +109,7 @@ function Ticket({ id }: { id: string }) {
   }
   return (
     <main>
-      {saveFailed && <p role="alert" className="error">{t(T.storageFailed)}</p>}
+      {saveFailed && <><p role="alert" className="error">{t(T.storageFailed)}</p><FaultTrace step="store" error="storage_failed" /></>}
       {ticket.owner && <p><strong className="owner">{ticket.owner}</strong></p>}
       <SafeResult draft={ticket.draft} asOf={today} speak={justConfirmed} onSettled={settled} />
       <div className="buttons after">

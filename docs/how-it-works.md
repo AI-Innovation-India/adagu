@@ -38,9 +38,18 @@ Samples T1, T2 and L1 have a saved voice for the summary in each language. Other
 - Each visitor can make 6 uploads, 10 voice requests, 10 recordings, 10 questions and 5 explanation requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
 - A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set), `DAILY_VOICE_CAP` voice calls (200), `DAILY_CHAT_CAP` chat calls (100, one or two for each question) and `DAILY_LISTEN_CAP` recordings turned into text (100) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
 
-## If a result cannot be shown
+## Tracing a failure
 
-The app shows a Recalculate button and adds one to a daily count. The phone sends only one of two fixed names, `result_error` or `result_missing`, and only the counts are kept. `GET /api/fault` shows the last 7 days. Each visitor can add about 5 an hour. That limit is per server process, and anyone can call the address, so treat the counts as a hint.
+Each scan, question or press of Listen gets a random trace ID of six characters, such as `a1b2c3`. It is shown in small text under an error. A spoken question keeps one ID from the microphone to the spoken answer.
+
+- **Server logs** have one JSON line per step: `trace`, `route`, `step`, `ms`, `sarvam` (its HTTP status), `error`, `cause`, `fallback`, `cap`, `rate_limit` and `version` (the commit). `step: "request"` is the whole request. A phone's own report has `route: "fault"`.
+- Every value is a number, a yes or no, or a word from a fixed list in `lib/app/trace_log.ts`. Anything else is written as "other". `tests/trace.test.tsx` runs every sample through the routes and fails if a line holds a field from the answer key, Tamil text or an address.
+- **The phone** reports a failed step to `/api/fault` with only its trace ID, step, error code and version. `GET /api/fault` shows how many of each code came in on each of the last 7 days. Each visitor can add 20 an hour in each server process, and anyone can call the address, so treat the counts as a hint.
+- **`?debug=1`** after any address lists the last 10 steps with their time and status. The list is only in memory. It goes when the page is reloaded.
+
+To follow one ID in Vercel: open the `adagu` project, then Logs, and search for the ID.
+
+If a result cannot be shown, the app shows a Recalculate button, and the report has the code `result_error` or `result_missing`.
 
 ## Scripts
 

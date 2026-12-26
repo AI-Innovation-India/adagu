@@ -2,7 +2,9 @@
 import { answerFrom, type Answer, type Reply } from "../rules/answer";
 import type { AskBody } from "./ask_body";
 import { compareQuestion } from "./compare_question";
+import type { Fault, StepName } from "./fault";
 import type { Result } from "./result";
+import { tracedFetch } from "./trace";
 
 export type AskProblem = "mic_blocked" | "mic_failed" | "nothing_heard" | "listen_failed" | "ask_failed" | "too_many" | "daily_cap";
 export class AskError extends Error {
@@ -55,10 +57,10 @@ export async function record(onDone: (audio: Blob | null) => void): Promise<Reco
   }
 }
 
-async function send(path: string, body: BodyInit, otherwise: AskProblem): Promise<unknown> {
+async function send(trace: string, step: StepName, path: string, body: BodyInit, otherwise: AskProblem & Fault): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(path, { method: "POST", body, signal: AbortSignal.timeout(30_000) });
+    response = await tracedFetch(trace, step, path, { method: "POST", body, signal: AbortSignal.timeout(30_000) });
   } catch {
     throw new AskError(otherwise);
   }
@@ -69,17 +71,17 @@ async function send(path: string, body: BodyInit, otherwise: AskProblem): Promis
   throw new AskError(reply?.error === "nothing_heard" ? "nothing_heard" : otherwise);
 }
 
-export async function hear(audio: Blob): Promise<string> {
-  const { text } = (await send("/api/listen", audio, "listen_failed")) as { text?: unknown };
+export async function hear(audio: Blob, trace: string): Promise<string> {
+  const { text } = (await send(trace, "stt", "/api/listen", audio, "listen_failed")) as { text?: unknown };
   if (typeof text !== "string" || !text) throw new AskError("listen_failed");
   return text;
 }
 
 /** Null when the ticket does not say. A question about a rate from elsewhere is answered here and not sent. The figures are filled in here, from the result on the screen. */
-export async function ask(body: AskBody, result: Result): Promise<Answer | null> {
+export async function ask(body: AskBody, result: Result, trace: string): Promise<Answer | null> {
   const compared = compareQuestion(body.question, result);
   if (compared !== undefined) return compared;
-  const { answer } = (await send("/api/ask", JSON.stringify(body), "ask_failed")) as { answer?: Reply | null };
+  const { answer } = (await send(trace, "chat", "/api/ask", JSON.stringify(body), "ask_failed")) as { answer?: Reply | null };
   if (answer === null) return null;
   try {
     return answerFrom(result, answer!);

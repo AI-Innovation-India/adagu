@@ -21,14 +21,16 @@ describe("the phone", () => {
   /** Each entry is a reply, null for a request that never gets one, or "offline". */
   function network(...replies: (Response | null | "offline")[]) {
     const sent: { url: string; init: RequestInit }[] = [];
+    const reports: Record<string, unknown>[] = [];
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
       if (url === "/") return Promise.reject(new TypeError("the dead connection"));
+      if (url === "/api/fault") { reports.push(JSON.parse(String(init.body))); return Promise.resolve(new Response(null, { status: 204 })); }
       sent.push({ url, init });
       const reply = replies.shift();
       if (reply === "offline") return Promise.reject(new TypeError("Failed to fetch"));
       return reply ? Promise.resolve(reply) : new Promise((_, fail) => init.signal!.addEventListener("abort", () => fail(new DOMException("", "AbortError"))));
     });
-    return { sent, id: (i: number) => (sent[i]!.init.body as FormData).get("request_id") };
+    return { sent, reports, id: (i: number) => (sent[i]!.init.body as FormData).get("request_id") };
   }
   function start(photos = [photo()], signal?: AbortSignal) {
     const steps: string[] = [];
@@ -38,12 +40,15 @@ describe("the phone", () => {
   }
 
   test("uploads once, then asks every 2 s, and names each step", async () => {
-    const { sent } = network(accepted(), reading(), almost(), done());
+    const { sent, reports } = network(accepted(), reading(), almost(), done());
     const { steps, result } = start();
     await vi.advanceTimersByTimeAsync(POLL_MS * 3);
     expect(await result).toBe("Shop");
     expect(steps).toEqual(["uploading", "reading", "almost"]);
     expect(sent.map((s) => s.url)).toEqual(["/api/vision", "/api/vision/job1", "/api/vision/job1", "/api/vision/job1"]);
+    const ids = new Set(sent.map((s) => (s.init.headers as Record<string, string>)["x-trace"]));
+    expect([ids.size, [...ids][0]]).toEqual([1, expect.stringMatching(/^[0-9a-f]{6}$/)]); // one trace for the whole reading
+    expect(reports).toEqual([]);
   });
 
   test("an upload with no answer goes again with the same ID, on another connection", async () => {
@@ -58,11 +63,12 @@ describe("the phone", () => {
   });
 
   test("a slow network gets longer each time, always for the same job, and then an error", async () => {
-    const { sent, id } = network(null, null, null);
+    const { sent, reports, id } = network(null, null, null);
     const { result } = start();
     await vi.advanceTimersByTimeAsync(UPLOAD_WAITS_MS.reduce<number>((a, b) => a + b, 0));
     expect(await result).toBe("no_reply");
     expect(sent).toHaveLength(3);
+    expect(reports).toEqual([{ trace: (sent[0]!.init.headers as Record<string, string>)["x-trace"], step: "upload", error: "no_reply", version: "dev" }]);
     expect(new Set([id(0), id(1), id(2)]).size).toBe(1);
   });
 

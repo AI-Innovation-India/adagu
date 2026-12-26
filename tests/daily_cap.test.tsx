@@ -31,7 +31,7 @@ async function aProcess() {
     },
     speak: (text = "வணக்கம்.") => speak.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ text }), headers: headers() })),
     explain: () => explain.POST(new Request("http://localhost/", { method: "POST", body: JSON.stringify(FACTS), headers: headers() })),
-    fault: (body = '{"event":"result_error"}', who = headers()) => fault.POST(new Request("http://localhost/", { method: "POST", body, headers: who })),
+    fault: (body = '{"trace":"a1b2c3","step":"rules","error":"result_error","version":"dev"}', who = headers()) => fault.POST(new Request("http://localhost/", { method: "POST", body, headers: who })),
     faults: async () => (await (await fault.GET(new Request("http://localhost/", { headers: headers() }))).json()).result_faults as Record<string, unknown>,
     poll: () => { const id = token.jobToken("pawn_ticket", "j"); return poll.GET(new Request("http://localhost/", { headers: headers() }), { params: Promise.resolve({ id }) }); },
   };
@@ -110,21 +110,21 @@ test("chat has its own cap, and each try is counted", async () => {
 test("result faults are counted by day, across processes, and only the fixed names are accepted", async () => {
   await (await aProcess()).fault();
   const p = await aProcess();
-  for (const bad of ["", "principal 40000", "null", "[]", "{}", '"result_error"', '["result_error"]', '{"event":"toString"}', '{"event":["result_error"]}', '{"event":"result_error","total":"1"}', `{"event":"result_error"}${" ".repeat(100)}`])
+  for (const bad of ["", "principal 40000", "null", "[]", "{}", '"result_error"', '["result_error"]', '{"event":"result_error"}', '{"trace":"a1b2c3","step":"rules","error":"toString","version":"dev"}', '{"trace":"a1b2c3","step":"rules","error":["result_error"],"version":"dev"}', '{"trace":"a1b2c3","step":"கடன்","error":"result_error","version":"dev"}', '{"trace":"40000","step":"rules","error":"result_error","version":"dev"}', '{"trace":"a1b2c3","step":"rules","error":"result_error","version":"Secret"}', '{"trace":"a1b2c3","step":"rules","error":"result_error","version":"dev","total":"1"}', `{"trace":"a1b2c3","step":"rules","error":"result_error","version":"dev"}${" ".repeat(150)}`])
     expect((await p.fault(bad)).status, bad).toBe(400);
-  expect((await p.fault('{"event":"result_missing"}')).status).toBe(204);
+  expect((await p.fault('{"trace":"a1b2c3","step":"rules","error":"result_missing","version":"dev"}')).status).toBe(204);
   vi.stubEnv("DEMO_ONLY", "true"); // costs nothing, so it still counts
   await p.fault();
   vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
   await p.fault();
   const counts = await (await aProcess()).faults();
   expect(Object.keys(counts)).toHaveLength(7);
-  expect(counts).toMatchObject({ "2026-12-26": { result_error: 1, result_missing: 0 }, "2026-12-25": { result_error: 2, result_missing: 1 }, "2026-12-24": { result_error: 0, result_missing: 0 } });
-  expect(logged).toEqual(["result_error today: 1", "result_missing today: 1", "result_error today: 2", "result_error today: 1"]);
+  expect(counts).toMatchObject({ "2026-12-26": { result_error: 1 }, "2026-12-25": { result_error: 2, result_missing: 1 }, "2026-12-24": {} });
+  expect(logged.filter((l) => !l.startsWith("{"))).toEqual(["result_error today: 1", "result_missing today: 1", "result_error today: 2", "result_error today: 1"]);
   expect([...cache.items]).toEqual([["adagu-faults:2026-12-25:result_error", 2], ["adagu-faults:2026-12-25:result_missing", 1], ["adagu-faults:2026-12-26:result_error", 1]]);
   expect(paid).toEqual([]);
   const one = { "x-real-ip": "one-visitor" };
-  expect(await statuses(6, () => p.fault(undefined, one))).toEqual([204, 204, 204, 204, 204, 429]);
+  expect(await statuses(21, () => p.fault(undefined, one))).toEqual([...Array(20).fill(204), 429]);
   vi.setSystemTime(new Date("2026-12-26T10:59:00Z"));
   expect((await p.fault(undefined, one)).status).toBe(429);
   vi.setSystemTime(new Date("2026-12-26T11:00:01Z"));
@@ -148,12 +148,12 @@ test("a preview voice counts every call it can make", async () => {
   expect(await statuses(2, () => p.speak())).toEqual([200, 503]); // 2 each
 });
 
-test("bad requests are not counted, and the log has only counts", async () => {
+test("bad requests are not counted, and the log has only counts besides the trace lines", async () => {
   const p = await aProcess();
   expect((await p.speak("₹45")).status).toBe(400);
   await p.speak();
   await statuses(4, () => p.read());
-  expect(logged).toEqual(["daily voice: 1/2", "speak: public", "daily vision: 1/3", "daily vision: 2/3", "daily vision: 3/3", "daily vision: 3/3, refused"]);
+  expect(logged.filter((l) => !l.startsWith("{"))).toEqual(["daily voice: 1/2", "daily vision: 1/3", "daily vision: 2/3", "daily vision: 3/3", "daily vision: 3/3, refused"]);
   expect([...cache.items.values()].every((v) => typeof v === "number" || v === true)).toBe(true);
 });
 

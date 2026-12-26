@@ -1,21 +1,15 @@
-/** Tells our server that a result could not be shown, so it can be counted. Only the name of the fault is sent. */
+/** Steps and error codes, shared by the phone and the server. Only these fixed words can be sent or logged, never a value. */
+export const STEPS = ["request", "photo", "mic", "upload", "extract", "rules", "stt", "chat", "tts", "store"] as const;
+export type StepName = (typeof STEPS)[number];
 
-/** result_error: a screen crashed. result_missing: nothing appeared after Confirm. */
-export const FAULTS = ["result_error", "result_missing"] as const;
+/** What can go wrong on the phone. result_error: a screen crashed. result_missing: nothing appeared after Confirm. */
+export const FAULTS = [
+  "result_error", "result_missing", "photo_unreadable", "read_failed", "offline", "no_reply", "nothing_found", "too_many", "live_off",
+  "daily_cap", "mic_blocked", "mic_failed", "nothing_heard", "listen_failed", "ask_failed", "voice_failed", "storage_failed",
+] as const;
 export type Fault = (typeof FAULTS)[number];
 
-const TRY_AGAIN_MS = [5_000, 30_000];
-
-export async function reportFault(event: Fault): Promise<void> {
-  // The fault may come with a bad connection, so it is worth more than one try.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await fetch("/api/fault", { method: "POST", body: JSON.stringify({ event }), keepalive: true, signal: AbortSignal.timeout(10_000) });
-      return;
-    } catch {
-      const wait = TRY_AGAIN_MS[attempt];
-      if (wait === undefined) return;
-      await new Promise((done) => setTimeout(done, wait));
-    }
-  }
-}
+/** Short enough to read out over the phone. */
+export const TRACE = /^[0-9a-f]{6}$/;
+export const VERSION = /^([0-9a-f]{7}|dev)$/;
+export const newTrace = () => [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, "0")).join("");

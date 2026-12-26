@@ -1,4 +1,5 @@
 /** Server only. What every route checks before it may spend Sarvam credits. */
+import { mark } from "./trace_log";
 
 /** The emergency switch: DEMO_ONLY=true turns off every live Sarvam call. */
 export const isDemoOnly = () => process.env.DEMO_ONLY?.trim().toLowerCase() === "true";
@@ -10,8 +11,8 @@ const HOUR_MS = 60 * MINUTE_MS;
  * is sent again, and about 8 polls, which cost nothing. Phones on one mobile network can share an address.
  */
 export const PER_MINUTE = { vision: 6, poll: 120, speak: 10, explain: 5, listen: 10, ask: 10, fault_counts: 10 } as const;
-/** Reports of a failed result. A real phone sends one or two. */
-export const PER_HOUR = { fault: 5 } as const;
+/** Reports of a failed step. A phone on a bad day sends a few. */
+export const PER_HOUR = { fault: 20 } as const;
 export type LiveRoute = keyof typeof PER_MINUTE | keyof typeof PER_HOUR;
 const limitOf = (route: LiveRoute): [most: number, within: number] =>
   route === "fault" ? [PER_HOUR[route], HOUR_MS] : [PER_MINUTE[route], MINUTE_MS];
@@ -43,6 +44,7 @@ export function slowDown(request: Request, route: LiveRoute, now = Date.now()): 
   const [most, within] = limitOf(route);
   const calls = (recent.get(key) ?? []).filter((at) => at > now - within);
   if (calls.length >= most) {
+    mark({ rate_limit: true });
     return refuse("too_many", 429, { "Retry-After": String(Math.ceil((calls[0]! + within - now) / 1000)) });
   }
   recent.delete(key); // so the map stays in order of last use

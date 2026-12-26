@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-test("replies with a job ID as soon as Sarvam has the pages, and logs only the day's count", async () => {
+test("replies with a job ID as soon as Sarvam has the pages, and logs only the day's count and trace lines", async () => {
   const calls: [string, RequestInit][] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { calls.push([url, init]); return json({ job_id: "j" }, 201); });
   const response = await post("pawn_ticket", JPEG, JPEG);
@@ -30,7 +30,7 @@ test("replies with a job ID as soon as Sarvam has the pages, and logs only the d
   expect(Object.keys(await response.json())).toEqual(["id"]);
   expect(calls).toHaveLength(1); // it does not wait for the reading
   expect((calls[0]![1].body as FormData).getAll("file").map((f) => (f as File).name)).toEqual(["page1.jpg", "page2.jpg"]);
-  expect(logged.map((l) => l.join(" "))).toEqual([expect.stringMatching(/^daily vision: \d+\/60$/)]);
+  expect(logged.map((l) => l.join(" ")).filter((l) => !l.startsWith("{"))).toEqual([expect.stringMatching(/^daily vision: \d+\/60$/)]);
 });
 
 test("a failed Extract is an error: no fallback, no data, nothing private in the reply or the log", async () => {
@@ -40,7 +40,9 @@ test("a failed Extract is an error: no fallback, no data, nothing private in the
   expect(response.status).toBe(502);
   expect(await response.json()).toEqual({ error: "read_failed" });
   expect(urls).toEqual(["https://api.sarvam.ai/doc-ai/v1/job/extract"]);
-  expect(logged.filter(([first]) => !String(first).startsWith("daily vision: "))).toEqual([["vision:", "Sarvam extract failed (422, BAD_FILE)"]]);
+  const lines = logged.map(([first]) => String(first)).filter((l) => !l.startsWith("daily vision: ")).map((l) => JSON.parse(l));
+  expect(lines).toMatchObject([{ route: "vision", step: "upload", sarvam: 422, error: "sarvam_error" }, { route: "vision", step: "request", sarvam: 422, error: "read_failed", cause: "sarvam_error" }]);
+  expect(JSON.stringify(logged)).not.toMatch(/BAD_FILE|Secret|persons/);
 });
 
 test("bad requests never reach Sarvam", async () => {

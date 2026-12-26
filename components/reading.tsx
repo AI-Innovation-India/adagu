@@ -7,6 +7,8 @@ import type { Lang } from "../lib/app/strings";
 import type { Text } from "../lib/rules/flags";
 import { useLang } from "./lang";
 import { openScreen, useScreen } from "./nav";
+import { newTrace, reportFault } from "../lib/app/trace";
+import { TraceId } from "./trace";
 
 type Work = (signal: AbortSignal, onProgress: (progress: Progress) => void) => Promise<void>;
 const START: Progress = { step: "uploading", retrying: false };
@@ -20,6 +22,7 @@ export function useReader() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(START);
   const [problem, setProblem] = useState<ReadProblem | "storage" | null>(null);
+  const [trace, setTrace] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const last = useRef<Work | null>(null);
   const here = useScreen() === "reading";
@@ -42,13 +45,18 @@ export function useReader() {
     try {
       await work(controller.signal, setProgress);
     } catch (error) {
-      if (!controller.signal.aborted) setProblem(error instanceof ReadError ? error.problem : "storage");
+      if (controller.signal.aborted) return;
+      const known = error instanceof ReadError;
+      const id = (known ? error.trace : null) ?? newTrace();
+      if (!known) void reportFault({ trace: id, step: "store", error: "storage_failed" }); // readPhotos reports its own
+      setTrace(id);
+      setProblem(known ? error.problem : "storage");
     } finally {
       abort.current = null;
       setBusy(false);
     }
   };
-  return { busy, progress, problem, shown: here && (busy || problem !== null), start, again: () => { if (last.current) void start(last.current); } };
+  return { busy, progress, problem, trace, shown: here && (busy || problem !== null), start, again: () => { if (last.current) void start(last.current); } };
 }
 export type Reader = ReturnType<typeof useReader>;
 
@@ -60,7 +68,7 @@ function Both({ text }: { text: Text }) {
 }
 
 /** Progress while reading, or what went wrong and what to do about it. */
-export function Reading({ reader: { problem, progress, again } }: { reader: Pick<Reader, "problem" | "progress" | "again"> }) {
+export function Reading({ reader: { problem, progress, again, trace } }: { reader: Pick<Reader, "problem" | "progress" | "again"> & Partial<Pick<Reader, "trace">> }) {
   const { t } = useLang();
   const goBack = () => window.history.back();
   if (problem) {
@@ -71,6 +79,7 @@ export function Reading({ reader: { problem, progress, again } }: { reader: Pick
     return (
       <div className="reading failed">
         <div role="alert" className={closed ? "notice" : "error"}><p lang="ta">{text.ta}</p><p lang="en">{text.en}</p></div>
+        {trace && <TraceId id={trace} />}
         {retry && <button type="button" className="main" onClick={again}>{t(T.retry)}</button>}
         {closed
           ? <Link href="/demo" className="button main">{t(T.trySample)}</Link>

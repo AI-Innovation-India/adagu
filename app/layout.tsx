@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { Header } from "../components/header";
 import { LangProvider } from "../components/lang";
 import { SiteFooter, SiteProvider } from "../components/site";
+import { DebugPanel } from "../components/trace";
 import { isDemoOnly } from "../lib/app/live";
+import { appVersion } from "../lib/app/trace_log";
 import "./globals.css";
 
 const anek = Anek_Tamil({ subsets: ["tamil", "latin", "latin-ext"], display: "swap", variable: "--font" });
@@ -27,11 +29,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ta" className={anek.variable}>
+    <html lang="ta" className={anek.variable} data-version={appVersion()}>
       <body>
         <LangProvider>
           <SiteProvider demoOnly={isDemoOnly()}>
             <Header />
+            <DebugPanel />
             {children}
             <SiteFooter />
           </SiteProvider>

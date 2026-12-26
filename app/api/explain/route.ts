@@ -1,12 +1,13 @@
 /** Words the explanation. Receives amounts and dates only, never a name or a ticket number, and keeps nothing. */
 import { capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
+import { mark, withTrace } from "../../../lib/app/trace_log";
 import { readExplainRequest, wordExplanation } from "../../../lib/app/explain";
 
 export const maxDuration = 20;
 const HEADERS = { "Cache-Control": "no-store" };
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withTrace("explain", async (request: Request): Promise<Response> => {
   const refused = gate(request, "explain");
   if (refused) return refused;
   const body = await withBody(request, 2_000);
@@ -15,6 +16,6 @@ export async function POST(request: Request): Promise<Response> {
   const wording = await wordExplanation(asked);
   if (!wording) return capReached();
   const { sentences, source, why } = wording;
-  console.info(`explain: ${asked.case} used ${source}${why ? ` (${why})` : ""}`);
+  mark({ fallback: source === "template", cause: why });
   return Response.json({ sentences, source }, { headers: HEADERS });
-}
+});

@@ -1,6 +1,6 @@
 /** Server side of a question about one ticket: work out its facts, let the model choose from them, check everything. */
 import { ABOUT, answerQuestion } from "../sarvam/chat";
-import { mayPass, SarvamError } from "../sarvam/client";
+import { causeOf, mayPass } from "../sarvam/client";
 import { answerFrom, checkAnswer, factsFor, lawsFor, type AnswerRejection, type FactId, type Reply } from "../rules/answer";
 import { isIsoDate } from "../rules/dates";
 import { CONVENTIONS } from "../rules/pawn";
@@ -110,7 +110,7 @@ export async function answer({ question, result }: { question: string; result: R
     const raw = await answerQuestion(question, result.kind === "pawn_ticket" ? "pawn ticket" : "gold loan letter", shown,
       Object.fromEntries(rows.map((row) => [row.id, row.plain_en])), settled, signal)
       .catch(async (error: unknown) => {
-        code = error instanceof SarvamError ? error.message : "unexpected error";
+        code = causeOf(error);
         if (attempt + 1 < ATTEMPTS && mayPass(error)) await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
         return null;
       });

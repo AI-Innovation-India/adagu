@@ -1,7 +1,8 @@
-/** Turns one spoken question into Tamil text. Keeps nothing, and logs only the day's count or an error code. */
+/** Turns one spoken question into Tamil text. Keeps nothing, and logs only timings, the day's count and error codes. */
 import { allowToday, capReached } from "../../../lib/app/daily_cap";
 import { gate, withBody } from "../../../lib/app/live";
-import { SarvamError } from "../../../lib/sarvam/client";
+import { mark, withTrace } from "../../../lib/app/trace_log";
+import { causeOf } from "../../../lib/sarvam/client";
 import { audioType, transcribe } from "../../../lib/sarvam/stt";
 
 export const maxDuration = 30;
@@ -10,7 +11,7 @@ const HEADERS = { "Cache-Control": "no-store" };
 const MAX_BYTES = 1_000_000;
 const refuse = (error: string, status: number) => Response.json({ error }, { status, headers: HEADERS });
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withTrace("listen", async (request: Request): Promise<Response> => {
   const refused = gate(request, "listen");
   if (refused) return refused;
   const body = await withBody(request, MAX_BYTES);
@@ -23,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
     const text = await transcribe(audio, type);
     return text ? Response.json({ text }, { headers: HEADERS }) : refuse("nothing_heard", 422);
   } catch (error) {
-    console.error("listen:", error instanceof SarvamError ? error.message : "unexpected error");
+    mark({ cause: causeOf(error) });
     return refuse("listen_failed", 502);
   }
-}
+});

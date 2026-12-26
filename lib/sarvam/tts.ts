@@ -1,4 +1,5 @@
 import type { AnswerText } from "../rules/translated";
+import { mark } from "../app/trace_log";
 import { SarvamError, sarvamFetch } from "./client";
 
 export const TTS_MODEL = "bulbul:v4-flash";
@@ -68,6 +69,6 @@ export const mostCalls = (text: string) => 1 + (process.env.SARVAM_TTS_MODEL?.tr
 
 /** Reads Tamil text aloud as MP3: the preview model if one is set and working, otherwise the public one. */
 export async function speakTamil(text: string): Promise<{ audio: Bytes; path: VoicePath }> {
-  const preview = await speakPreview(text).catch(() => null);
+  const preview = await speakPreview(text).catch(() => { mark({ fallback: true }); return null; });
   return preview ? { audio: preview, path: "preview" } : { audio: await speakPublic(text), path: "public" };
 }

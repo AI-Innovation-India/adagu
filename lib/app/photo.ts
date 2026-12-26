@@ -1,6 +1,7 @@
 /** Browser only: shrinks photos before upload and sends them to be read. */
 import type { DocumentKind, DocumentTypes } from "../documents/schemas";
 import { draftFromRead, type Draft } from "./draft";
+import { newTrace, recordStep, reportFault, tracedFetch } from "./trace";
 
 /** The smallest size that read every photographed test document correctly; 1600 misread one rate unit. See docs/photo-size.md. */
 const LONG_EDGE = 1700;
@@ -8,6 +9,8 @@ const JPEG_QUALITY = 0.8;
 
 export type ReadProblem = "photo_unreadable" | "read_failed" | "offline" | "no_reply" | "nothing_found" | "too_many" | "live_off" | "daily_cap";
 export class ReadError extends Error {
+  /** Shown with the error, to find it in the logs. */
+  trace: string | null = null;
   constructor(readonly problem: ReadProblem) {
     super(problem);
   }
@@ -72,11 +75,12 @@ interface Answer { status: number; body: { id?: string; state?: string; error?: 
 const cancelled = () => new DOMException("cancelled", "AbortError");
 
 /** Sends requests one at a time, moving to another connection whenever one goes unanswered. */
-function line(signal?: AbortSignal) {
+function line(trace: string, signal?: AbortSignal) {
+  let last: number | null = null;
   let apart = false;
   let offline = false;
   /** The whole answer, or null when none came in time or the server asks to be asked again. */
-  async function ask(url: string, init: RequestInit, waitMs: number): Promise<Answer | null> {
+  async function ask(url: string, init: RequestInit, waitMs: number, step: "upload" | "extract"): Promise<Answer | null> {
     if (signal?.aborted) throw cancelled();
     const stop = new AbortController();
     const cancel = () => stop.abort();
@@ -85,7 +89,11 @@ function line(signal?: AbortSignal) {
     try {
       // Browsers keep requests without credentials on connections of their own, so this is how to
       // get away from one that has died unnoticed. The app has no cookies to lose.
-      const response = await fetch(url, { ...init, ...(apart && { credentials: "omit" as const }), signal: stop.signal });
+      const request = { ...init, ...(apart && { credentials: "omit" as const }), signal: stop.signal };
+      last = null;
+      // Each upload is a step of its own. The many polls are one step, recorded when they end.
+      const response = step === "upload" ? await tracedFetch(trace, step, url, request) : await fetch(url, { ...request, headers: { "x-trace": trace } });
+      last = response.status;
       const body = await response.json().catch((error: unknown) => {
         if (stop.signal.aborted) throw error;
         return null; // an answer, but not ours
@@ -107,7 +115,7 @@ function line(signal?: AbortSignal) {
       signal?.removeEventListener("abort", cancel);
     }
   }
-  return { ask, silence: () => new ReadError(offline ? "offline" : "no_reply") };
+  return { ask, lastStatus: () => last, silence: () => new ReadError(offline ? "offline" : "no_reply") };
 }
 
 const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((done, fail) => {
@@ -126,7 +134,25 @@ function refusal({ status, body }: Answer): ReadError {
 
 /** Uploads the photos, then asks every 2 s until they are read. No request waits for the reading itself. */
 export async function readPhotos(kind: DocumentKind, photos: Blob[], signal?: AbortSignal, onProgress: (progress: Progress) => void = () => {}): Promise<Draft> {
-  const { ask, silence } = line(signal);
+  const trace = newTrace(); // one for the whole reading
+  const requests = line(trace, signal);
+  let startedAt: number | null = null; // of the reading, once the upload is accepted
+  const ended = (error: ReadProblem | null) => { if (startedAt !== null) recordStep({ trace, step: "extract", ms: Math.round(performance.now() - startedAt), status: requests.lastStatus(), error }); };
+  try {
+    const draft = await read(kind, photos, requests, signal, onProgress, () => { startedAt = performance.now(); });
+    ended(null);
+    return draft;
+  } catch (error) {
+    if (error instanceof ReadError) {
+      error.trace = trace;
+      ended(error.problem);
+      void reportFault({ trace, step: startedAt === null ? "upload" : "extract", error: error.problem });
+    }
+    throw error;
+  }
+}
+
+async function read(kind: DocumentKind, photos: Blob[], { ask, silence }: ReturnType<typeof line>, signal: AbortSignal | undefined, onProgress: (progress: Progress) => void, onAccepted: () => void): Promise<Draft> {
   const form = new FormData();
   form.append("kind", kind);
   form.append("request_id", requestId(kind, photos));
@@ -135,19 +161,20 @@ export async function readPhotos(kind: DocumentKind, photos: Blob[], signal?: Ab
   let started: Answer | null = null;
   for (const [i, waitMs] of UPLOAD_WAITS_MS.entries()) {
     onProgress({ step: "uploading", retrying: i > 0 });
-    started = await ask("/api/vision", { method: "POST", body: form }, waitMs);
+    started = await ask("/api/vision", { method: "POST", body: form }, waitMs, "upload");
     if (started) break;
   }
   if (!started) throw silence();
   const job = started.body?.id;
   if (started.status !== 202 || !job) throw refusal(started);
+  onAccepted();
 
   let step: Step = "reading";
   onProgress({ step, retrying: false });
   const limit = Date.now() + READ_LIMIT_MS;
   for (let misses = 0; ;) {
     await pause(POLL_MS, signal);
-    const answer = await ask(`/api/vision/${job}`, { cache: "no-store" }, POLL_WAIT_MS);
+    const answer = await ask(`/api/vision/${job}`, { cache: "no-store" }, POLL_WAIT_MS, "extract");
     // Too many polls only means asking again a little later. The job itself goes on.
     if (!answer || answer.status === 429) {
       if (++misses >= POLL_MISSES) throw silence();
