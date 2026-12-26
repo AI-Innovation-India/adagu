@@ -27,9 +27,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(
 
 describe("the check on a translation", () => {
   test("what Mayura really returned passes", () => {
-    // Withheld by hand: it said the opposite, which no placeholder check can see.
-    const withheld = (lang: string, source: string) => lang === "te" && source === EN.compareOwedStays;
-    for (const lang of TRANSLATED) for (const source of Object.values(EN)) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBe(withheld(lang, source) ? "missing" : null);
+    for (const lang of TRANSLATED) for (const source of Object.values(EN)) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
   });
   test.each([
     ["a lost placeholder", GOOD.replace("{AMOUNT}", ""), "lost_placeholder"],

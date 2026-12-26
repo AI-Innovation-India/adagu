@@ -117,16 +117,15 @@ describe("a question about a rate", () => {
     expect(send).not.toHaveBeenCalled();
   });
   test("is translated, with every figure in place", () => {
-    for (const lang of ["hi", "kn"] as const) {
+    for (const lang of ["hi", "te", "kn"] as const) {
       const text = answerIn(lang, nine.lines);
       expect(text).toMatchObject({ lang, fellBack: null });
       for (const figure of ["₹3,400.00", "9%", "₹18,581.92", "₹53,681.10"]) expect(text.shown, lang).toContain(figure);
     }
   });
-  test("in Telugu it stays English: the translation said the interest owed would become less", () => {
-    const text = answerIn("te", nine.lines);
-    expect(text).toMatchObject({ lang: "en", fellBack: "compareOwedStays: missing" });
-    expect(text.shown).toContain("you will pay ₹3,400.00 less interest every month");
+  test("in every language the interest already owed stays the same: it once said the opposite in Telugu", () => {
+    expect(SAVED.te[EN.compareOwedStays]).toMatch(/అలాగే ఉంటుంది\.$/u);
+    for (const lang of ["hi", "te", "kn"] as const) expect(SAVED[lang][EN.compareOwedStays]).not.toMatch(/తగ్గుతుంది|कम होगा|ಕಡಿಮೆಯಾಗುತ್ತದೆ/u);
   });
   test("a lost amount or an added digit makes the whole answer English", () => {
     for (const [broken, fault] of [[SAVED.hi[EN.compareLess]!.replace("{AMOUNT}", ""), "lost_placeholder"], [`${SAVED.hi[EN.compareLess]} 9`, "has_digit"]]) {

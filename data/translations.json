@@ -1,5 +1,5 @@
 {
- "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English.",
+ "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English. The Telugu for the interest already owed came from other words: The interest you already owe here stays the same, even if you move to a new lender now.",
  "lines": {
   "hi": {
    "The interest so far is {AMOUNT}.": "अभी तक ब्याज {AMOUNT} रुपये है।",
@@ -139,7 +139,7 @@
    "This is for an interest rate of {RATE}, without adding any fees.": "ఇది ఎటువంటి రుసుములను జోడించకుండా, {RATE} వడ్డీ రేటుకు.",
    "On the paper on this screen, the interest so far is {AMOUNT}.": "ఈ స్క్రీన్ మీద ఉన్న కాగితంపై ఇప్పటి వరకు వడ్డీ {AMOUNT}.",
    "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "మీరు ఆ వడ్డీ రేటుతో అప్పు తీసుకుంటే, ఇప్పటి వరకు వడ్డీ {AMOUNT} ఉంటుంది.",
-   "Even if you change to a new lender now, the interest you already owe here will not become less.": null,
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "మీరు ఇప్పటికే ఇక్కడ చెల్లించాల్సిన వడ్డీ, మీరు ఇప్పుడు కొత్త రుణదాతకు మారినా అలాగే ఉంటుంది.",
    "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ఈ పోలికలో ప్రాసెసింగ్ రుసుములు, విలువ నిర్ణయ రుసుములు మరియు బంగారాన్ని తరలించే ఖర్చు చేర్చబడలేదు.",
    "Ask the new lender how much all their charges are.": "కొత్త రుణదాత వారి అన్ని ఛార్జీలు ఎంత అని అడగండి.",
    "This interest rate cannot be compared, because it is too low or too high.": "ఈ వడ్డీ రేటును పోల్చలేము, ఎందుకంటే ఇది చాలా తక్కువగా లేదా చాలా ఎక్కువగా ఉంటుంది.",

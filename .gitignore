@@ -8,6 +8,9 @@
 *.env.*
 !.env.example
 
+# Tool notes that `next dev` writes by itself
+/AGENTS.md
+
 # Build and dependencies
 node_modules/
 .next/
