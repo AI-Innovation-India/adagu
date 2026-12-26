@@ -6,7 +6,8 @@ import { askBody, MAX_QUESTION } from "../lib/app/ask_body";
 import type { Result } from "../lib/app/result";
 import { ASK_PROBLEM, fill, NOT_TOLD, T } from "../lib/app/strings";
 import type { SavedQuestion } from "../lib/app/demo_questions";
-import { answerFrom, type Answer } from "../lib/rules/answer";
+import { answerFrom, notToldLines, type Answer } from "../lib/rules/answer";
+import { OtherAnswer, useAnswerLang } from "./answer_lang";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton, stopVoice } from "./play_button";
@@ -38,6 +39,8 @@ export const answerSpeech = (kind: Result["kind"], answer: Answer | null) => ans
 function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer: Answer | null; auto?: boolean; live?: boolean }) {
   const { t } = useLang();
   const words = useWords();
+  const { answerLang } = useAnswerLang();
+  if (answerLang !== "ta") return <OtherAnswer to={answerLang} lines={answer ? answer.lines : notToldLines(kind)} laws={answer?.laws ?? []} about={t(T.askTitle)} auto={auto} live={live} />;
   return (
     <>
       {answer === null && <><p className="words">{t(NOT_TOLD[kind])}</p><p>{t(T.askCan)}</p></>}

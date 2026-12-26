@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cached, cacheKey } from "../lib/app/store";
 import { T } from "../lib/app/strings";
 import type { Text } from "../lib/rules/flags";
+import type { AnswerText } from "../lib/rules/translated";
 import { useLang } from "./lang";
 import { useSite } from "./site";
 
@@ -19,12 +20,14 @@ function silence(): Blob {
   return new Blob([head, new Uint8Array(samples).fill(128)], { type: "audio/wav" });
 }
 
+type SpokenLang = "ta" | AnswerText["lang"];
+
 class VoiceError extends Error {
   constructor(readonly shown: Text) { super("no voice"); }
 }
 
 /** From this phone's cache or the server. A demo screen has only its saved files and never asks the server to speak. */
-async function voiceFor(text: string, saved: Record<string, string> | null): Promise<Blob> {
+async function voiceFor(text: string, saved: Record<string, string> | null, lang: SpokenLang): Promise<Blob> {
   if (saved) {
     const file = saved[text];
     if (!file) throw new VoiceError(T.demoNoVoice);
@@ -35,7 +38,7 @@ async function voiceFor(text: string, saved: Record<string, string> | null): Pro
   const keyFor = (path: string) => cacheKey(`${path}\n${text}`);
   return cached([keyFor("preview"), keyFor("public")], async () => {
     const response = await fetch("/api/speak", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45_000),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lang === "ta" ? { text } : { text, lang }), signal: AbortSignal.timeout(45_000),
     });
     if (response.status === 503 && (await response.json().catch(() => null))?.error === "daily_cap") throw new VoiceError(T.voiceCap);
     if (!response.ok) throw new VoiceError(response.status === 429 ? T.tooMany : T.voiceFailed);
@@ -52,10 +55,10 @@ export function stopVoice() {
   active = null;
 }
 
-/** Speaks Tamil text. `about` names what it belongs to when a screen has several buttons.
+/** Speaks Tamil text, or a translated answer in `lang`. `about` names what it belongs to when a screen has several buttons.
  *  `live` asks the server even on a demo screen, for a live answer that has no saved voice.
  *  `auto` starts it without a press; if the browser refuses, the button is still there. */
-export function PlayButton({ text, about, auto = false, live = false }: { text: string; about?: string; auto?: boolean; live?: boolean }) {
+export function PlayButton({ text, about, auto = false, live = false, lang = "ta" }: { text: string; lang?: SpokenLang; about?: string; auto?: boolean; live?: boolean }) {
   const { t } = useLang();
   const site = useSite();
   const { demoOnly } = site;
@@ -94,7 +97,7 @@ export function PlayButton({ text, about, auto = false, live = false }: { text: 
         audio.src = quiet;
         audio.onended = null;
         void audio.play().catch(() => {});
-        const blob = await voiceFor(text, voice).finally(() => URL.revokeObjectURL(quiet));
+        const blob = await voiceFor(text, voice, lang).finally(() => URL.revokeObjectURL(quiet));
         if (gone.current) return;
         url.current = URL.createObjectURL(blob);
         audio.src = url.current;

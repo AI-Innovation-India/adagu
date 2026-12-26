@@ -7,6 +7,7 @@ import type { NextStep } from "./next_step";
 import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
 import { STEP_LINES, TEMPLATES, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
 import { clean } from "./text";
+import { line, type Line } from "./translated";
 
 /** The same value for the screen (digits) and for the voice (Tamil words). */
 export interface Value {
@@ -188,6 +189,32 @@ export function resultSummary(result: Result, as: keyof Value): string | null {
   if (!explanation) return null;
   const waiting = result.kind === "pawn_ticket" ? waitingLines(result, "ta", as) : [];
   return [fillIn(templateSentences(explanation.case), explanation, as), ...waiting].join(" ");
+}
+
+/**
+ * The same summary in English sentences, for translation. After the last date, the law that the jewel
+ * can still be redeemed is not one of them: that row is quoted in its original words. Null as above.
+ */
+export function summaryLines(result: Result): { lines: Line[]; law: LawRow | null } | null {
+  const explanation = explanationFor(result);
+  if (!explanation) return null;
+  const { interest, step } = result;
+  const start = [line("interest", { AMOUNT: interest.interestPaise }), line("total", { AMOUNT: interest.totalPaise })];
+  if (result.kind === "gold_loan_letter") {
+    const { next } = result.interest;
+    if (!next) return { lines: [...start, line("topRate"), line("growsDaily")], law: null };
+    if (!next.dearer) return { lines: [...start, line("nextRate", { DATE: next.starts })], law: null };
+    return { lines: [...start, line("higherRate", { DATE: next.starts }), line("payBy", { DATE: next.payBy, AMOUNT: next.savingPaise })], law: null };
+  }
+  const { deadline, daysLeft, status } = result.window;
+  const waiting = step?.kind === "daily"
+    ? status === "OPEN" ? [line("perMonth", { AMOUNT: step.per30DaysPaise })] : []
+    : step ? [line(step.daysUntil === 1 ? "payOn" : "payBy", { DATE: step.payBy, AMOUNT: step.savingPaise })] : [];
+  if (auctionLaw(result)) waiting.push(line("beforeDeadline", { DATE: deadline }));
+  if (status === "PAST") return { lines: [line("deadlinePassed", { DATE: deadline }), ...start, line("askShop"), ...waiting], law: LAWS.find((r) => r.id === "act-11-2" && r.verified)! };
+  const until = line("deadline", { DATE: deadline });
+  if (daysLeft === 0) return { lines: [...start, until, line("deadlineToday"), line("goNow"), ...waiting], law: null };
+  return { lines: [...start, until, ...(status === "CLOSE" ? [line("onlyDaysLeft", { DAYS: daysLeft }), line("getReady")] : [line("daysLeft", { DAYS: daysLeft })]), ...waiting], law: null };
 }
 
 /** The things to know, with what the law says, always ending with the legal notice. Null when there are none. */

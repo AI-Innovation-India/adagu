@@ -2,7 +2,7 @@
 
 Made with `npm run ask:check` on 2026-12-26. Synthetic documents only, as of 25 December 2026. Each question went through the app's own `/api/ask`, and the spoken ones through `/api/listen` first.
 
-**Right answers: typed 20 of 20, spoken 20 of 20.** Median time: 0.3 s to hear a question, 0.4 s to answer it.
+**Right answers: typed 20 of 20, spoken 19 of 20.** Median time: 0.3 s to hear a question, 0.8 s to answer it.
 
 The spoken questions are not a person's voice. They were made with `bulbul:v4-flash` (`thenmozhi_ta_customer`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.
 
@@ -42,7 +42,7 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
 | Typed | as above | ஏலத்தில் விற்கப்படும் வரை நகையை மீட்கலாம். அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `act-11-2` | law row | yes |
-| Spoken | கடைசி தேதி முடிஞ்சு போச்சே, இப்பவும் என் நகையை மீட்க முடியுமா? | ஏலத்தில் விற்கப்படும் வரை நகையை மீட்கலாம். அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `act-11-2` | law row | yes |
+| Spoken | கடைசி தேதி முடிஞ்சு போச்சே, இப்பவும் என் நகையை மீட்க முடியுமா? | ஏலத்தில் விற்கப்படும் வரை நகையை மீட்கலாம். அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) அடகு வைத்த நாளிலிருந்து ஒரு வருடத்துக்குள்ளும், கூடுதலாக ஏழு நாள் சலுகைக் காலத்துக்குள்ளும் பொருளை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(1)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `act-11-2`, `act-11-1` | law row | **no** |
 
 ## 5. ஏலம் விடுறதுக்கு முன்னாடி எனக்கு தகவல் சொல்லுவாங்களா?
 
@@ -122,8 +122,8 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
-| Typed | as above | அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது ₹1,24,471.23. | `TOTAL` | ours | yes |
-| Spoken | இந்த லோனுக்கு இன்னைக்கு மொத்தம் எவ்வளவு கட்டணும்? | அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது ₹1,24,471.23. | `TOTAL` | Sarvam-105B | yes |
+| Typed | as above | அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது ₹1,24,471.23. | `TOTAL` | Sarvam-105B | yes |
+| Spoken | இந்த லோனுக்கு இன்னைக்கு மொத்தம் எவ்வளவு கட்டணும்? | அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது ₹1,24,471.23. | `TOTAL` | ours | yes |
 
 ## 14. வட்டி மட்டும் கட்டினா போதுமா, இல்ல முழுசா கட்டணுமா?
 
@@ -167,7 +167,7 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
-| Typed | as above | கடன் வாங்கிய தேதி 1 அக்டோபர் 2026. கடன் காலம் முடியும் தேதி 1 அக்டோபர் 2027. | `LOAN_DATE`, `MATURITY` | Sarvam-105B | yes |
+| Typed | as above | கடன் காலம் முடியும் தேதி 1 அக்டோபர் 2027. | `MATURITY` | ours | yes |
 | Spoken | இந்த கடன் எப்போ முடியும்? | நீங்கள் கடன் வாங்கிய தேதி 1 அக்டோபர் 2026. கடன் காலம் முடியும் தேதி 1 அக்டோபர் 2027. | `LOAN_DATE`, `MATURITY` | Sarvam-105B | yes |
 
 ## 19. முதல் மாச வட்டியை கடை முன்கூட்டியே பிடிச்சுக்கலாமா?

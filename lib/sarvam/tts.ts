@@ -1,3 +1,4 @@
+import type { AnswerText } from "../rules/translated";
 import { SarvamError, sarvamFetch } from "./client";
 
 export const TTS_MODEL = "bulbul:v4-flash";
@@ -7,6 +8,9 @@ export type VoicePath = "preview" | "public";
 export const VOICE: Record<VoicePath, string> = { preview: "vijay_ta_narration", public: "thenmozhi_ta_customer" };
 /** The public voice is slowed a little for an elderly listener. Slowing the preview voice made it sound flat. */
 export const PACE: Record<VoicePath, number> = { preview: 1, public: 0.9 };
+/** The public voices for translated answers, and for English when a translation cannot be used. */
+export type OtherLang = AnswerText["lang"];
+export const OTHER_VOICE: Record<OtherLang, string> = { hi: "ritu_hi_customer", te: "bindu_te_customer", kn: "spoorthi_kn_customer", en: "ishita_en_customer" };
 const PREVIEW_TIMEOUT_MS = 10_000;
 const PUBLIC_TIMEOUT_MS = 30_000;
 const PREVIEW_MAX_LENGTH = 500;
@@ -14,14 +18,15 @@ const PREVIEW_MAX_LENGTH = 500;
 type Bytes = Uint8Array<ArrayBuffer>;
 type Codec = "mp3" | "opus";
 
-async function request(path: VoicePath, model: string, text: string, codec: Codec, signal: AbortSignal): Promise<Bytes> {
-  // temperature and preprocessing belong to the public model. Amounts are already in words.
-  const settings = path === "public" ? { temperature: 0.3, enable_preprocessing: false } : {};
+async function request(path: VoicePath, model: string, text: string, codec: Codec, signal: AbortSignal, lang: OtherLang | "ta" = "ta"): Promise<Bytes> {
+  // temperature and preprocessing belong to the public model. Tamil amounts are already in words;
+  // in the other languages the model reads out the digits.
+  const settings = path === "public" ? { temperature: 0.3, enable_preprocessing: lang !== "ta" } : {};
   const reply = (await sarvamFetch("speech", "/text-to-speech", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text, language_code: "ta-IN", model, speaker: VOICE[path], pace: PACE[path], ...settings,
+      text, language_code: `${lang}-IN`, model, speaker: lang === "ta" ? VOICE[path] : OTHER_VOICE[lang], pace: PACE[path], ...settings,
       speech_sample_rate: 24000, output_audio_codec: codec,
     }),
     signal,
@@ -53,6 +58,10 @@ export async function speakPreview(text: string, codec: Codec = "mp3"): Promise<
 
 export const speakPublic = (text: string, codec: Codec = "mp3") =>
   request("public", TTS_MODEL, text, codec, AbortSignal.timeout(PUBLIC_TIMEOUT_MS));
+
+/** A translated answer. Always the public voice. */
+export const speakOther = (text: string, lang: OtherLang, codec: Codec = "mp3") =>
+  request("public", TTS_MODEL, text, codec, AbortSignal.timeout(PUBLIC_TIMEOUT_MS), lang);
 
 /** The most calls speakTamil can make for a text: one for the public voice, and one a part if a preview model is tried first. */
 export const mostCalls = (text: string) => 1 + (process.env.SARVAM_TTS_MODEL?.trim() ? splitText(text).length : 0);

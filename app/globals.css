@@ -14,7 +14,7 @@
 }
 * { box-sizing: border-box; }
 html { font-size: 118.75%; -webkit-text-size-adjust: 100%; } /* 19px base, and still follows the phone's setting */
-body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font), "Noto Sans Tamil", "Nirmala UI", sans-serif; line-height: 1.5; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font), "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Kannada", "Nirmala UI", sans-serif; line-height: 1.5; }
 main { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
 h1, h2, p, dl, dd, ul, fieldset { margin: 0; padding: 0; }
 h1 { font-size: 1.6rem; line-height: 1.25; }
@@ -125,6 +125,15 @@ legend, .field > label:first-child { font-weight: 700; padding: 0; margin-bottom
 .legal, .note { font-weight: 600; }
 .after { padding-top: 1rem; }
 
+.answer-lang { display: grid; gap: .4rem; }
+.answer-lang p { margin: 0; }
+.answer-lang #answer-lang { font-weight: 700; margin-bottom: .4rem; }
+.answer-lang .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: .5rem; }
+.answer-lang button { padding-inline: .3rem; }
+.answer-lang button[aria-pressed=true] { color: #fff; background: var(--green); }
+.law blockquote { margin: 0; }
+.law-note { font-weight: 600; margin: 0; }
+.machine { margin: 0; }
 .explain { background: var(--paper); border: 2px solid var(--green); border-radius: 10px; padding: 1rem; display: grid; gap: .8rem; }
 .explain .words { font-size: 1.2rem; line-height: 1.6; }
 .play { gap: .6rem; padding-inline: .6rem; min-height: 3.6rem; font-size: 1rem; }

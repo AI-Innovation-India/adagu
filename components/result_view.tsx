@@ -8,6 +8,7 @@ import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation"
 import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import type { NextStep } from "../lib/rules/next_step";
+import { AnswerLangPicker, AnswerLangProvider } from "./answer_lang";
 import { AskCard } from "./ask_card";
 import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
@@ -93,7 +94,10 @@ function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResu
   );
 }
 
-export function ResultView({ result, speak = false, saved = [] }: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) {
+export const ResultView = (props: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) =>
+  <AnswerLangProvider><ResultBody {...props} /></AnswerLangProvider>;
+
+function ResultBody({ result, speak = false, saved = [] }: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) {
   const { t, lang } = useLang();
   const { live, demo } = useSite();
   const { facts, asOf, interest, notes } = result;
@@ -109,6 +113,7 @@ export function ResultView({ result, speak = false, saved = [] }: { result: Resu
         <p>{t(KIND[result.kind])}{facts.number && <> · <span lang="en">{facts.number}</span></>}</p>
         <h1>{facts.name ?? t(T.noName)}</h1>
       </div>
+      <AnswerLangPicker />
       <ExplainCard result={result} speak={speak} />
       <Figure id="total" label={t(T.total)} value={formatRupees(interest.totalPaise)} asOf={asOf} className="total">
         <p>{fill(t(T.principalPlus), { p: formatRupees(facts.principalPaise), i: formatRupees(interest.interestPaise) })}</p>
@@ -136,7 +141,7 @@ export function ResultView({ result, speak = false, saved = [] }: { result: Resu
         </section>
       )}
       {/* Once, for every law row above, those in an answer included. A letter has none. */}
-      {result.kind === "pawn_ticket" && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
+      {result.kind === "pawn_ticket" && <p className="legal">{LEGAL_NOTICE[lang]} {t(T.lawPlace)}</p>}
       {notes.termsNote && <p className="note">{notes.termsNote[lang]}</p>}
     </section>
   );

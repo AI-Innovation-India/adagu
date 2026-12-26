@@ -8,7 +8,7 @@ Adagu is a Tamil-first mobile web app for people who have pledged gold. You phot
 - the redemption deadline, or the date the next interest slab starts
 - how much you save by paying before that date
 
-Answers are spoken in Tamil. It is being built for the Sarvam Year-End Hackathon, December 2026, and is not finished.
+Answers are spoken in Tamil, and can also be shown and spoken in Hindi, Telugu and Kannada. It is being built for the Sarvam Year-End Hackathon, December 2026, and is not finished.
 
 ## Test data
 
@@ -25,6 +25,17 @@ If a result cannot be shown, the app shows a Recalculate button and adds one to 
 On a result you can ask about that ticket, by voice (up to 20 seconds) or by typing. Saaras turns speech into text. Sarvam-105B then picks which of the ticket's computed facts and `data/laws.json` rows answer it, and words the facts around placeholders. Code fills in every amount and date, shows law rows word for word, and uses our own sentence if the model's wording fails a check. If nothing answers the question, the app says "this ticket doesn't tell me that". Gold prices, bank rates and advice are never answered. A question that names a relative ("அம்மாவோட சீட்டு") is answered about the open ticket and says so first. A relative's loan, a neighbour's or friend's ticket, and "my second ticket" are refused by code before the model is asked. [docs/m07-questions.md](docs/m07-questions.md) has twenty test questions with their answers.
 
 A few questions are answered by rule (`lib/app/by_rule.ts`), without asking the model: interest taken in advance (s.7(2), pawn tickets only) and, on a letter, interest only or full amount, this month's interest, next month, what paying early saves, and a fall in the gold price. That last one quotes the letter's own clause, so the photo must include the terms at the bottom of the page. "This loan" and "loan" alone always mean the open document.
+
+## Languages
+
+- Documents are read in Tamil and English only. Questions are asked in Tamil. The app's own screens are in Tamil and English.
+- On a result, the short summary and the answers to questions can also be shown and spoken in Hindi, Telugu and Kannada.
+- **Those answers are machine translated and not reviewed by a native speaker.** The app says so under each one. We read them ourselves and reworded the English where a translation was clearly wrong, but that is not a native speaker's check, and some sentences still sound stiff.
+- Law rows are for Tamil Nadu only. They are never translated: with another answer language, the Act or Rule is quoted in its original English with its source, and one line in the chosen language says so.
+
+Every answer is built from 59 fixed English sentences with placeholders (`lib/rules/lines_en.ts`). Mayura translated them ahead of time, and the results are kept unedited in `data/translations.json`, so choosing a language makes no translation call, and no amount, name or question is ever sent to be translated. Code then fills in the figures. If a placeholder is missing, or a digit or an untranslated word has come in, the whole answer is shown in English and the reason is logged. That check cannot tell whether a translation is a good one.
+
+Samples T1, T2 and L1 have a saved voice for the summary in each language. Other sample answers are shown in the language without one.
 
 ## Demo mode and limits
 
@@ -48,6 +59,8 @@ npm run dev                           # the app, on http://localhost:3000
 npm run build && npm run check:bundle # fails if a key could reach the browser
 npm run demo:files                    # remakes the demo files; uses credits and needs ffmpeg
 npm run ask:check                     # asks the twenty test questions; uses credits and needs ffmpeg
+npm run demo:translate                # translates only new or changed sentences; uses credits
+npm run demo:voices                   # sample voices in Hindi, Telugu and Kannada; uses credits and needs ffmpeg
 npm run demo:questions                # remakes the saved sample questions; uses credits and needs ffmpeg
 npm run eval:vision                   # calls Sarvam's API and uses credits
 npm run eval:vision -- --photos=DIR   # the same photos at another size; prints only
