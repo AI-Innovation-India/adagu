@@ -21,7 +21,7 @@ export const useSite = () => {
 export const SiteProvider = ({ demoOnly, children }: { demoOnly: boolean; children: ReactNode }) =>
   <SiteContext value={{ demoOnly, voice: null }}>{children}</SiteContext>;
 
-/** Everything inside is demo: labelled on screen, with saved readings and voice, and no live call. */
+/** Everything inside is demo: labelled on screen, with saved readings and voice. Only a question typed there is live, and labelled so. */
 export function DemoFrame({ voice, children }: { voice: Record<string, string>; children: ReactNode }) {
   const { t, lang } = useLang();
   const { demoOnly } = useContext(SiteContext);

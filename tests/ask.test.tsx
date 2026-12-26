@@ -1,5 +1,5 @@
 /** Spoken and typed questions: the facts, the check on the model's wording, the two routes and the screen. */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as askRoute } from "../app/api/ask/route";
@@ -7,10 +7,13 @@ import { POST as listenRoute } from "../app/api/listen/route";
 import { LangProvider } from "../components/lang";
 import { ResultView } from "../components/result_view";
 import { DemoFrame, SiteProvider } from "../components/site";
+import { READ_BUTTON } from "../lib/app/strings";
 import { MAX_SECONDS } from "../lib/app/ask";
 import { askBody } from "../lib/app/ask_body";
-import { isSomeoneElses, readQuestion } from "../lib/app/question";
+import { readQuestion } from "../lib/app/question";
 import { resultFor, type Result } from "../lib/app/result";
+import { whoseTicket } from "../lib/app/whose";
+import { savedQuestions, type SavedQuestion } from "../lib/app/demo_questions";
 import { answerFrom, checkAnswer, FACT_IDS, factsFor, lawsFor, type FactId } from "../lib/rules/answer";
 import { LAWS, LEGAL_NOTICE } from "../lib/rules/laws";
 import { spokenPercent } from "../lib/rules/tamil_numbers";
@@ -41,7 +44,7 @@ describe("facts", () => {
     const seen = new Set<string>();
     for (const result of results()) for (const [id, fact] of Object.entries(factsFor(result)) as [FactId, any][]) {
       seen.add(id);
-      const { shown, spoken } = answerFrom(result, { facts: [id], sentences: [fact.line], laws: [] });
+      const { shown, spoken } = answerFrom(result, { facts: [id], sentences: [fact.line], laws: [], onScreen: false });
       expect(shown, id).not.toMatch(/[{}]/);
       expect(spoken, id).toMatch(SPEAKABLE);
       expect(spoken, id).not.toMatch(/\p{N}/u);
@@ -61,14 +64,14 @@ describe("facts", () => {
   });
   test("a law row is shown and spoken word for word, with the notice", () => {
     for (const row of LAWS) {
-      const { laws, spoken } = answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [row.id] });
+      const { laws, spoken } = answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [row.id], onScreen: false });
       expect(laws).toEqual([row]);
       expect(spoken, row.id).toMatch(SPEAKABLE);
       expect(spoken.endsWith(LEGAL_NOTICE.ta)).toBe(true);
     }
-    expect(() => answerFrom(resultOf("L1"), { facts: [], sentences: [], laws: ["act-11-2"] })).toThrow();
-    expect(() => answerFrom(resultOf("L1"), { facts: ["DEADLINE"], sentences: ["{DEADLINE}."], laws: [] })).toThrow();
-    expect(() => answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [] })).toThrow();
+    expect(() => answerFrom(resultOf("L1"), { facts: [], sentences: [], laws: ["act-11-2"], onScreen: false })).toThrow();
+    expect(() => answerFrom(resultOf("L1"), { facts: ["DEADLINE"], sentences: ["{DEADLINE}."], laws: [], onScreen: false })).toThrow();
+    expect(() => answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [], onScreen: false })).toThrow();
   });
   test("rates in words", () => {
     expect(["2", "1.25", "16", "0.5", "1"].map(spokenPercent)).toEqual(["இரண்டு சதவீதம்", "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்", "பதினாறு சதவீதம்", "பூஜ்ஜியம் புள்ளி ஐந்து சதவீதம்", "ஒரு சதவீதம்"]);
@@ -96,6 +99,7 @@ describe("the check on the model's wording", () => {
     ["a passed date that is still ahead", "DEADLINE", "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது முடிந்துவிட்டது.", "wrong_meaning"],
     ["English", "TOTAL", "Total மொத்தம் {TOTAL}.", "not_plain_tamil"],
     ["a second sentence", "TOTAL", "மொத்தம் {TOTAL}. கடைக்குப் போங்கள்.", "wrong_shape"],
+    ["something about a relative", "TOTAL", "அம்மா வாங்கிய நகையை மீட்க இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}.", "wrong_meaning"],
     ["an ending joined to the value", "TOTAL", "மொத்தம் {TOTAL}ஐக் கட்டுங்கள்.", "wrong_meaning"],
   ])("%s is refused", (_, id, sentence, reason) => expect(checkAnswer(facts, [id], [sentence])).toEqual({ ok: false, reason }));
   test("a passed date must be said to have passed, and there is one sentence for each fact", () => {
@@ -104,9 +108,16 @@ describe("the check on the model's wording", () => {
   });
 });
 
-describe("somebody else's ticket", () => {
-  test.each(["என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?", "என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?", "பக்கத்து வீட்டு அம்மாவோட நகைக்கு கடைசி தேதி எப்போ?", "அப்பாவோட அடகு சீட்டு எப்போ முடியும்?", "How much is my sister's ticket?", "what about my brother's gold loan"])("%s", (q) => expect(isSomeoneElses(q)).toBe(true));
-  test.each(["அண்ணா, என் சீட்டுக்கு எவ்வளவு வட்டி?", "அம்மா என் நகையை எப்போ மீட்கணும்?", "அண்ணா இந்த சீட்டுக்கு எவ்வளவு?", "இன்னைக்கு மொத்தம் எவ்வளவு?", "How much is my ticket?"])("not %s", (q) => expect(isSomeoneElses(q)).toBe(false));
+describe("whose ticket", () => {
+  test.each([
+    "என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?", // the trial question that once got this ticket's total
+    "என் தம்பியோட லோனுக்கு மொத்தம் எவ்வளவு?", "என் தம்பியோட இன்னொரு லோன் எவ்வளவு?", "தம்பி எடுத்த அந்த கடன் எவ்வளவு ஆச்சு?", "அந்த லோன் என் தம்பியோடது, எவ்வளவு கட்டணும்?",
+    "அம்மாவோட இன்னொரு சீட்டுக்கு எவ்வளவு?", "அம்மாவோட ரெண்டாவது சீட்டு எப்போ முடியும்?", "என்னோட ரெண்டாவது சீட்டுக்கு எவ்வளவு வட்டி?", "என் 2வது சீட்டு எவ்வளவு?", "வேற சீட்டுக்கு எவ்வளவு?", "என் பழைய கடனுக்கு எவ்வளவு?", "என் சீட்டு இன்னொண்ணு இருக்கே, அதுக்கு எவ்வளவு?",
+    "பக்கத்து வீட்டு அம்மாவோட நகைக்கு கடைசி தேதி எப்போ?", "என் ஃப்ரெண்ட் சீட்டுக்கு எவ்வளவு?",
+    "How much is my brother's other loan?", "what about my brother's gold loan", "How much is my second ticket?", "the loan of my brother", "my neighbour's ticket",
+  ])("another one: %s", (q) => expect(whoseTicket(q)).toBe("different_ticket"));
+  test.each(["அம்மாவோட சீட்டுக்கு எவ்வளவு?", "என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?", "அப்பாவோட அடகு சீட்டு எப்போ முடியும்?", "எங்கம்மா நகையை எப்போ மீட்கணும்?", "அம்மாவோட நகைக்கடன் கடிதத்துல வட்டி எவ்வளவு?", "அம்மா எவ்வளவு கட்டணும்?", "How much is my mother's ticket?"])("a relative's, on this screen: %s", (q) => expect(whoseTicket(q)).toBe("relative"));
+  test.each(["இன்னைக்கு மொத்தம் எவ்வளவு?", "அடுத்த மாசம் சீட்டை மீட்டா எவ்வளவு?", "2வது மாசம் எவ்வளவு?", "இன்னும் 1 மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", "என் கடன் எவ்வளவு?", "How much is my ticket next month?"])("their own: %s", (q) => expect(whoseTicket(q)).toBe("own"));
 });
 
 describe("what the phone sends", () => {
@@ -135,7 +146,7 @@ describe("the routes", () => {
   let visitors = 0;
   const post = (body: BodyInit, who = `ask-${visitors++}`) => new Request("http://localhost/", { method: "POST", body, headers: { "x-real-ip": who } });
   const choose = (given: Record<string, unknown>) => () => Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({
-    question_in_english: "A question", about_someone_elses_ticket: false, about: "this_loan", fact_1: "NONE", fact_2: "NONE", law_1: "NONE", law_2: "NONE", sentence_1: "", sentence_2: "", ...given }) } }] });
+    question_in_english: "A question", about_a_different_ticket: false, about: "this_loan", fact_1: "NONE", fact_2: "NONE", law_1: "NONE", law_2: "NONE", sentence_1: "", sentence_2: "", ...given }) } }] });
   const askAbout = async (id: string, question = "மொத்தம் எவ்வளவு?") => { const r = await askRoute(post(JSON.stringify(askBody(question, resultOf(id))))); return [r.status, await r.json()]; };
   beforeEach(() => {
     calls = []; logged = []; replies = [];
@@ -147,12 +158,12 @@ describe("the routes", () => {
 
   test("good wording is used, bad wording is replaced by ours", async () => {
     replies = [choose({ fact_1: "TOTAL", sentence_1: "இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}." })];
-    expect(await askAbout("T1")).toEqual([200, { answer: { facts: ["TOTAL"], sentences: ["இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}."], laws: [] }, source: "model" }]);
+    expect(await askAbout("T1")).toEqual([200, { answer: { facts: ["TOTAL"], sentences: ["இன்று மொத்தம் கட்ட வேண்டியது {TOTAL}."], laws: [], onScreen: false }, source: "model" }]);
     replies = [choose({ fact_1: "TOTAL", sentence_1: "மொத்தம் ₹10." })];
-    expect(await askAbout("T1")).toEqual([200, { answer: { facts: ["TOTAL"], sentences: [factsFor(resultOf("T1")).TOTAL!.line], laws: [] }, source: "template" }]);
+    expect(await askAbout("T1")).toEqual([200, { answer: { facts: ["TOTAL"], sentences: [factsFor(resultOf("T1")).TOTAL!.line], laws: [], onScreen: false }, source: "template" }]);
   });
   test("every out-of-scope kind, and an empty choice, is 'not told', even if it also names a fact", async () => {
-    for (const given of [{ about: "market_gold_price_or_other_lenders", fact_1: "RATE" }, { about: "asks_for_advice", fact_1: "TOTAL" }, { about: "something_else" }, { about_someone_elses_ticket: true, fact_1: "TOTAL" }, {}]) {
+    for (const given of [{ about: "market_gold_price_or_other_lenders", fact_1: "RATE" }, { about: "asks_for_advice", fact_1: "TOTAL" }, { about: "something_else" }, { about_a_different_ticket: true, fact_1: "TOTAL" }, {}]) {
       replies = [choose(given)];
       expect(await askAbout("T1"), JSON.stringify(given)).toEqual([200, { answer: null }]);
     }
@@ -167,8 +178,24 @@ describe("the routes", () => {
     replies = [choose({ fact_1: "DEADLINE_PASSED" })];
     expect((await askAbout("T3"))[1]).toMatchObject({ answer: { facts: ["DEADLINE_PASSED"], laws: ["act-11-2"] } });
   });
-  test("somebody else's ticket is refused without asking the model", async () => {
-    expect(await askAbout("T1", "என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி?")).toEqual([200, { answer: null }]);
+  test("a relative's ticket is answered from this one, and says so first, on screen and aloud", async () => {
+    replies = [choose({ fact_1: "TOTAL", sentence_1: "மொத்தம் கட்ட வேண்டியது {TOTAL}." })];
+    const [status, body] = await askAbout("T1", "அம்மாவோட சீட்டுக்கு மொத்தம் எவ்வளவு?");
+    expect(status).toBe(200);
+    const { shown, spoken } = answerFrom(resultOf("T1"), body.answer);
+    expect(shown).toBe("இந்தத் திரையில் உள்ள சீட்டின்படி, மொத்தம் கட்ட வேண்டியது ₹47,812.50.");
+    expect(spoken.startsWith("இந்தத் திரையில் உள்ள சீட்டின்படி, ")).toBe(true);
+    expect(spoken).toMatch(SPEAKABLE);
+    const letter = await askAbout("L1", "அம்மாவோட கடிதத்தின்படி மொத்தம் எவ்வளவு?");
+    expect(answerFrom(resultOf("L1"), letter[1].answer).shown).toBe("இந்தத் திரையில் உள்ள கடிதத்தின்படி, மொத்தம் கட்ட வேண்டியது ₹1,24,471.23.");
+    replies = [choose({ about: "law_and_auctions", law_1: "act-11-2" })];
+    expect(answerFrom(resultOf("T3"), (await askAbout("T3", "அம்மாவோட நகையை இப்பவும் மீட்க முடியுமா?"))[1].answer).shown).toBe("இந்தத் திரையில் உள்ள சீட்டின்படி:");
+  });
+  test("a different ticket or loan is refused without asking the model, even if it would have given the total", async () => {
+    replies = [choose({ fact_1: "TOTAL" })];
+    for (const id of ["L2", "T1"]) for (const q of ["என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?", "என் தம்பியோட இன்னொரு லோனுக்கு எவ்வளவு?", "என்னோட ரெண்டாவது சீட்டுக்கு எவ்வளவு?"]) {
+      expect(await askAbout(id, q), q).toEqual([200, { answer: null }]);
+    }
     expect(calls).toEqual([]);
   });
   test("an unknown choice or a skipped step is tried once more, then an error is shown, never an answer", async () => {
@@ -232,11 +259,50 @@ test("recordings stop well before the REST limit, and are known by their bytes",
   expect([bytes("\x1a\x45\xdf\xa3"), bytes("\0\0\0\x20ftypisom"), bytes("OggS"), bytes("RIFF\0\0\0\0WAVE"), bytes("RIFF\0\0\0\0WEBP"), bytes("")].map(audioType)).toEqual(["audio/webm", "audio/mp4", "audio/ogg", "audio/wav", null, null]);
 });
 
-test("the question box is on a live result, and not in the demo or when live calls are off", () => {
-  const view = <ResultView result={resultOf("T1")} />;
+describe("the question box", () => {
   const html = (inside: React.ReactNode, demoOnly = false) => renderToStaticMarkup(<LangProvider><SiteProvider demoOnly={demoOnly}>{inside}</SiteProvider></LangProvider>);
-  expect(html(view)).toContain("இதைப் பற்றிக் கேளுங்கள்");
-  expect(html(view)).toContain("Sarvam AI-க்கு அனுப்பப்படும்");
-  expect(html(<DemoFrame voice={{}}>{view}</DemoFrame>)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
-  expect(html(view, true)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
+  const demo = (id: string, demoOnly = false, saved = savedQuestions(id), result = resultOf(id)) => html(<DemoFrame voice={{}}><ResultView result={result} saved={saved} /></DemoFrame>, demoOnly);
+  const [SAVED, LIVE] = ["சேமித்த எடுத்துக்காட்டுகள். நேரலை அல்ல.", "நேரலை: உங்கள் கேள்வியை எழுதுங்கள்"];
+  test("is on a live result without saved examples, and gone when live calls are off", () => {
+    const view = <ResultView result={resultOf("T1")} />;
+    expect(html(view)).toContain("இதைப் பற்றிக் கேளுங்கள்");
+    expect(html(view)).toContain("உங்கள் குரல், கேள்வி");
+    expect(html(view)).not.toContain(SAVED);
+    expect(html(view, true)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
+  });
+  test("on samples, T1 and L1 have 3 saved examples, labelled, and every sample has a typed box labelled live", () => {
+    for (const id of DOCUMENTS) {
+      const page = demo(id);
+      expect(page, id).toContain(LIVE);
+      expect(page.split("<details").length - 1, id).toBe(["T1", "L1"].includes(id) ? 3 : 0);
+      expect(page.includes(SAVED), id).toBe(["T1", "L1"].includes(id));
+    }
+  });
+  test("with live calls off, samples keep the saved examples and lose the live box", () => {
+    expect(demo("T1", true)).toContain(SAVED);
+    expect(demo("T1", true)).not.toContain(LIVE);
+    expect(demo("T2", true)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
+  });
+  test("each saved answer is what the rules give today for that sample, with its own audio file", () => {
+    for (const id of ["T1", "L1"]) for (const q of savedQuestions(id) as SavedQuestion[]) {
+      expect(existsSync(`data/samples/demo/${q.audio}`), q.audio).toBe(true);
+      expect(q.spoken).toMatch(SPEAKABLE);
+      if (!q.reply) continue;
+      const answer = answerFrom(resultOf(id), q.reply);
+      expect([answer.shown, ...answer.laws.map((r) => r.plain_ta)].filter(Boolean).join(" ")).toBe(q.shown);
+      expect(answer.spoken).toBe(q.spoken);
+    }
+    expect(savedQuestions("T1").some((q) => q.shown.includes("₹47,812.50"))).toBe(true);
+  });
+  test("after the sample's amount is edited, saved answers with old figures are left out", () => {
+    const edited = at(resultOf("T1"), "2026-12-25", { principalPaise: 5_000_000 });
+    const page = demo("T1", false, savedQuestions("T1"), edited);
+    const [date, total] = savedQuestions("T1");
+    expect(page).toContain(date!.ta); // no amount in it, so it is still right
+    expect(page).not.toContain(total!.ta);
+  });
+});
+
+test("the scan button names the paper", () => {
+  expect([READ_BUTTON.pawn_ticket.ta, READ_BUTTON.gold_loan_letter.ta]).toEqual(["சீட்டைப் படி", "கடிதத்தைப் படி"]);
 });

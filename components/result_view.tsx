@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { LetterResult, Result, TicketResult } from "../lib/app/result";
 import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
@@ -73,9 +74,9 @@ function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResu
   );
 }
 
-export function ResultView({ result, speak = false }: { result: Result; speak?: boolean }) {
+export function ResultView({ result, speak = false, saved = [] }: { result: Result; speak?: boolean; saved?: readonly SavedQuestion[] }) {
   const { t, lang } = useLang();
-  const { live } = useSite();
+  const { live, demo } = useSite();
   const { facts, asOf, interest, notes } = result;
   const unit = result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!;
   const warnings = notesSpeech(result);
@@ -99,7 +100,7 @@ export function ResultView({ result, speak = false }: { result: Result; speak?: 
       </Figure>
       {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <NextSlab result={result} />}
       {result.step && <Waiting step={result.step} asOf={asOf} />}
-      {live && <AskCard key={asOf} result={result} />}
+      {(live || demo) && <AskCard key={asOf} result={result} saved={saved} />}
       {notes.flags.length > 0 && (
         <section className="flags">
           <h2>{t(T.thingsToKnow)}</h2>

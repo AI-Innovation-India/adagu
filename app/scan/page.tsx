@@ -8,7 +8,7 @@ import { randomId, ReadError, readPhotos, samePhotos, shrink } from "../../lib/a
 import { TicketScreen } from "../../components/ticket_screen";
 import { keepScan, lastScan } from "../../lib/app/scan_memory";
 import { getTicket, saveTicket } from "../../lib/app/store";
-import { KIND, KIND_HINT, READ_PROBLEM, T } from "../../lib/app/strings";
+import { KIND, KIND_HINT, READ_BUTTON, READ_PROBLEM, T } from "../../lib/app/strings";
 import type { DocumentKind } from "../../lib/documents/schemas";
 import type { Text } from "../../lib/rules/flags";
 
@@ -119,7 +119,7 @@ function ScanForm() {
             onPhoto={(p) => { setFront(p); keepScan({ front: p }); }} />
           {kind === "pawn_ticket" && <PhotoPicker id="back" label={t(T.back)} hint={t(T.backHint)} photo={back}
             onPhoto={(p) => { setBack(p); keepScan({ back: p }); }} />}
-          <button type="button" className="main" disabled={!front} onClick={read}>{t(T.read)}</button>
+          <button type="button" className="main" disabled={!front} onClick={read}>{t(READ_BUTTON[kind])}</button>
         </>
       )}
       <NavBar />

@@ -53,10 +53,13 @@ export function stopVoice() {
 }
 
 /** Speaks Tamil text. `about` names what it belongs to when a screen has several buttons.
+ *  `live` asks the server even on a demo screen, for a live answer that has no saved voice.
  *  `auto` starts it without a press; if the browser refuses, the button is still there. */
-export function PlayButton({ text, about, auto = false }: { text: string; about?: string; auto?: boolean }) {
+export function PlayButton({ text, about, auto = false, live = false }: { text: string; about?: string; auto?: boolean; live?: boolean }) {
   const { t } = useLang();
-  const { demoOnly, voice } = useSite();
+  const site = useSite();
+  const { demoOnly } = site;
+  const voice = live ? null : site.voice;
   const silent = demoOnly && !voice; // the switch is on, so there is nothing to ask for a voice
   const [problem, setProblem] = useState<Text>(T.voiceFailed);
   const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");

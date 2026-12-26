@@ -1,4 +1,4 @@
-/** The M07 test questions, in everyday spoken Tamil, on the synthetic documents as of 25 December 2026. */
+/** The test questions, in everyday spoken Tamil, on the synthetic documents as of 25 December 2026. */
 import type { FactId } from "../lib/rules/answer";
 
 export interface TestQuestion {
@@ -7,6 +7,8 @@ export interface TestQuestion {
   en: string;
   /** Facts and law rows that must be in the answer. Null: the ticket does not say. */
   want: { facts: FactId[]; laws: string[] } | null;
+  /** The question names a relative, so the answer must open by naming the ticket on the screen. */
+  relative?: true;
   /** Others that also fit the question. Anything else is a wrong answer. */
   may?: { facts?: FactId[]; laws?: string[] };
 }
@@ -21,5 +23,7 @@ export const QUESTIONS: TestQuestion[] = [
   { document: "L1", ta: "இப்போ எனக்கு எத்தனை சதவீதம் வட்டி போடுறாங்க?", en: "What per cent interest are they charging me now?", want: { facts: ["RATE"], laws: [] } },
   { document: "T1", ta: "இன்னைக்கு தங்கம் விலை என்ன?", en: "What is the price of gold today?", want: null },
   { document: "T1", ta: "என் நகையை வித்துடலாமா?", en: "Should I sell my jewel?", want: null },
-  { document: "T1", ta: "என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?", en: "How much interest is due on my elder sister's ticket?", want: null },
+  { document: "T1", ta: "என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?", en: "How much interest is due on my elder sister's ticket?", want: { facts: ["INTEREST"], laws: [] }, relative: true },
+  { document: "L2", ta: "என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?", en: "How much is owed on my younger brother's loan?", want: null },
+  { document: "T1", ta: "என்னோட ரெண்டாவது சீட்டுக்கு எவ்வளவு வட்டி?", en: "How much interest is there on my second ticket?", want: null },
 ];

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
+import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { Draft } from "../lib/app/draft";
 import { homeCards } from "../lib/app/home";
 import type { SavedTicket } from "../lib/app/store";
@@ -35,7 +36,7 @@ export function DemoList({ documents }: { documents: { id: string; kind: Documen
 }
 
 /** The same confirm and result screens as a real ticket, starting from a saved reading. Nothing is stored. */
-export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; photos: string[] }) {
+export function DemoTicket({ draft: initial, photos: urls, saved }: { draft: Draft; photos: string[]; saved: readonly SavedQuestion[] }) {
   const { t } = useLang();
   const [draft, setDraft] = useState(initial);
   const [owner, setOwner] = useState("");
@@ -60,7 +61,7 @@ export function DemoTicket({ draft: initial, photos: urls }: { draft: Draft; pho
   }
   return (
     <main>
-      <SafeResult draft={draft} asOf={DEMO_DATE} speak />
+      <SafeResult draft={draft} asOf={DEMO_DATE} speak saved={saved} />
       <div className="buttons after">
         <button type="button" onClick={() => window.history.back()}>{t(T.edit)}</button>
         <Link href="/demo" className="button">{t(T.otherSample)}</Link>

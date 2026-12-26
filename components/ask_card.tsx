@@ -5,17 +5,73 @@ import { ask, AskError, canRecord, hear, MAX_SECONDS, record, type AskProblem, t
 import { askBody, MAX_QUESTION } from "../lib/app/ask_body";
 import type { Result } from "../lib/app/result";
 import { ASK_PROBLEM, fill, NOT_TOLD, T } from "../lib/app/strings";
-import type { Answer } from "../lib/rules/answer";
+import type { SavedQuestion } from "../lib/app/demo_questions";
+import { answerFrom, type Answer } from "../lib/rules/answer";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton, stopVoice } from "./play_button";
+import { useSite } from "./site";
 
 type State = { at: "idle" | "starting" | "recording" | "hearing" | "asking" } | { at: "answered"; question: string; answer: Answer | null; aloud: boolean } | { at: "failed"; problem: AskProblem };
 
-/** Ask about this ticket by voice or by typing. A spoken question gets a spoken answer. */
-export function AskCard({ result }: { result: Result }) {
+/** What the voice says for an answer; null is a question the ticket does not answer. */
+export const answerSpeech = (kind: Result["kind"], answer: Answer | null) => answer?.spoken ?? `${NOT_TOLD[kind].ta} ${T.askCan.ta}`;
+
+function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer: Answer | null; auto?: boolean; live?: boolean }) {
   const { t, lang } = useLang();
+  return (
+    <>
+      {answer === null && <><p className="words">{t(NOT_TOLD[kind])}</p><p>{t(T.askCan)}</p></>}
+      {answer?.shown && <p lang="ta" className="words">{answer.shown}</p>}
+      {answer?.laws.map((row) => <Law key={row.id} row={row} />)}
+      {answer && answer.laws.length > 0 && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
+      <PlayButton text={answerSpeech(kind, answer)} about={t(T.askTitle)} auto={auto} live={live} />
+    </>
+  );
+}
+
+/** Saved questions with the answers Sarvam really gave. The figures are still filled in from the result on screen. */
+function SavedExamples({ result, saved }: { result: Result; saved: readonly SavedQuestion[] }) {
+  const { t } = useLang();
+  // If the sample's details were edited, a saved answer and its voice no longer fit, so it is left out.
+  const fitting = saved.flatMap((q) => {
+    try {
+      const answer = q.reply && answerFrom(result, q.reply);
+      return answerSpeech(result.kind, answer) === q.spoken ? [{ q, answer }] : [];
+    } catch { return []; }
+  });
+  if (fitting.length === 0) return null;
+  return (
+    <div className="saved-examples">
+      <p className="tag">{t(T.askSaved)}</p>
+      <p className="hint">{t(T.askSavedHint)}</p>
+      {fitting.map(({ q, answer }) => (
+        <details key={q.audio}>
+          <summary lang="ta">{q.ta}</summary>
+          <div className="answer"><AnswerView kind={result.kind} answer={answer} /></div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+/** Ask about this ticket by voice or by typing. A spoken question gets a spoken answer. A sample has saved questions, and typing only. */
+export function AskCard({ result, saved }: { result: Result; saved: readonly SavedQuestion[] }) {
+  const { demo, demoOnly } = useSite();
+  const { t } = useLang();
+  if (demoOnly && saved.length === 0) return null;
+  return (
+    <section className="ask">
+      <h2>{t(T.askTitle)}</h2>
+      <SavedExamples result={result} saved={saved} />
+      {!demoOnly && <AskLive result={result} sample={demo} />}
+    </section>
+  );
+}
+
+function AskLive({ result, sample }: { result: Result; sample: boolean }) {
+  const { t } = useLang();
   const [state, setState] = useState<State>({ at: "idle" });
   const [text, setText] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -24,7 +80,7 @@ export function AskCard({ result }: { result: Result }) {
   const gone = useRef(false);
   const outcome = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setMic(canRecord()), []);
+  useEffect(() => setMic(!sample && canRecord()), [sample]);
   useEffect(() => {
     gone.current = false;
     const drop = () => { recording.current?.discard(); recording.current = null; };
@@ -87,10 +143,8 @@ export function AskCard({ result }: { result: Result }) {
 
   const label = state.at === "recording" ? T.askStop : T.askSpeak;
   const status = { starting: T.askStarting, hearing: T.askHearing, asking: T.askThinking }[state.at as "starting"];
-  const notTold = NOT_TOLD[result.kind];
   return (
-    <section className="ask">
-      <h2>{t(T.askTitle)}</h2>
+    <>
       {mic && (
         <button type="button" className="main" onClick={press} aria-disabled={busy} data-state={state.at}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -102,29 +156,25 @@ export function AskCard({ result }: { result: Result }) {
       )}
       {state.at === "recording" && <p className="count" role="timer" aria-live="off">{fill(t(T.askSeconds), { n: Math.min(seconds, MAX_SECONDS), most: MAX_SECONDS })}</p>}
       <form onSubmit={submit}>
-        <label htmlFor="question">{t(mic ? T.askOrType : T.askType)}</label>
+        <label htmlFor="question">{t(sample ? T.askLive : mic ? T.askOrType : T.askType)}</label>
         <input id="question" type="text" value={text} maxLength={MAX_QUESTION} placeholder={t(T.askExample)} autoComplete="off" enterKeyHint="send"
           disabled={busy || state.at === "recording"} onChange={(event) => setText(event.target.value)} />
         <button type="submit" disabled={busy || state.at === "recording" || !text.trim()}>{t(T.askSend)}</button>
       </form>
-      <p className="hint">{t(T.askPrivacy)}</p>
+      <p className="hint">{t(sample ? T.askPrivacySample : T.askPrivacy)}</p>
       <div ref={outcome} className="outcome" aria-live="polite">
         {status && <p>{t(status)}</p>}
         {state.at === "failed" && state.problem !== "daily_cap" && <p className="error">{t(ASK_PROBLEM[state.problem])}</p>}
         {state.at === "failed" && state.problem === "daily_cap" && (
-          <div className="notice"><p lang="ta">{ASK_PROBLEM.daily_cap.ta}</p><p lang="en">{ASK_PROBLEM.daily_cap.en}</p><Link href="/demo" className="button">{t(T.trySample)}</Link></div>
+          <div className="notice"><p lang="ta">{ASK_PROBLEM.daily_cap.ta}</p><p lang="en">{ASK_PROBLEM.daily_cap.en}</p>{!sample && <Link href="/demo" className="button">{t(T.trySample)}</Link>}</div>
         )}
         {state.at === "answered" && (
           <div className="answer">
             <p className="hint">{t(T.askYou)}: <span lang="ta">{state.question}</span></p>
-            {state.answer === null && <><p className="words">{t(notTold)}</p><p>{t(T.askCan)}</p></>}
-            {state.answer?.shown && <p lang="ta" className="words">{state.answer.shown}</p>}
-            {state.answer?.laws.map((row) => <Law key={row.id} row={row} />)}
-            {state.answer && state.answer.laws.length > 0 && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
-            <PlayButton key={state.question} text={state.answer?.spoken ?? `${notTold.ta} ${T.askCan.ta}`} about={t(T.askTitle)} auto={state.aloud} />
+            <AnswerView key={state.question} kind={result.kind} answer={state.answer} auto={state.aloud} live />
           </div>
         )}
       </div>
-    </section>
+    </>
   );
 }

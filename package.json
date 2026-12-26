@@ -15,6 +15,7 @@
     "ask:check": "tsx scripts/ask_check.ts",
     "audio:check": "tsx scripts/audio_check.ts",
     "check:flow": "vitest run tests/confirm_flow.test.tsx",
+    "demo:questions": "tsx scripts/demo_questions.ts",
     "demo:files": "tsx scripts/demo_files.ts",
     "typecheck": "tsc --noEmit",
     "samples": "node scripts/prepare_samples.mjs",

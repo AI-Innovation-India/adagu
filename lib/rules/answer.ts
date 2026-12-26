@@ -4,7 +4,8 @@
  * whether its wording is used.
  */
 import type { Result } from "../app/result";
-import { CONVENTION, UNIT } from "../app/strings";
+import { CONVENTION, ON_SCREEN, UNIT } from "../app/strings";
+import { namesRelative } from "../app/whose";
 import { formatDate } from "./dates";
 import { CLAIM, fillIn, NUMBER_WORD, placeholders, UNIT_WORD, type Value } from "./explanation";
 import { formatRupees } from "./interest";
@@ -137,6 +138,7 @@ export function checkAnswer(facts: Facts, chosen: readonly FactId[], raw: unknow
     const glued = /[\p{L}\p{M}]\{|\}[\p{L}\p{M}{]/u.test(s) || /\}-(?!க்குள்)/u.test(s);
     const passed = /முடிந்து|கடந்து|தாண்டி/u.test(plain);
     if (glued || !ABOUT[id].test(s) || passed !== (id === "DEADLINE_PASSED")) return reject("wrong_meaning");
+    if (namesRelative(plain)) return reject("wrong_meaning"); // "the jewel Amma bought": nothing here says who did what
     if (id !== "TOTAL" && /மொத்த/u.test(plain)) return reject("wrong_meaning");
   }
   return { ok: true, sentences };
@@ -149,9 +151,11 @@ export interface Reply {
   facts: FactId[];
   sentences: string[];
   laws: string[];
+  /** The question names a relative, so the answer says which ticket it is about. */
+  onScreen: boolean;
 }
 export interface Answer {
-  /** Always Tamil. Empty when only the law answers the question. */
+  /** Always Tamil. Empty, or only its opening words, when just the law answers the question. */
   shown: string;
   laws: LawRow[];
   spoken: string;
@@ -170,7 +174,11 @@ export function answerFrom(result: Result, reply: Reply): Answer {
     return facts[id].values;
   })) as Record<string, Value>;
   if (reply.sentences.length === 0 && laws.length === 0) throw new Error("an empty answer");
-  const say = (as: keyof Value) => fillIn(reply.sentences, { values }, as);
+  const opening = ON_SCREEN[result.kind];
+  const say = (as: keyof Value) => {
+    const text = fillIn(reply.sentences, { values }, as);
+    return reply.onScreen ? (text ? `${opening}, ${text}` : `${opening}:`) : text;
+  };
   const law = laws.length > 0 ? [spokenText([...laws.map((row) => row.plain_ta), LEGAL_NOTICE.ta].join(" "))] : [];
   return { shown: say("shown"), laws, spoken: [say("spoken"), ...law].filter(Boolean).join(" ") };
 }

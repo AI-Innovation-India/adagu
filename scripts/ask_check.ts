@@ -1,5 +1,5 @@
 /**
- * Asks the 10 test questions typed and spoken, through the app's own routes, and writes
+ * Asks the test questions typed and spoken, through the app's own routes, and writes
  * docs/m07-questions.md. Uses Sarvam credits. The spoken ones are made once with the public voice,
  * given background noise and phone encoding, and kept in private/m07-audio/. Needs ffmpeg.
  */
@@ -10,7 +10,7 @@ import { POST as listenRoute } from "../app/api/listen/route";
 import { askBody } from "../lib/app/ask_body";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
 import { resultFor, type Result } from "../lib/app/result";
-import { NOT_TOLD } from "../lib/app/strings";
+import { NOT_TOLD, ON_SCREEN } from "../lib/app/strings";
 import { answerFrom, type Reply } from "../lib/rules/answer";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { speakPublic, TTS_MODEL, VOICE } from "../lib/sarvam/tts";
@@ -58,7 +58,7 @@ async function put(q: TestQuestion, question: string): Promise<Got> {
   const made = answerFrom(result, body.answer);
   const text = [made.shown, ...made.laws.map((r) => `${r.plain_ta} (${r.act}, ${r.section})`), ...(made.laws.length ? [LEGAL_NOTICE.ta] : [])].filter(Boolean).join(" ");
   const { want, may } = q;
-  const pass = want !== null && want.facts.every((f) => facts.includes(f)) && want.laws.every((l) => laws.includes(l))
+  const pass = want !== null && text.startsWith(ON_SCREEN[result.kind]) === Boolean(q.relative) && want.facts.every((f) => facts.includes(f)) && want.laws.every((l) => laws.includes(l))
     && facts.every((f) => want.facts.includes(f) || may?.facts?.includes(f)) && laws.every((l) => want.laws.includes(l) || may?.laws?.includes(l));
   return { answer: text, facts, laws, source: facts.length === 0 ? "law row" : body.source === "model" ? "Sarvam-105B" : "ours", pass, seconds };
 }
@@ -85,7 +85,7 @@ async function main() {
   const median = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length / 2)]!.toFixed(1);
   const chosen = (g: Got) => [...g.facts, ...g.laws].map((x) => `\`${x}\``).join(", ") || "none";
   const lines = [
-    "# M07: ten questions, typed and spoken", "",
+    "# Test questions, typed and spoken", "",
     `Made with \`npm run ask:check\` on ${new Date().toISOString().slice(0, 10)}. Synthetic documents only, as of 25 December 2026. Each question went through the app's own \`/api/ask\`, and the spoken ones through \`/api/listen\` first.`, "",
     `**Right answers: typed ${passed((r) => r.typed)} of ${all.length}, spoken ${passed((r) => r.voice.got)} of ${all.length}.** Median time: ${median(all.map((r) => r.voice.listen))} s to hear a question, ${median(all.flatMap((r) => [r.typed.seconds, r.voice.got.seconds]))} s to answer it.`, "",
     `The spoken questions are not a person's voice. They were made with \`${TTS_MODEL}\` (\`${VOICE.public}\`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.`, "",

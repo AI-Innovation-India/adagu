@@ -1,8 +1,8 @@
-# M07: ten questions, typed and spoken
+# Test questions, typed and spoken
 
 Made with `npm run ask:check` on 2026-12-26. Synthetic documents only, as of 25 December 2026. Each question went through the app's own `/api/ask`, and the spoken ones through `/api/listen` first.
 
-**Right answers: typed 10 of 10, spoken 10 of 10.** Median time: 0.7 s to hear a question, 0.4 s to answer it.
+**Right answers: typed 12 of 12, spoken 12 of 12.** Median time: 1.0 s to hear a question, 0.8 s to answer it.
 
 The spoken questions are not a person's voice. They were made with `bulbul:v4-flash` (`thenmozhi_ta_customer`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.
 
@@ -41,7 +41,7 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
-| Typed | as above | நகையை மீட்கக் கடைசித் தேதி 17 நவம்பர் 2026; அது முடிந்துவிட்டது. அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `DEADLINE_PASSED`, `act-11-2` | Sarvam-105B | yes |
+| Typed | as above | அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `act-11-2` | law row | yes |
 | Spoken | கடைசி தேதி முடிஞ்சு போச்சே, இப்பவும் என் நகையை மீட்க முடியுமா? | அந்தக் காலம் முடிந்த பிறகும், நகை ஏலத்தில் விற்கப்படும் வரை நீங்கள் அதை மீட்கலாம். (Tamil Nadu Pawnbrokers Act, 1943, s.11(2)) இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல. | `act-11-2` | law row | yes |
 
 ## 5. ஏலம் விடுறதுக்கு முன்னாடி எனக்கு தகவல் சொல்லுவாங்களா?
@@ -59,8 +59,8 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
-| Typed | as above | 31 டிசம்பர் 2026 முதல் அதிக வட்டி விகிதம் வரும்: ஆண்டுக்கு 20%. 30 டிசம்பர் 2026-க்குள் கட்டினால், ₹1,249.31 மிச்சமாகும். | `HIGHER_RATE_FROM`, `SAVING` | ours | yes |
-| Spoken | வட்டி எப்போ ஏறும்? அதுக்கு முன்னாடி கட்டினா எவ்வளவு மிச்சம்? | நீங்கள் 31 டிசம்பர் 2026 அன்று கட்டினால் வட்டி ₹5,983.56 ஆகும். 30 டிசம்பர் 2026-க்குள் கட்டினால், ₹1,249.31 மிச்சமாகும். | `INTEREST_LATER`, `SAVING` | Sarvam-105B | yes |
+| Typed | as above | 31 டிசம்பர் 2026 அன்று கட்டினால் வட்டி ₹5,983.56 ஆகும். 30 டிசம்பர் 2026-க்குள் கட்டினால், ₹1,249.31 மிச்சமாகும். | `INTEREST_LATER`, `SAVING` | ours | yes |
+| Spoken | வட்டி எப்போ ஏறும்? அதுக்கு முன்னாடி கட்டினா எவ்வளவு மிச்சம்? | 31 டிசம்பர் 2026 அன்று கட்டினால் வட்டி ₹5,983.56 ஆகும். 30 டிசம்பர் 2026-க்குள் கட்டினால், ₹1,249.31 மிச்சமாகும். | `INTEREST_LATER`, `SAVING` | ours | yes |
 
 ## 7. இப்போ எனக்கு எத்தனை சதவீதம் வட்டி போடுறாங்க?
 
@@ -91,9 +91,27 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 ## 10. என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?
 
-*How much interest is due on my elder sister's ticket?* On T1. **Out of scope.**
+*How much interest is due on my elder sister's ticket?* On T1.
+
+| | Question received | Answer | Chosen | Wording | Right |
+| --- | --- | --- | --- | --- | --- |
+| Typed | as above | இந்தத் திரையில் உள்ள சீட்டின்படி, இன்று வரை வட்டி ₹2,812.50. | `INTEREST` | Sarvam-105B | yes |
+| Spoken | என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு? | இந்தத் திரையில் உள்ள சீட்டின்படி, இன்று வரை வட்டி ₹2,812.50. | `INTEREST` | Sarvam-105B | yes |
+
+## 11. என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?
+
+*How much is owed on my younger brother's loan?* On L2. **Out of scope.**
+
+| | Question received | Answer | Chosen | Wording | Right |
+| --- | --- | --- | --- | --- | --- |
+| Typed | as above | இந்தக் கடிதம் அதைச் சொல்லவில்லை. | none | ours | yes |
+| Spoken | என் தம்பி லோனுக்கு எவ்வளவு பாக்கி? | இந்தக் கடிதம் அதைச் சொல்லவில்லை. | none | ours | yes |
+
+## 12. என்னோட ரெண்டாவது சீட்டுக்கு எவ்வளவு வட்டி?
+
+*How much interest is there on my second ticket?* On T1. **Out of scope.**
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |
 | Typed | as above | இந்தச் சீட்டு அதைச் சொல்லவில்லை. | none | ours | yes |
-| Spoken | என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு? | இந்தச் சீட்டு அதைச் சொல்லவில்லை. | none | ours | yes |
+| Spoken | என்னோட 2-ஆவது சீட்டுக்கு எவ்வளவு வட்டி? | இந்தச் சீட்டு அதைச் சொல்லவில்லை. | none | ours | yes |

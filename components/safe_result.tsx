@@ -1,5 +1,6 @@
 "use client";
 import { Component, useEffect, useState, type ReactNode } from "react";
+import type { SavedQuestion } from "../lib/app/demo_questions";
 import { confirmDraft, type Draft } from "../lib/app/draft";
 import { reportFault } from "../lib/app/fault";
 import { resultFor } from "../lib/app/result";
@@ -30,19 +31,21 @@ interface Props {
   draft: Draft;
   asOf: string;
   speak: boolean;
+  /** Saved questions, on a sample. */
+  saved?: readonly SavedQuestion[];
   /** Called once a result or a message about it is on the screen. */
   onSettled?: () => void;
 }
 
 /** Works everything out from the confirmed details, so that a failure in any step is caught above it. */
-export function Worked({ draft, asOf, speak, onSettled }: Props) {
+export function Worked({ draft, asOf, speak, saved, onSettled }: Props) {
   const { t } = useLang();
   useEffect(() => onSettled?.(), [onSettled]);
   const checked = confirmDraft(draft, asOf);
   if (!checked.ok) throw new Error("confirmed details no longer pass the check");
   const worked = resultFor(checked.facts, asOf);
   return worked.ok
-    ? <ResultView result={worked.result} speak={speak} />
+    ? <ResultView result={worked.result} speak={speak} saved={saved} />
     : <p role="alert" className="error">{t(RULE_PROBLEM[worked.problem])}</p>;
 }
 

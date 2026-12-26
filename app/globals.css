@@ -157,3 +157,8 @@ html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .answer { display: grid; gap: .8rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .answer .words { font-size: 1.2rem; line-height: 1.6; font-weight: 600; }
 .outcome { scroll-margin-top: 4rem; }
+.saved-examples { display: grid; gap: .6rem; padding-bottom: 1rem; margin-bottom: .2rem; border-bottom: 2px solid var(--line); }
+.saved-examples .tag { justify-self: start; padding: .1rem .6rem; font-weight: 700; background: var(--amber); border: 1px solid var(--amber-line); border-radius: 6px; }
+.saved-examples details { border: 1px solid var(--line); border-radius: 8px; padding: .2rem .8rem; }
+.saved-examples summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
+.saved-examples .answer { padding-bottom: .8rem; }

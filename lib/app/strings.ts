@@ -102,6 +102,15 @@ export const LOOKS_LIKE: Record<DocumentKind, { ask: Text; button: Text }> = {
   },
 };
 
+export const READ_BUTTON: Record<DocumentKind, Text> = {
+  pawn_ticket: { ta: "சீட்டைப் படி", en: "Read the ticket" },
+  gold_loan_letter: { ta: "கடிதத்தைப் படி", en: "Read the letter" },
+};
+/** How an answer starts when the question names a relative. Always Tamil, like the answer. */
+export const ON_SCREEN: Record<DocumentKind, string> = {
+  pawn_ticket: "இந்தத் திரையில் உள்ள சீட்டின்படி",
+  gold_loan_letter: "இந்தத் திரையில் உள்ள கடிதத்தின்படி",
+};
 export const NOT_TOLD: Record<DocumentKind, Text> = {
   pawn_ticket: { ta: "இந்தச் சீட்டு அதைச் சொல்லவில்லை.", en: "This ticket doesn't tell me that." },
   gold_loan_letter: { ta: "இந்தக் கடிதம் அதைச் சொல்லவில்லை.", en: "This letter doesn't tell me that." },
@@ -130,6 +139,10 @@ export const T = {
   askSend: { ta: "கேள்", en: "Ask" },
   askYou: { ta: "உங்கள் கேள்வி", en: "You asked" },
   askCan: { ta: "வட்டி, மொத்தத் தொகை, தேதிகள் பற்றிக் கேட்கலாம்.", en: "You can ask about the interest, the total and the dates." },
+  askSaved: { ta: "சேமித்த எடுத்துக்காட்டுகள். நேரலை அல்ல.", en: "Saved examples. Not live." },
+  askSavedHint: { ta: "இந்தக் கேள்விகளுக்கு Sarvam AI முன்பே தந்த பதில்கள். ஒரு கேள்வியைத் தொட்டுப் பாருங்கள்.", en: "Sarvam AI answered these earlier. Tap a question to see its answer." },
+  askLive: { ta: "நேரலை: உங்கள் கேள்வியை எழுதுங்கள்", en: "Live: type your own question" },
+  askPrivacySample: { ta: "உங்கள் கேள்வியும் இந்த மாதிரியின் தொகைகளும் தேதிகளும் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களை எழுத வேண்டாம்.", en: "Your question and this sample's amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't type anyone's name." },
   askPrivacy: { ta: "உங்கள் குரல், கேள்வி, இந்தத் தொகைகள், தேதிகள் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களைச் சொல்ல வேண்டாம்.", en: "Your voice, your question and these amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't say anyone's name." },
   tagline: { ta: "அடகு நகைக்கு எவ்வளவு வட்டி, எப்போது கடைசித் தேதி என்று பாருங்கள்.", en: "See the interest and the last date for your pledged gold." },
   myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
@@ -164,7 +177,6 @@ export const T = {
   camera: { ta: "படம் எடு", en: "Take photo" },
   gallery: { ta: "ஃபோனிலிருந்து தேர்ந்தெடு", en: "Choose a photo" },
   remove: { ta: "நீக்கு", en: "Remove" },
-  read: { ta: "சீட்டைப் படி", en: "Read it" },
   readingHint: { ta: "பொதுவாக 10 முதல் 20 நொடி ஆகும். இந்தத் திரையை மூட வேண்டாம்.", en: "This usually takes 10 to 20 seconds. Keep this screen open." },
   retrying: { ta: "பதில் வரத் தாமதமாகிறது. மீண்டும் முயற்சிக்கிறோம்…", en: "The reply is taking too long. Trying again…" },
   seconds: { ta: "நொடி", en: "seconds" },
