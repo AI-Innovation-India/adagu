@@ -7,7 +7,7 @@ import type { DocumentKind, DocumentTypes, ReadField } from "../documents/schema
 import { parseIndianDate } from "../rules/dates";
 import { isPrincipal } from "../rules/interest";
 import { letterInterest, type Slab } from "../rules/letter";
-import { parseDayLimit, parseRateNumber, parseRateUnit, parseRupeesToPaise, type RateUnit } from "../rules/normalise";
+import { parseDayLimit, parsePeriod, parseRateNumber, parseRateUnit, parseRupeesToPaise, type Period, type RateUnit } from "../rules/normalise";
 import { CONVENTIONS, isAgreedPeriod, type Convention } from "../rules/pawn";
 import { clean } from "../rules/text";
 import { mismatchIn, type Mismatch } from "./wrong_type";
@@ -20,12 +20,14 @@ export interface DraftField {
   absent?: boolean;
 }
 
-export type FieldType = "text" | "date" | "money" | "rate" | "unit" | "convention" | "limit";
+export type FieldType = "text" | "date" | "money" | "rate" | "unit" | "convention" | "limit" | "period";
 export interface FieldSpec {
   name: string;
   type: FieldType;
   /** No figure depends on it, so "not printed" is an acceptable answer. */
   canBeAbsent?: boolean;
+  /** Many papers do not have it, so an empty box is no problem. Also missing from tickets saved before it was added. */
+  optional?: boolean;
 }
 
 export const FIELDS: Record<DocumentKind, { fields: FieldSpec[]; rows: "items" | "rate_slabs"; columns: FieldSpec[] }> = {
@@ -54,6 +56,8 @@ export const FIELDS: Record<DocumentKind, { fields: FieldSpec[]; rows: "items" |
       { name: "loan_date", type: "date" },
       { name: "principal", type: "money" },
       { name: "processing_fee", type: "money" },
+      { name: "period", type: "period", optional: true },
+      { name: "gold_price_clause", type: "text", optional: true },
     ],
     rows: "rate_slabs",
     columns: [
@@ -113,7 +117,7 @@ export function draftFromRead<K extends DocumentKind>(kind: K, document: Documen
   const { fields, rows, columns } = FIELDS[kind];
   const read = document as unknown as Record<string, ReadField> & Record<string, Record<string, ReadField>[]>;
   const pick = (specs: FieldSpec[], from: Record<string, ReadField>) =>
-    Object.fromEntries(specs.map((spec) => [spec.name, draftField(spec, from[spec.name]!)]));
+    Object.fromEntries(specs.map((spec) => [spec.name, draftField(spec, from[spec.name] ?? { value: null, source_text: null })]));
   const mismatch = mismatchIn(kind, document);
   return {
     ...(mismatch && { mismatch }),
@@ -162,6 +166,9 @@ export interface ConfirmedTicket extends ConfirmedBase {
 export interface ConfirmedLetter extends ConfirmedBase {
   kind: "gold_loan_letter";
   processingFeePaise: number;
+  period: Period | null;
+  /** The letter's own words on a fall in the gold price. */
+  goldPriceClause: string | null;
   slabs: Slab[];
 }
 export type Confirmed = ConfirmedTicket | ConfirmedLetter;
@@ -169,7 +176,7 @@ export type Confirmed = ConfirmedTicket | ConfirmedLetter;
 /** Issues are keyed by field name, "rows.0.rate_number" for a table cell, or "answers.received". */
 export type Confirmation = { ok: true; facts: Confirmed } | { ok: false; issues: Record<string, Issue> };
 
-export function parseField(type: FieldType, value: string): string | number | null | undefined {
+export function parseField(type: FieldType, value: string): string | number | Period | null | undefined {
   switch (type) {
     case "text": return value.trim();
     case "date": return parseIndianDate(value) ?? undefined;
@@ -178,6 +185,7 @@ export function parseField(type: FieldType, value: string): string | number | nu
     case "unit": return value === "per_month" || value === "per_annum" ? value : undefined;
     case "convention": return CONVENTIONS.find((c) => c === value);
     case "limit": return parseDayLimit(value);
+    case "period": return parsePeriod(value);
   }
 }
 
@@ -188,9 +196,9 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
   const spec = FIELDS[draft.kind];
   const issues: Record<string, Issue> = {};
   const read = (specs: FieldSpec[], from: Fields, prefix = "") =>
-    Object.fromEntries(specs.map(({ name, type, canBeAbsent }) => {
+    Object.fromEntries(specs.map(({ name, type, canBeAbsent, optional }) => {
       const field = from[name];
-      if (canBeAbsent && field?.absent) return [name, null];
+      if ((canBeAbsent && field?.absent) || (optional && !field?.value.trim())) return [name, null];
       const value = field?.value.trim() ? parseField(type, field.value) : undefined;
       if (value === undefined) issues[prefix + name] = field?.value.trim() ? "unreadable" : "missing";
       else if (type === "rate" && Number(value) === 0) issues[prefix + name] = "bad_amount";
@@ -230,7 +238,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
   } else {
     if (v.processing_fee > v.principal) issues.processing_fee = "fee_too_big";
     const slabs = rows.map((r): Slab => ({ withinDays: r.day_limit, rate: r.rate_number, unit: r.rate_unit }));
-    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, slabs };
+    facts = { kind: "gold_loan_letter", ...base, name: v.lender, number: v.loan_no, processingFeePaise: v.processing_fee, period: v.period, goldPriceClause: v.gold_price_clause, slabs };
     // With every field readable, the only thing left for the rules to refuse is the order of the slabs.
     if (Object.keys(issues).length === 0) {
       const tried = letterInterest({ ...facts, loanDate: startDate, asOf });

@@ -1,7 +1,7 @@
 /**
- * Makes data/samples/demo/questions.json: three questions each on samples T1 and L1, answered through
+ * Makes data/samples/demo/questions.json: the saved questions on samples T1 and L1, answered through
  * the app's own /api/ask, with the answers spoken by the public voice. Uses Sarvam credits: one voice
- * call and one or two chat calls a question. Needs ffmpeg. Stops, writing nothing, if an answer is not the expected one.
+ * call and up to two chat calls a question. Needs ffmpeg. Stops, writing nothing, if an answer is not the expected one.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { POST as askRoute } from "../app/api/ask/route";
 import { answerSpeech } from "../components/ask_card";
 import { askBody } from "../lib/app/ask_body";
 import type { SavedQuestion } from "../lib/app/demo_questions";
+import { demoWords } from "../lib/app/demo_words";
 import { NOT_TOLD, T } from "../lib/app/strings";
 import { answerFrom, type Reply } from "../lib/rules/answer";
 import { speakPublic, TTS_MODEL, VOICE } from "../lib/sarvam/tts";
@@ -21,6 +22,7 @@ const ASKED: Record<string, { ta: string; en: string; want: string[] }[]> = {
     { ta: "நகையை மீட்க கடைசி தேதி எப்போ? இன்னும் எத்தனை நாள் இருக்கு?", en: "When is the last date to redeem? How many days are left?", want: ["DEADLINE", "DAYS_LEFT"] },
     { ta: "அம்மாவோட சீட்டுக்கு இன்னைக்கு மொத்தம் எவ்வளவு கட்டணும்?", en: "How much in all must be paid today for Amma's ticket?", want: ["TOTAL"] },
     { ta: "ஏலம் விடுறதுக்கு முன்னாடி எனக்கு தகவல் சொல்லுவாங்களா?", en: "Will they tell me before they auction it?", want: ["rule-12-7-v"] },
+    { ta: "முதல் மாச வட்டியை கடை முன்கூட்டியே பிடிச்சுக்கலாமா?", en: "Can the shop take the first month's interest in advance?", want: ["act-7-2"] },
   ],
   L1: [
     { ta: "எந்தத் தேதிக்குள்ள கட்டினா பணம் மிச்சமாகும்? எவ்வளவு?", en: "By what date must I pay to save money, and how much?", want: ["SAVING"] },
@@ -41,7 +43,7 @@ async function main() {
     if (got.join() !== q.want.join()) throw new Error(`${audio}: wanted ${q.want.join() || "no answer"}, got ${got.join() || "no answer"}`);
     const answer = reply ? answerFrom(result, reply) : null;
     const shown = answer ? [answer.shown, ...answer.laws.map((row) => row.plain_ta)].filter(Boolean).join(" ") : `${NOT_TOLD[result.kind].ta} ${T.askCan.ta}`;
-    return { id, saved: { ta: q.ta, en: q.en, reply: reply ?? null, shown, spoken: answerSpeech(result.kind, answer), audio } satisfies SavedQuestion };
+    return { id, saved: { ta: q.ta, en: q.en, reply: reply ?? null, shown: demoWords(shown), spoken: demoWords(answerSpeech(result.kind, answer), "spoken"), audio } satisfies SavedQuestion };
   }));
   // Only once every answer is right, so no voice call is wasted.
   // Audio already saved for the same words is kept.
@@ -52,7 +54,7 @@ async function main() {
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${saved.audio}`], { input: mp3 });
   }));
   const documents = Object.fromEntries(Object.keys(ASKED).map((id) => [id, answered.filter((a) => a.id === id).map((a) => a.saved)]));
-  writeFileSync(`${DIR}/questions.json`, JSON.stringify({ note: `Answers Sarvam-105B gave through /api/ask, not edited. Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, documents }, null, 1) + "\n");
+  writeFileSync(`${DIR}/questions.json`, JSON.stringify({ note: `Answers given through /api/ask, not edited. Sarvam-105B chose the facts or law, or a rule in our code did. Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, documents }, null, 1) + "\n");
   console.log(`${answered.length} questions saved, ${changed.length} voice calls`);
   for (const { id, saved } of answered) console.log(id, saved.ta, "=>", saved.shown);
 }

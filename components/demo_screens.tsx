@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { Draft } from "../lib/app/draft";
@@ -35,35 +35,50 @@ export function DemoList({ documents }: { documents: { id: string; kind: Documen
   );
 }
 
-/** The same confirm and result screens as a real ticket, starting from a saved reading. Nothing is stored. */
+/**
+ * The same result and confirm screens as a real ticket, from a saved reading. The result comes first,
+ * and a reload stays on it; the check form is one tap away. Nothing is stored.
+ */
 export function DemoTicket({ draft: initial, photos: urls, saved }: { draft: Draft; photos: string[]; saved: readonly SavedQuestion[] }) {
   const { t } = useLang();
   const [draft, setDraft] = useState(initial);
   const [owner, setOwner] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  /** Only right after Confirm, so opening a sample stays quiet. */
+  const [justConfirmed, setJustConfirmed] = useState(false);
+  /** The result is the screen before this one, so Confirm goes back to it. */
+  const fromResult = useRef(false);
   const [photos, setPhotos] = useState<Blob[]>([]);
+  const checking = useScreen() === "check";
   useEffect(() => {
+    if (!checking) return void (fromResult.current = false);
+    setJustConfirmed(false);
+    if (photos.length > 0) return;
     let here = true;
     Promise.all(urls.map(async (url) => (await fetch(url)).blob())).then((all) => { if (here) setPhotos(all); }, () => { /* the reading can still be checked */ });
     return () => { here = false; };
-  }, []);
+  }, [checking]);
 
-  // Opened straight at the result, nothing is confirmed yet, so the confirm screen comes first.
-  const showResult = useScreen() === "result" && confirmed;
-  if (!showResult) {
+  if (checking) {
+    const confirm = (next: Draft, name: string) => {
+      setDraft(next);
+      setOwner(name);
+      setJustConfirmed(true);
+      if (fromResult.current) window.history.back();
+      else openScreen(null);
+      window.scrollTo(0, 0);
+    };
     return (
       <main>
-        <ConfirmForm initial={draft} initialOwner={owner} photos={photos} asOf={DEMO_DATE}
-          onConfirm={(next, name) => { setDraft(next); setOwner(name); setConfirmed(true); openScreen("result"); }} />
+        <ConfirmForm initial={draft} initialOwner={owner} photos={photos} asOf={DEMO_DATE} onConfirm={confirm} />
         <NavBar parent="/demo" />
       </main>
     );
   }
   return (
     <main>
-      <SafeResult draft={draft} asOf={DEMO_DATE} speak saved={saved} />
+      <a href="?screen=check" className="see-read" onClick={(event) => { event.preventDefault(); fromResult.current = true; openScreen("check"); }}>{t(T.seeRead)}</a>
+      <SafeResult draft={draft} asOf={DEMO_DATE} speak={justConfirmed} saved={saved} />
       <div className="buttons after">
-        <button type="button" onClick={() => window.history.back()}>{t(T.edit)}</button>
         <Link href="/demo" className="button">{t(T.otherSample)}</Link>
       </div>
       <NavBar parent="/demo" />

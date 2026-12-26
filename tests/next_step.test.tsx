@@ -10,7 +10,7 @@ import { resultFor } from "../lib/app/result";
 import type { SavedTicket } from "../lib/app/store";
 import type { Lang } from "../lib/app/strings";
 import { addDays } from "../lib/rules/dates";
-import { cardSpeech, explanationFor, stepLine } from "../lib/rules/explanation";
+import { cardSpeech, explanationFor, waitingLines } from "../lib/rules/explanation";
 import { letterInterest, type LetterInput } from "../lib/rules/letter";
 import { letterNextStep, pawnNextStep } from "../lib/rules/next_step";
 import { pawnInterest, type PawnInput } from "../lib/rules/pawn";
@@ -20,7 +20,7 @@ const saved = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.j
 const IDS = ["T1", "T2", "T3", "T4", "T5", "L1", "L2", "L3"];
 function ticket(id: string, more: Partial<SavedTicket> = {}): SavedTicket {
   const draft = draftFromRead(id.startsWith("T") ? "pawn_ticket" : "gold_loan_letter", saved[id]);
-  for (const field of Object.values(draft.fields)) if (!field.value) field.value = "0000/TEST/PB/2023"; // T5's licence number, the only gap
+  if (draft.fields.licence_no && !draft.fields.licence_no.value) draft.fields.licence_no.value = "0000/TEST/PB/2023"; // T5's licence number, the only gap
   return { id, createdAt: IDS.indexOf(id), draft, confirmed: true, photos: [], ...more };
 }
 function result(id: string, asOf = AS_OF) {
@@ -104,9 +104,9 @@ describe("home page", () => {
     expect(withNew.at(-1)).toMatchObject({ ticket: { id: "new" }, result: null, urgent: false });
   });
   test("the line on each card", () =>
-    expect(Object.fromEntries(cards.map((c) => [c.ticket.id, [stepLine(c.result!.step!, "en"), stepLine(c.result!.step!, "ta")]]))).toEqual({
+    expect(Object.fromEntries(cards.map((c) => [c.ticket.id, [waitingLines(c.result!, "en").join(" "), waitingLines(c.result!, "ta").join(" ")]]))).toEqual({
       T1: ["Pay by 17 January 2027 to save ₹562.50.", "17 ஜனவரி 2027-க்குள் கட்டினால், ₹562.50 மிச்சமாகும்."],
-      T2: ["₹327.95 is added every month you wait.", "காத்திருக்கும் ஒவ்வொரு மாதமும் ₹327.95 வட்டி கூடும்."],
+      T2: ["Pay by 9 January 2027. After that the shop may auction the jewel.", "9 ஜனவரி 2027-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம்."],
       T3: ["Pay today to save ₹120.00.", "இன்றே கட்டினால், ₹120.00 மிச்சமாகும்."],
       T4: ["₹1,272.33 is added every month you wait.", "காத்திருக்கும் ஒவ்வொரு மாதமும் ₹1,272.33 வட்டி கூடும்."],
       T5: ["₹551.25 is added every month you wait.", "காத்திருக்கும் ஒவ்வொரு மாதமும் ₹551.25 வட்டி கூடும்."],
@@ -121,11 +121,13 @@ describe("home page", () => {
   });
   const html = (id: string, lang: Lang, more?: Partial<SavedTicket>) =>
     renderToStaticMarkup(<LangProvider initial={lang}><ul><TicketCard card={homeCard(ticket(id, more), AS_OF)} /></ul></LangProvider>);
-  test("past-window tickets show the rights with citations; nothing else shows a law", () => {
+  test("a close or past date shows the law behind it; nothing else shows a law", () => {
     const T3 = html("T3", "en");
     for (const text of ["until it is actually sold at auction", "s.11(2)", "Rule 12(7)(v)", "s.12(4)", "within thirty days", "Information, not legal advice."]) expect(T3).toContain(text);
+    for (const text of ["s.12(1)", "only at a public auction", "Information, not legal advice."]) expect(html("T2", "en")).toContain(text);
+    expect(html("T2", "en")).not.toContain("every month you wait");
     expect(html("T3", "ta")).toContain("நகை ஏலத்தில் விற்கப்படும் வரை");
-    for (const id of IDS.filter((x) => x !== "T3")) expect(html(id, "en"), id).not.toMatch(/Pawnbrokers|legal advice/);
+    for (const id of IDS.filter((x) => x !== "T3" && x !== "T2")) expect(html(id, "en"), id).not.toMatch(/Pawnbrokers|legal advice/);
   });
   test("owner label, and no figure before confirming", () => {
     expect(html("T1", "ta", { owner: "அம்மா" })).toContain('<strong class="owner">அம்மா</strong>');

@@ -1,6 +1,7 @@
 /** Interest on a finance-company gold loan whose rate depends on when it is paid. */
-import { addDays, daysBetween, isIsoDate } from "./dates";
+import { addDays, addMonths, daysBetween, isIsoDate, monthsAndDays } from "./dates";
 import { annualRate, interestPaise, isPrincipal, problem, type Rate, type RuleResult } from "./interest";
+import type { Period } from "./normalise";
 
 export interface Slab extends Rate {
   /** Last day this rate applies to. Null for the open-ended last slab. */
@@ -84,4 +85,51 @@ export function letterInterest(input: LetterInput): RuleResult<LetterInterest> {
     ok: true, daysElapsed, slabIndex, interestPaise: interest,
     totalPaise: principalPaise + interest, netPaidOutPaise: principalPaise - fee, next,
   };
+}
+
+export interface Maturity {
+  date: string;
+  /** Negative once it has passed. */
+  daysLeft: number;
+}
+/** The day the period printed on the letter ends. */
+export function maturity(loanDate: string, asOf: string, { n, unit }: Period): Maturity {
+  const date = unit === "month" ? addMonths(loanDate, n) : addDays(loanDate, n);
+  return { date, daysLeft: daysBetween(asOf, date) };
+}
+
+export interface MonthInterest {
+  /** The same day of the month as the loan date. */
+  from: string;
+  /** From that day up to the as-of date, at the rate that applies now. */
+  soFarPaise: number;
+  /** 30 days at the rate that applies now. */
+  per30DaysPaise: number;
+}
+/** Interest of the loan's current month alone. On the day a month ends, it is that month's. */
+export function monthInterest({ principalPaise, loanDate, asOf, slabs }: LetterInput, { slabIndex }: LetterInterest): MonthInterest {
+  const { months, days } = monthsAndDays(loanDate, asOf);
+  const from = addMonths(loanDate, days === 0 && months > 0 ? months - 1 : months);
+  const rate = annualRate(slabs[slabIndex]!)!;
+  return {
+    from, soFarPaise: interestPaise(principalPaise, rate, daysBetween(from, asOf), 365),
+    per30DaysPaise: interestPaise(principalPaise, rate, 30, 365),
+  };
+}
+
+export interface NextMonth {
+  /** The same day, one month from the as-of date. */
+  date: string;
+  interestPaise: number;
+  slabIndex: number;
+  /** Last day of the rate that applies on that date. Null for the last slab. */
+  rateUntil: string | null;
+}
+/** Null when the letter does not give a rate for that day. */
+export function nextMonth(input: LetterInput): NextMonth | null {
+  const date = addMonths(input.asOf, 1);
+  const then = letterInterest({ ...input, asOf: date });
+  if (!then.ok) return null;
+  const { withinDays } = input.slabs[then.slabIndex]!;
+  return { date, interestPaise: then.interestPaise, slabIndex: then.slabIndex, rateUntil: withinDays === null ? null : addDays(input.loanDate, withinDays) };
 }

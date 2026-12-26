@@ -4,7 +4,7 @@ import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { LetterResult, Result, TicketResult } from "../lib/app/result";
 import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
-import { notesSpeech } from "../lib/rules/explanation";
+import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation";
 import { formatRupees } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import type { NextStep } from "../lib/rules/next_step";
@@ -13,7 +13,7 @@ import { ExplainCard } from "./explain_card";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton } from "./play_button";
-import { useSite } from "./site";
+import { useSite, useWords } from "./site";
 
 /** Every figure on this screen goes through here, so none can appear without its as-of date. */
 function Figure({ label, value, asOf, children, className = "", id }: {
@@ -30,15 +30,34 @@ function Figure({ label, value, asOf, children, className = "", id }: {
   );
 }
 
-function Deadline({ result: { window, windowLaw, facts, asOf } }: { result: TicketResult }) {
+function Deadline({ result }: { result: TicketResult }) {
+  const { window, windowLaw, facts, asOf } = result;
   const { t, lang } = useLang();
+  const words = useWords();
+  const auction = auctionLaw(result);
+  const advice = auction && waitingLines(result, lang).at(-1);
   const { daysLeft, status } = window;
   const count = daysLeft === 0 ? t(T.lastDay) : fill(t(daysLeft < 0 ? T.daysPast : T.daysLeft), { n: Math.abs(daysLeft) });
   return (
     <Figure id="deadline" label={t(T.deadline)} value={formatDate(window.deadline, lang)} asOf={asOf} className={`date ${status.toLowerCase()}`}>
-      <p className="count">{count}</p>
+      <p className="count">{words(count)}</p>
+      {advice && <p className="advice">{advice}</p>}
       {windowLaw && <Law row={windowLaw} />}
+      {auction && <Law row={auction} />}
       {facts.agreedMonths !== null && <p>{fill(t(T.byAgreement), { n: facts.agreedMonths })}</p>}
+    </Figure>
+  );
+}
+
+/** When the period printed on the letter ends. Left out when it is not known. */
+function LoanEnds({ result: { maturity, facts: { period }, asOf } }: { result: LetterResult }) {
+  const { t, lang } = useLang();
+  if (!maturity || !period) return null;
+  const { date, daysLeft } = maturity;
+  return (
+    <Figure id="maturity" label={t(T.maturity)} value={formatDate(date, lang)} asOf={asOf} className={`date ${daysLeft < 0 ? "past" : daysLeft <= 30 ? "close" : ""}`}>
+      <p className="count">{daysLeft === 0 ? t(T.lastDay) : fill(t(daysLeft < 0 ? T.daysPast : T.daysLeft), { n: Math.abs(daysLeft) })}</p>
+      <p>{fill(t(T.maturityFrom), { period: fill(t(period.unit === "month" ? T.months : T.days), { n: period.n }) })}</p>
     </Figure>
   );
 }
@@ -79,8 +98,11 @@ export function ResultView({ result, speak = false, saved = [] }: { result: Resu
   const { live, demo } = useSite();
   const { facts, asOf, interest, notes } = result;
   const unit = result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!;
-  const warnings = notesSpeech(result);
-  const showsLaw = notes.flags.length > 0 || (result.kind === "pawn_ticket" && result.windowLaw !== null);
+  const words = useWords();
+  const notesText = notesSpeech(result);
+  const warnings = notesText && words(notesText, "spoken");
+  // "30 more days cost this much" is no help when the last date is nearer than that, or past.
+  const waiting = result.step && !(result.step.kind === "daily" && result.kind === "pawn_ticket" && result.window.status !== "OPEN");
   return (
     <section className="result" aria-label={facts.name ?? t(T.noName)}>
       <div className="paper-name">
@@ -98,8 +120,8 @@ export function ResultView({ result, speak = false, saved = [] }: { result: Resu
         </p>
         {result.kind === "pawn_ticket" && <p>{t(CONVENTION[result.facts.convention])}</p>}
       </Figure>
-      {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <NextSlab result={result} />}
-      {result.step && <Waiting step={result.step} asOf={asOf} />}
+      {result.kind === "pawn_ticket" ? <Deadline result={result} /> : <><NextSlab result={result} /><LoanEnds result={result} /></>}
+      {waiting && <Waiting step={result.step!} asOf={asOf} />}
       {(live || demo) && <AskCard key={asOf} result={result} saved={saved} />}
       {notes.flags.length > 0 && (
         <section className="flags">
@@ -107,13 +129,14 @@ export function ResultView({ result, speak = false, saved = [] }: { result: Resu
           {warnings && <PlayButton key={warnings} text={warnings} about={t(T.thingsToKnow)} />}
           {notes.flags.map((flag) => (
             <article key={flag.id} data-flag={flag.id}>
-              <p className="flag-message">{flag.message[lang]}</p>
+              <p className="flag-message">{words(flag.message[lang])}</p>
               {flag.laws.map((row) => <Law key={row.id} row={row} />)}
             </article>
           ))}
         </section>
       )}
-      {showsLaw && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
+      {/* Once, for every law row above, those in an answer included. A letter has none. */}
+      {result.kind === "pawn_ticket" && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
       {notes.termsNote && <p className="note">{notes.termsNote[lang]}</p>}
     </section>
   );

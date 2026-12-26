@@ -27,7 +27,8 @@ function wanted(id: string): Record<string, string> {
 /** Fills only what was not found, as the person must before going on. Everything read is left as read. */
 function fillMissing(id: string): { draft: Draft; filled: string[] } {
   const draft = draftOf(id);
-  const filled = Object.keys(draft.fields).filter((name) => !draft.fields[name]!.value);
+  const { fields } = FIELDS[draft.kind];
+  const filled = fields.filter(({ name, optional }) => !optional && !draft.fields[name]!.value).map(({ name }) => name);
   const typed = filled.map((name) => [name, { value: wanted(id)[name]!, source: null }]);
   return { draft: { ...draft, fields: { ...draft.fields, ...Object.fromEntries(typed) } }, filled };
 }

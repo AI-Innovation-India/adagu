@@ -7,26 +7,43 @@ import type { Result } from "../lib/app/result";
 import { ASK_PROBLEM, fill, NOT_TOLD, T } from "../lib/app/strings";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import { answerFrom, type Answer } from "../lib/rules/answer";
-import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton, stopVoice } from "./play_button";
-import { useSite } from "./site";
+import { useSite, useWords } from "./site";
 
-type State = { at: "idle" | "starting" | "recording" | "hearing" | "asking" } | { at: "answered"; question: string; answer: Answer | null; aloud: boolean } | { at: "failed"; problem: AskProblem };
+type State = { at: "idle" | "starting" | "recording" | "hearing" | "asking" } | { at: "answered"; question: string; answer: Answer | null; aloud: boolean } | { at: "failed"; problem: AskProblem } | { at: "wait"; until: number };
+
+/** Counts down, then says it is time. No error: nothing went wrong. */
+function Wait({ until, onReady }: { until: number; onReady: () => void }) {
+  const { t } = useLang();
+  const left = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(left);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSeconds(left());
+      if (left() > 0) return;
+      clearInterval(timer);
+      onReady();
+    }, 250);
+    return () => clearInterval(timer);
+  }, [until]);
+  return <p className="wait" role="timer" aria-live="off">{seconds > 0 ? fill(t(T.askWait), { n: seconds }) : t(T.askReady)}</p>;
+}
 
 /** What the voice says for an answer; null is a question the ticket does not answer. */
 export const answerSpeech = (kind: Result["kind"], answer: Answer | null) => answer?.spoken ?? `${NOT_TOLD[kind].ta} ${T.askCan.ta}`;
 
+/** A law row here relies on the legal notice at the end of the result. */
 function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer: Answer | null; auto?: boolean; live?: boolean }) {
-  const { t, lang } = useLang();
+  const { t } = useLang();
+  const words = useWords();
   return (
     <>
       {answer === null && <><p className="words">{t(NOT_TOLD[kind])}</p><p>{t(T.askCan)}</p></>}
-      {answer?.shown && <p lang="ta" className="words">{answer.shown}</p>}
+      {answer?.shown && <p lang="ta" className="words">{words(answer.shown)}</p>}
       {answer?.laws.map((row) => <Law key={row.id} row={row} />)}
-      {answer && answer.laws.length > 0 && <p className="legal">{LEGAL_NOTICE[lang]}</p>}
-      <PlayButton text={answerSpeech(kind, answer)} about={t(T.askTitle)} auto={auto} live={live} />
+      <PlayButton text={words(answerSpeech(kind, answer), "spoken")} about={t(T.askTitle)} auto={auto} live={live} />
     </>
   );
 }
@@ -34,11 +51,12 @@ function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer
 /** Saved questions with the answers Sarvam really gave. The figures are still filled in from the result on screen. */
 function SavedExamples({ result, saved }: { result: Result; saved: readonly SavedQuestion[] }) {
   const { t } = useLang();
+  const words = useWords();
   // If the sample's details were edited, a saved answer and its voice no longer fit, so it is left out.
   const fitting = saved.flatMap((q) => {
     try {
       const answer = q.reply && answerFrom(result, q.reply);
-      return answerSpeech(result.kind, answer) === q.spoken ? [{ q, answer }] : [];
+      return words(answerSpeech(result.kind, answer), "spoken") === q.spoken ? [{ q, answer }] : [];
     } catch { return []; }
   });
   if (fitting.length === 0) return null;
@@ -98,16 +116,20 @@ function AskLive({ result, sample }: { result: Result; sample: boolean }) {
 
   // On a small phone the answer would otherwise appear below the screen or behind the bar.
   useEffect(() => {
-    if (state.at === "answered" || state.at === "failed") outcome.current?.scrollIntoView({ block: "start" });
+    if (["answered", "failed", "wait"].includes(state.at)) outcome.current?.scrollIntoView({ block: "start" });
   }, [state]);
 
   const show = (next: State) => { if (!gone.current) setState(next); };
-  const failed = (error: unknown) => show({ at: "failed", problem: error instanceof AskError ? error.problem : "ask_failed" });
+  const failed = (error: unknown) => show(error instanceof AskError && error.problem === "too_many"
+    ? { at: "wait", until: Date.now() + error.waitSeconds * 1000 }
+    : { at: "failed", problem: error instanceof AskError ? error.problem : "ask_failed" });
   const answer = async (question: string, aloud: boolean) => {
     show({ at: "asking" });
     show({ at: "answered", question, answer: await ask(askBody(question, result), result), aloud });
   };
-  const busy = ["starting", "hearing", "asking"].includes(state.at);
+  const [ready, setReady] = useState(true);
+  useEffect(() => setReady(state.at !== "wait"), [state]);
+  const busy = ["starting", "hearing", "asking"].includes(state.at) || (state.at === "wait" && !ready);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -164,6 +186,7 @@ function AskLive({ result, sample }: { result: Result; sample: boolean }) {
       <p className="hint">{t(sample ? T.askPrivacySample : T.askPrivacy)}</p>
       <div ref={outcome} className="outcome" aria-live="polite">
         {status && <p>{t(status)}</p>}
+        {state.at === "wait" && <Wait key={state.until} until={state.until} onReady={() => setReady(true)} />}
         {state.at === "failed" && state.problem !== "daily_cap" && <p className="error">{t(ASK_PROBLEM[state.problem])}</p>}
         {state.at === "failed" && state.problem === "daily_cap" && (
           <div className="notice"><p lang="ta">{ASK_PROBLEM.daily_cap.ta}</p><p lang="en">{ASK_PROBLEM.daily_cap.en}</p>{!sample && <Link href="/demo" className="button">{t(T.trySample)}</Link>}</div>

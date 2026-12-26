@@ -4,11 +4,13 @@ import { mayPass, SarvamError } from "../sarvam/client";
 import { answerFrom, checkAnswer, factsFor, lawsFor, type AnswerRejection, type FactId, type Reply } from "../rules/answer";
 import { isIsoDate } from "../rules/dates";
 import { CONVENTIONS } from "../rules/pawn";
-import { MAX_QUESTION } from "./ask_body";
+import { CLAUSE_KEPT, MAX_QUESTION } from "./ask_body";
+import { byRule } from "./by_rule";
 import { allowToday } from "./daily_cap";
 import type { Confirmed } from "./draft";
 import { resultFor, type Result } from "./result";
-import { whoseTicket } from "./whose";
+import { namesLoan, whoseTicket } from "./whose";
+import { isPeriod, type Period } from "../rules/normalise";
 
 const TIMEOUT_MS = 12_000; // for both attempts together
 const ATTEMPTS = 2;
@@ -32,7 +34,8 @@ const FORM: Record<Confirmed["kind"], Record<string, Test>> = {
     extraChargesPaise: whole, hasTamil: oneOf(true, false, null), hasEnglish: oneOf(true, false, null),
   },
   gold_loan_letter: {
-    kind: oneOf("gold_loan_letter"), ...BASE, processingFeePaise: whole,
+    kind: oneOf("gold_loan_letter"), ...BASE, processingFeePaise: whole, goldPriceClause: oneOf(null, CLAUSE_KEPT),
+    period: orNull((v) => fits(v, { n: whole, unit: oneOf("month", "day") }) && isPeriod(v as Period)),
     slabs: (v) => Array.isArray(v) && v.length <= 12 && v.every((row) => fits(row, { ...RATE, withinDays: orNull(whole) })),
   },
 };
@@ -48,7 +51,7 @@ export function readQuestion(body: unknown): { question: string; result: Result 
 }
 
 export type Asked =
-  | { kind: "answer"; reply: Reply; source: "model" | "template"; why: AnswerRejection | null }
+  | { kind: "answer"; reply: Reply; source: "model" | "template" | "rule"; why: AnswerRejection | null }
   | { kind: "not_told" }
   | { kind: "failed"; code: string }
   | { kind: "daily_cap" };
@@ -60,18 +63,44 @@ function readChoice(raw: unknown, result: Result): { told: boolean; facts: FactI
   const { facts, laws = [], sentences } = raw;
   if (!strings(facts) || !strings(laws)) return null;
   const [offered, rows] = [factsFor(result), lawsFor(result)];
-  if (!facts.every((id) => Object.hasOwn(offered, id)) || !laws.every((id) => rows.some((row) => row.id === id))) return null;
+  if (!facts.every((id) => Object.hasOwn(offered, id) && !offered[id as FactId]!.codeOnly) || !laws.every((id) => rows.some((row) => row.id === id))) return null;
   if (new Set(facts).size !== facts.length || new Set(laws).size !== laws.length || facts.length > MOST_FACTS || laws.length > MOST_LAWS) return null;
   const inScope = !raw.differentTicket && (raw.about === "this_loan" || (raw.about === "law_and_auctions" && rows.length > 0));
   return { told: inScope && facts.length + laws.length > 0, facts: facts as FactId[], laws, sentences };
+}
+
+/** What the law or a close last date adds to an answer, and the finished reply. Throws if the phone could not show it. */
+function finish(result: Result, given: { facts: FactId[]; sentences: string[]; laws: string[] }, onScreen: boolean): Reply {
+  const [all, rows] = [factsFor(result), lawsFor(result)];
+  const reply: Reply = { facts: [...given.facts], sentences: [...given.sentences], laws: [...given.laws], onScreen };
+  const alsoLaw = (id: string) => { if (!reply.laws.includes(id) && rows.some((row) => row.id === id)) reply.laws.unshift(id); };
+  // A passed date never stands alone: the law says the jewel can still be redeemed until it is sold.
+  if (reply.facts.includes("DEADLINE_PASSED")) alsoLaw("act-11-2");
+  // Nor does the cost of waiting, when waiting that long would go past the last date.
+  if (all.PAY_BY_DEADLINE && reply.facts.some((id) => id === "PER_30_DAYS" || id === "PER_DAY")) {
+    const said = reply.facts.indexOf("DEADLINE"); // the same date, so it is not said twice
+    if (said >= 0) [reply.facts, reply.sentences].forEach((list) => list.splice(said, 1));
+    reply.facts.push("PAY_BY_DEADLINE");
+    reply.sentences.push(all.PAY_BY_DEADLINE.line);
+    alsoLaw("act-12-1");
+  }
+  answerFrom(result, reply);
+  return reply;
 }
 
 export async function answer({ question, result }: { question: string; result: Result }): Promise<Asked> {
   const whose = whoseTicket(question);
   if (whose === "different_ticket") return { kind: "not_told" };
   const facts = factsFor(result);
+  const ruled = byRule(question, result, facts);
+  if (ruled === "not_told") return { kind: "not_told" };
+  if (ruled) {
+    const sentences = ruled.facts.map((id) => facts[id]!.line);
+    return { kind: "answer", reply: finish(result, { ...ruled, sentences }, whose === "relative"), source: "rule", why: null };
+  }
   const rows = lawsFor(result);
-  const shown = Object.fromEntries(Object.entries(facts).map(([id, f]) => [id, {
+  const settled = whose === "relative" ? "relative" : namesLoan(question) ? "own" : null;
+  const shown = Object.fromEntries(Object.entries(facts).filter(([, f]) => !f.codeOnly).map(([id, f]) => [id, {
     meaning: f.meaning, value: Object.fromEntries(Object.entries(f.values).map(([p, v]) => [p, v.shown])), example: f.line,
   }]));
   const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -79,7 +108,7 @@ export async function answer({ question, result }: { question: string; result: R
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (!(await allowToday("chat"))) return attempt === 0 ? { kind: "daily_cap" } : { kind: "failed", code };
     const raw = await answerQuestion(question, result.kind === "pawn_ticket" ? "pawn ticket" : "gold loan letter", shown,
-      Object.fromEntries(rows.map((row) => [row.id, row.plain_en])), whose === "relative", signal)
+      Object.fromEntries(rows.map((row) => [row.id, row.plain_en])), settled, signal)
       .catch(async (error: unknown) => {
         code = error instanceof SarvamError ? error.message : "unexpected error";
         if (attempt + 1 < ATTEMPTS && mayPass(error)) await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
@@ -88,14 +117,13 @@ export async function answer({ question, result }: { question: string; result: R
     const choice = readChoice(raw, result);
     if (!choice) continue;
     if (!choice.told) return { kind: "not_told" };
-    const laws = [...choice.laws];
-    // A passed date never stands alone: the law says the jewel can still be redeemed until it is sold.
-    if (choice.facts.includes("DEADLINE_PASSED") && !laws.includes("act-11-2") && rows.some((row) => row.id === "act-11-2")) laws.unshift("act-11-2");
-    const checked = choice.facts.length === 0 ? { ok: true as const, sentences: [] } : checkAnswer(facts, choice.facts, choice.sentences);
-    const sentences = checked.ok ? checked.sentences : choice.facts.map((id) => facts[id]!.line);
-    const reply = { facts: choice.facts, sentences, laws, onScreen: whose === "relative" };
-    answerFrom(result, reply); // the phone will do the same; if it cannot, this throws here first
-    return { kind: "answer", reply, source: checked.ok ? "model" : "template", why: checked.ok ? null : checked.reason };
+    const free = choice.facts.filter((id) => !facts[id]!.fixed);
+    const wording = Array.isArray(choice.sentences) ? choice.sentences.filter((_, i) => !facts[choice.facts[i]!]?.fixed) : choice.sentences;
+    const checked = free.length === 0 ? { ok: true as const, sentences: [] } : checkAnswer(facts, free, wording);
+    const sentences = choice.facts.map((id) => (checked.ok ? checked.sentences[free.indexOf(id)] : undefined) ?? facts[id]!.line);
+    const reply = finish(result, { facts: choice.facts, sentences, laws: choice.laws }, whose === "relative");
+    const ours = !checked.ok || (free.length === 0 && choice.facts.length > 0);
+    return { kind: "answer", reply, source: ours ? "template" : "model", why: checked.ok ? null : checked.reason };
   }
   return { kind: "failed", code };
 }

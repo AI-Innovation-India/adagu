@@ -42,6 +42,8 @@ export interface GoldLoanLetter {
   loan_date: ReadField;
   principal: ReadField;
   processing_fee: ReadField;
+  period: ReadField;
+  gold_price_clause: ReadField;
   rate_slabs: LetterSlab[];
 }
 
@@ -90,6 +92,9 @@ export const DEFINITIONS: Record<DocumentKind, Definition> = {
       loan_date: "Date of the loan. Copy it exactly as printed, in the same order and script. Do not convert it",
       principal: "Loan amount in figures, exactly as printed, printed as Loan Amount. Never the eligible amount",
       processing_fee: "Processing charge in rupees, as printed. '0' when the letter prints zero",
+      period: "How long the loan runs, as printed, such as '12 months', printed as Period of loan, Tenure or கடன் காலம்",
+      gold_price_clause:
+        "The full printed sentence that says what happens if the price or value of gold falls, such as paying the difference or giving more gold. Null if no sentence says this",
     },
     list: {
       name: "rate_slabs",

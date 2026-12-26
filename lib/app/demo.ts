@@ -21,7 +21,7 @@ export const DEMO: readonly DemoDocument[] = Object.entries(readings.documents).
   return { id, kind, name: (draft.fields.shop ?? draft.fields.lender)?.value ?? id, draft, photos };
 });
 
-/** As confirmed, for the family list. Sarvam did not find T5's licence number; no figure depends on it. */
+/** As confirmed, for the family list and each result. Sarvam did not find T5's licence number; no figure depends on it. */
 export function demoTickets() {
   return DEMO.map(({ id, draft }, i) => {
     const licence = draft.fields.licence_no;

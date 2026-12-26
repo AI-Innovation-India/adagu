@@ -12,7 +12,9 @@ import { MAX_SECONDS } from "../lib/app/ask";
 import { askBody } from "../lib/app/ask_body";
 import { readQuestion } from "../lib/app/question";
 import { resultFor, type Result } from "../lib/app/result";
-import { whoseTicket } from "../lib/app/whose";
+import { namesLoan, whoseTicket } from "../lib/app/whose";
+import { byRule } from "../lib/app/by_rule";
+import { ask } from "../lib/app/ask";
 import { savedQuestions, type SavedQuestion } from "../lib/app/demo_questions";
 import { answerFrom, checkAnswer, FACT_IDS, factsFor, lawsFor, type FactId } from "../lib/rules/answer";
 import { LAWS, LEGAL_NOTICE } from "../lib/rules/laws";
@@ -30,7 +32,7 @@ const at = (result: Result, asOf: string, change = {}) => {
 const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u; // as in /api/speak
 const plain = (amount: string) => amount.replace(/[₹,]/g, "");
 /** Every document today, and the pawn ticket and letter cases the samples do not show. */
-const results = () => [...DOCUMENTS.map(resultOf), at(resultOf("T2"), "2027-01-09"), at(resultOf("L1"), "2026-12-30"), at(resultOf("T1"), "2027-01-17"), at(resultOf("T1"), "2026-12-25", { agreedMonths: 24 })];
+const results = () => [...DOCUMENTS.map(resultOf), resultOf("L1full"), at(resultOf("T2"), "2027-01-09"), at(resultOf("L1"), "2026-12-30"), at(resultOf("T1"), "2027-01-17"), at(resultOf("T1"), "2026-12-25", { agreedMonths: 24 })];
 
 describe("facts", () => {
   test("amounts match the answer key", () => {
@@ -48,13 +50,14 @@ describe("facts", () => {
       expect(shown, id).not.toMatch(/[{}]/);
       expect(spoken, id).toMatch(SPEAKABLE);
       expect(spoken, id).not.toMatch(/\p{N}/u);
+      if (fact.fixed) continue; // never reworded
       expect(checkAnswer(factsFor(result), [id], [fact.line]), id).toEqual(id === "PER_DAY" ? { ok: false, reason: "has_number" } : { ok: true, sentences: [fact.line] });
     }
     expect(FACT_IDS.filter((id) => !seen.has(id))).toEqual(["NEXT_RATE_FROM"]); // a later rate that is lower: none of these have one
   });
   test("the last date is described by whether it is ahead, today or past", () => {
-    const has = (asOf: string) => Object.keys(factsFor(at(resultOf("T2"), asOf))).filter((id) => /DEADLINE|DAYS_LEFT/.test(id));
-    expect([has("2027-01-08"), has("2027-01-09"), has("2027-01-10")]).toEqual([["DEADLINE", "DAYS_LEFT"], ["DEADLINE_TODAY"], ["DEADLINE_PASSED"]]);
+    const has = (asOf: string) => Object.keys(factsFor(at(resultOf("T2"), asOf))).filter((id) => /DEADLINE|DAYS_LEFT/.test(id)).sort().reverse();
+    expect([has("2027-01-08"), has("2027-01-09"), has("2027-01-10")]).toEqual([["PAY_BY_DEADLINE", "DEADLINE", "DAYS_LEFT"], ["PAY_BY_DEADLINE", "DEADLINE_TODAY"], ["DEADLINE_PASSED"]]);
   });
   test("law rows: none for a letter, no unverified row, and no one-year row when a longer period was agreed", () => {
     for (const id of ["L1", "L2", "L3"]) expect(lawsFor(resultOf(id))).toEqual([]);
@@ -62,9 +65,13 @@ describe("facts", () => {
     expect(lawsFor(resultOf("T1"), LAWS.map((r) => ({ ...r, verified: false })))).toEqual([]);
     expect(lawsFor(at(resultOf("T1"), "2026-12-25", { agreedMonths: 24 })).map((r) => r.id)).not.toContain("act-11-1");
   });
-  test("a law row is shown and spoken word for word, with the notice", () => {
+  test("a law-only answer opens with one plain line, then the row word for word, and says the notice once", () => {
     for (const row of LAWS) {
-      const { laws, spoken } = answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [row.id], onScreen: false });
+      const { shown, laws, spoken } = answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [row.id], onScreen: false });
+      expect(shown).toBe(row.short_ta);
+      expect(shown).not.toMatch(/[.] /);
+      expect(spoken.startsWith(shown)).toBe(true);
+      expect(spoken.split(LEGAL_NOTICE.ta)).toHaveLength(2);
       expect(laws).toEqual([row]);
       expect(spoken, row.id).toMatch(SPEAKABLE);
       expect(spoken.endsWith(LEGAL_NOTICE.ta)).toBe(true);
@@ -118,6 +125,73 @@ describe("whose ticket", () => {
   ])("another one: %s", (q) => expect(whoseTicket(q)).toBe("different_ticket"));
   test.each(["அம்மாவோட சீட்டுக்கு எவ்வளவு?", "என் அக்காவோட சீட்டுக்கு எவ்வளவு வட்டி ஆச்சு?", "அப்பாவோட அடகு சீட்டு எப்போ முடியும்?", "எங்கம்மா நகையை எப்போ மீட்கணும்?", "அம்மாவோட நகைக்கடன் கடிதத்துல வட்டி எவ்வளவு?", "அம்மா எவ்வளவு கட்டணும்?", "How much is my mother's ticket?"])("a relative's, on this screen: %s", (q) => expect(whoseTicket(q)).toBe("relative"));
   test.each(["இன்னைக்கு மொத்தம் எவ்வளவு?", "அடுத்த மாசம் சீட்டை மீட்டா எவ்வளவு?", "2வது மாசம் எவ்வளவு?", "இன்னும் 1 மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", "என் கடன் எவ்வளவு?", "How much is my ticket next month?"])("their own: %s", (q) => expect(whoseTicket(q)).toBe("own"));
+});
+
+describe("a word for loan alone does not make it another one", () => {
+  test.each(["இந்த லோனுக்கு எவ்வளவு?", "இந்த லோன் எப்போ முடியும்?", "இந்தக் கடன் எப்போ முடியும்?", "லோன் எவ்வளவு?", "என் லோனுக்கு எவ்வளவு பாக்கி?", "கடன் எவ்வளவு கட்டணும்?", "How much is this loan?", "how much do I owe on the loan", "my loan total"])("%s", (q) => {
+    expect(whoseTicket(q)).toBe("own");
+    expect(namesLoan(q)).toBe(true);
+  });
+  test("with a relative, \"this loan\" is still the open one, and the relative's own loan is not", () => {
+    for (const q of ["இந்த லோன் என் தம்பியோடது, எவ்வளவு?", "அம்மாவுக்கு இந்த லோன் எவ்வளவு ஆகும்?", "Is this loan my brother's?"]) expect(whoseTicket(q), q).toBe("relative");
+    for (const q of ["என் தம்பி லோனுக்கு எவ்வளவு பாக்கி?", "இந்த லோன் இல்ல, தம்பி லோன் எவ்வளவு?", "இந்த சீட்டு இல்ல, இன்னொரு கடன் எவ்வளவு?", "my second loan"]) expect(whoseTicket(q), q).toBe("different_ticket");
+  });
+});
+
+describe("answers chosen by rule", () => {
+  const rule = (id: string, q: string) => { const r = resultOf(id); return byRule(q, r, factsFor(r)); };
+  const say = (id: string, q: string) => { const r = resultOf(id), f = factsFor(r), got = rule(id, q); if (!got || got === "not_told") return got; return answerFrom(r, { ...got, sentences: got.facts.map((x) => f[x]!.line), onScreen: false }).shown; };
+  test.each(["முதல் மாச வட்டியை கடை முன்கூட்டியே பிடிச்சுக்கலாமா?", "முன்னாடியே வட்டி எடுத்துட்டாங்க, சரியா?", "அட்வான்ஸா வட்டி கழிச்சுக்கிட்டாங்க", "Can they deduct the first month's interest in advance?", "வட்டியை முன்பே பிடித்துக்கொள்ளலாமா?"])("advance interest is s.7(2): %s", (q) => {
+    expect(rule("T1", q)).toEqual({ facts: [], laws: ["act-7-2"] });
+    expect(rule("L1", q)).toBeNull(); // the Act is not for a finance company's letter
+  });
+  test.each(["முன்னாடியே வட்டி கட்டினா எவ்வளவு மிச்சம்?", "இன்னும் ஒரு மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", "இன்னைக்கு வட்டி எவ்வளவு?", "வட்டி எடுக்க முடியுமா?"])("not about that: %s", (q) => expect(rule("T1", q)).toBeNull());
+  test("interest only or the full amount: the slab rule, then both amounts", () => {
+    for (const q of ["வட்டி மட்டும் கட்டினா போதுமா, இல்ல முழுசா கட்டணுமா?", "வட்டியை மட்டும் கட்டலாமா?", "interest only or full amount?"])
+      expect(say("L1", q), q).toBe("30 டிசம்பர் 2026-க்குள் வட்டியை மட்டும் கட்டினாலே போதும்; வட்டி விகிதம் ஆண்டுக்கு 16% என்றே இருக்கும். அதற்குப் பிறகு கட்டினால் ஆண்டுக்கு 20%. இன்று வட்டி மட்டும் ₹4,471.23; நகையை மீட்க முழுத் தொகை ₹1,24,471.23.");
+    expect(say("L3", "வட்டி மட்டும் கட்டினா போதுமா?")).toContain("குறைந்த வட்டி விகிதத்துக்கான காலம் முடிந்துவிட்டது; இப்போது வட்டி விகிதம் ஆண்டுக்கு 26%.");
+    expect(rule("L1", "வட்டி மட்டும் எவ்வளவு?")).toBeNull();
+  });
+  test("when it goes up and what is saved: both are always answered", () => {
+    expect(say("L1", "வட்டி எப்போ ஏறும்? அதுக்கு முன்னாடி கட்டினா எவ்வளவு மிச்சம்?")).toBe("31 டிசம்பர் 2026 முதல் அதிக வட்டி விகிதம் வரும்: ஆண்டுக்கு 20%. 30 டிசம்பர் 2026-க்குள் கட்டினால், ₹1,249.31 மிச்சமாகும்.");
+    expect(rule("L1", "எந்தத் தேதிக்குள்ள கட்டினா பணம் மிச்சமாகும்?")).toEqual({ facts: ["SAVING"], laws: [] });
+    expect(rule("L3", "எவ்வளவு மிச்சம்?")).toBeNull();
+  });
+  test("this month's interest is that month's alone", () => {
+    // 1,20,000 x 16% x 24 / 365 = 1262.466; x 30 / 365 = 1578.082
+    expect(say("L1", "இந்த மாச வட்டி எவ்வளவு?")).toBe("இந்த மாத வட்டி, 1 டிசம்பர் 2026 முதல் இன்று வரை, ₹1,262.47. இதே விகிதத்தில் 30 நாட்கள் ஆனால் ₹1,578.08.");
+    const on = (asOf: string) => factsFor(at(resultOf("L1"), asOf)).MONTH_INTEREST!.values;
+    expect(on("2026-12-01").MONTH_START!.shown).toBe("1 நவம்பர் 2026"); // a month ends today
+    expect(on("2026-10-01").MONTH_SO_FAR!.shown).toBe("₹0.00");
+  });
+  test("next month: until when the rate holds, and the amount on that day", () => {
+    // 116 days at 20%: 7627.397
+    expect(say("L1", "அடுத்த மாசம் கட்டினா எவ்வளவு?")).toBe("இப்போதைய வட்டி விகிதம் 30 டிசம்பர் 2026 வரை மாறாது. 25 ஜனவரி 2027 அன்று கட்டினால் ஆண்டுக்கு 20% விகிதத்தில் வட்டி ₹7,627.40, மொத்தம் ₹1,27,627.40.");
+    expect(factsFor(at(resultOf("L1"), "2027-01-05")).NEXT_MONTH!.line).toContain("{RATE_UNTIL} வரை மாறாது");
+    expect(say("L3", "next month?")).toContain("வேறு வட்டி விகிதம் கடிதத்தில் இல்லை");
+    const slabs = [{ withinDays: 90, rate: "12", unit: "per_annum" }];
+    expect(factsFor(at(resultOf("L1"), "2026-12-25", { slabs })).NEXT_MONTH).toBeUndefined(); // no rate for that day
+  });
+  test("a fall in the gold price: the letter's own clause, or that it does not say", () => {
+    const q = "தங்கம் விலை குறைஞ்சா என்ன ஆகும்?";
+    expect(say("L1full", q)).toBe("தங்க விலை குறைந்தால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: கடன் காலம் முடியும் முன்பே பணத்தைத் திருப்பிக் கேட்கலாம் (“The lender may recall the loan earlier if the value of the gold falls below the margin required”).");
+    expect(rule("L1", q)).toBe("not_told"); // its photo cuts the terms off
+    const clause = (text: string) => factsFor(at(resultOf("L1"), "2026-12-25", { goldPriceClause: text })).GOLD_PRICE_CLAUSE!.values.CLAUSE!;
+    expect(clause("The borrower shall give additional gold.").spoken).toBe("வித்தியாசத்தைக் கட்டவோ கூடுதல் நகை தரவோ கேட்கலாம்");
+    for (const odd of ["The lender shall not recall the loan.", "See branch.", "The lender may recall the loan or ask for additional gold."]) expect(clause(odd).spoken, odd).toBe("அதைத் திரையில் படிக்கலாம்");
+    expect(rule("L1full", "இன்னைக்கு தங்கம் விலை என்ன?")).toBeNull();
+  });
+  test("the clause's words stay on the phone", () => {
+    const sent = JSON.stringify(askBody("தங்கம் விலை குறைஞ்சா?", resultOf("L1full")));
+    expect(sent).not.toContain("recall");
+    expect(factsFor(readQuestion(JSON.parse(sent))!.result).GOLD_PRICE_CLAUSE).toBeDefined();
+  });
+  test("the end of the loan matches the answer key", () => {
+    for (const id of ["L1", "L2", "L3"]) {
+      const { computed } = key.documents.find((d) => d.id === id);
+      expect(JSON.stringify(computed), id).toContain((resultOf(id) as any).maturity.date);
+    }
+  });
 });
 
 describe("what the phone sends", () => {
@@ -178,6 +252,27 @@ describe("the routes", () => {
     replies = [choose({ fact_1: "DEADLINE_PASSED" })];
     expect((await askAbout("T3"))[1]).toMatchObject({ answer: { facts: ["DEADLINE_PASSED"], laws: ["act-11-2"] } });
   });
+  test("a rule answers without asking the model or using the daily count", async () => {
+    vi.stubEnv("DAILY_CHAT_CAP", "0"); replies = [choose({})];
+    const [status, body] = await askAbout("T1", "முதல் மாச வட்டியை கடை முன்கூட்டியே பிடிச்சுக்கலாமா?");
+    expect([status, body]).toEqual([200, { answer: { facts: [], sentences: [], laws: ["act-7-2"], onScreen: false }, source: "rule" }]);
+    expect((await askAbout("L1", "இந்த மாச வட்டி எவ்வளவு?"))[1].source).toBe("rule");
+    expect(calls).toEqual([]);
+  });
+  test("\"this loan\" is not left to the model to call a different one", async () => {
+    replies = [choose({ fact_1: "TOTAL", sentence_1: "மொத்தம் கட்ட வேண்டியது {TOTAL}.", about_a_different_ticket: true })];
+    expect((await askAbout("L1", "இந்த லோனுக்கு மொத்தம் எவ்வளவு?"))[1].answer.facts).toEqual(["TOTAL"]);
+    expect(calls[0]!.body).not.toContain("about_a_different_ticket");
+  });
+  test("close to the last date, the cost of waiting comes with the last date and what the law allows after it", async () => {
+    replies = [choose({ fact_1: "PER_30_DAYS", sentence_1: "மாதத்துக்கு {PER_30_DAYS} வட்டி கூடும்." })];
+    const { answer } = (await askAbout("T2", "ஒரு மாசம் கழிச்சு?"))[1];
+    expect([answer.facts, answer.laws]).toEqual([["PER_30_DAYS", "PAY_BY_DEADLINE"], ["act-12-1"]]);
+    expect(answerFrom(resultOf("T2"), answer).shown).toBe("மாதத்துக்கு ₹327.95 வட்டி கூடும். 9 ஜனவரி 2027-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம்.");
+    expect((await askAbout("T4", "ஒரு மாசம் கழிச்சு?"))[1].answer.facts).toEqual(["PER_30_DAYS"]);
+    replies = [choose({ fact_1: "PAY_BY_DEADLINE" })];
+    expect((await askAbout("T2"))[0]).toBe(502); // only code may add it
+  });
   test("a relative's ticket is answered from this one, and says so first, on screen and aloud", async () => {
     replies = [choose({ fact_1: "TOTAL", sentence_1: "மொத்தம் கட்ட வேண்டியது {TOTAL}." })];
     const [status, body] = await askAbout("T1", "அம்மாவோட சீட்டுக்கு மொத்தம் எவ்வளவு?");
@@ -189,7 +284,7 @@ describe("the routes", () => {
     const letter = await askAbout("L1", "அம்மாவோட கடிதத்தின்படி மொத்தம் எவ்வளவு?");
     expect(answerFrom(resultOf("L1"), letter[1].answer).shown).toBe("இந்தத் திரையில் உள்ள கடிதத்தின்படி, மொத்தம் கட்ட வேண்டியது ₹1,24,471.23.");
     replies = [choose({ about: "law_and_auctions", law_1: "act-11-2" })];
-    expect(answerFrom(resultOf("T3"), (await askAbout("T3", "அம்மாவோட நகையை இப்பவும் மீட்க முடியுமா?"))[1].answer).shown).toBe("இந்தத் திரையில் உள்ள சீட்டின்படி:");
+    expect(answerFrom(resultOf("T3"), (await askAbout("T3", "அம்மாவோட நகையை இப்பவும் மீட்க முடியுமா?"))[1].answer).shown).toBe("இந்தத் திரையில் உள்ள சீட்டுக்கு: ஏலத்தில் விற்கப்படும் வரை நகையை மீட்கலாம்.");
   });
   test("a different ticket or loan is refused without asking the model, even if it would have given the total", async () => {
     replies = [choose({ fact_1: "TOTAL" })];
@@ -215,11 +310,13 @@ describe("the routes", () => {
     expect(await (await listenRoute(post(webm))).json()).toEqual({ error: "demo_only" });
     expect(calls).toEqual([]);
   });
-  test("one visitor gets 6 a minute of each", async () => {
+  test("one visitor gets 10 a minute of each, and the phone is told how long to wait", async () => {
     replies = [() => Response.json({ transcript: "வட்டி" })];
     const seen: number[] = [];
-    for (let i = 0; i < 7; i++) seen.push((await listenRoute(post(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), "one-phone"))).status);
-    expect(seen).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    for (let i = 0; i < 11; i++) seen.push((await listenRoute(post(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), "one-phone"))).status);
+    expect(seen).toEqual([...Array(10).fill(200), 429]);
+    vi.stubGlobal("fetch", async () => Response.json({ error: "too_many" }, { status: 429, headers: { "Retry-After": "37" } }));
+    await expect(ask(askBody("மொத்தம்?", resultOf("T1")), resultOf("T1"))).rejects.toMatchObject({ problem: "too_many", waitSeconds: 37 });
   });
   test("listen sends Tamil audio to the documented model, and passes back only the text", async () => {
     replies = [() => Response.json({ request_id: "r", transcript: " வட்டி எவ்வளவு? ", language_code: "ta-IN" })];
@@ -265,23 +362,31 @@ describe("the question box", () => {
   const [SAVED, LIVE] = ["சேமித்த எடுத்துக்காட்டுகள். நேரலை அல்ல.", "நேரலை: உங்கள் கேள்வியை எழுதுங்கள்"];
   test("is on a live result without saved examples, and gone when live calls are off", () => {
     const view = <ResultView result={resultOf("T1")} />;
-    expect(html(view)).toContain("இதைப் பற்றிக் கேளுங்கள்");
+    expect(html(view)).toContain("<h2>கேள்வி கேளுங்கள்</h2>");
     expect(html(view)).toContain("உங்கள் குரல், கேள்வி");
     expect(html(view)).not.toContain(SAVED);
-    expect(html(view, true)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
+    expect(html(view, true)).not.toContain("<h2>கேள்வி கேளுங்கள்</h2>");
   });
-  test("on samples, T1 and L1 have 3 saved examples, labelled, and every sample has a typed box labelled live", () => {
+  test("on samples, T1 has 4 and L1 has 3 saved examples, labelled, and every sample has a typed box labelled live", () => {
     for (const id of DOCUMENTS) {
       const page = demo(id);
       expect(page, id).toContain(LIVE);
-      expect(page.split("<details").length - 1, id).toBe(["T1", "L1"].includes(id) ? 3 : 0);
+      expect(page.split("<details").length - 1, id).toBe(({ T1: 4, L1: 3 } as Record<string, number>)[id] ?? 0);
       expect(page.includes(SAVED), id).toBe(["T1", "L1"].includes(id));
     }
+  });
+  test("the legal notice is on the page once, however many law rows and answers it has", () => {
+    for (const id of ["T1", "T2", "T3"]) expect(demo(id).split(LEGAL_NOTICE.ta), id).toHaveLength(2);
+    expect(demo("L1")).not.toContain(LEGAL_NOTICE.ta);
+  });
+  test("a letter shows when its period ends; a letter read before that was asked for leaves it out", () => {
+    expect(demo("L1")).toContain("கடன் காலம் முடியும் தேதி</h2><p class=\"amount\">1 அக்டோபர் 2027");
+    expect(demo("L1", false, [], at(resultOf("L1"), "2026-12-25", { period: null }))).not.toContain("கடன் காலம் முடியும் தேதி");
   });
   test("with live calls off, samples keep the saved examples and lose the live box", () => {
     expect(demo("T1", true)).toContain(SAVED);
     expect(demo("T1", true)).not.toContain(LIVE);
-    expect(demo("T2", true)).not.toContain("இதைப் பற்றிக் கேளுங்கள்");
+    expect(demo("T2", true)).not.toContain("<h2>கேள்வி கேளுங்கள்</h2>");
   });
   test("each saved answer is what the rules give today for that sample, with its own audio file", () => {
     for (const id of ["T1", "L1"]) for (const q of savedQuestions(id) as SavedQuestion[]) {

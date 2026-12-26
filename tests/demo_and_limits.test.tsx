@@ -10,11 +10,13 @@ import DemoAll from "../app/demo/all/page";
 import { POST as explain } from "../app/api/explain/route";
 import { POST as speak } from "../app/api/speak/route";
 import { POST as vision } from "../app/api/vision/route";
+import { ConfirmForm } from "../components/confirm_form";
 import { LangProvider } from "../components/lang";
 import readings from "../data/samples/demo/readings.json";
 import voice from "../data/samples/demo/voice.json";
 import { DEMO, demoTickets } from "../lib/app/demo";
 import { DEMO_DATE } from "../lib/app/demo_date";
+import { demoWords } from "../lib/app/demo_words";
 import { homeCard } from "../lib/app/home";
 import { gate, PER_MINUTE, withBody } from "../lib/app/live";
 import { formatPaise } from "../lib/rules/interest";
@@ -25,8 +27,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}) })); // no router is m
 const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf8")) as { documents: any[] };
 
 describe("demo", () => {
-  test("uses the unedited M00 readings, and the rules give the answer key's figures", () => {
-    expect(readings.documents).toEqual(JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")).documents);
+  test("uses the unedited readings, and the rules give the answer key's figures", () => {
+    const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents;
+    const { L1full: _whole, ...letters } = read("letters_extract");
+    expect(readings.documents).toEqual({ ...read("m00_photographed_extract"), ...letters });
     expect(DEMO).toHaveLength(8);
     for (const ticket of demoTickets()) {
       const { computed } = key.documents.find((d) => d.id === ticket.id);
@@ -45,10 +49,23 @@ describe("demo", () => {
     expect(html).toContain("இது தகவல் மட்டுமே; சட்ட ஆலோசனை அல்ல.");
     expect(html).toContain('href="/demo/T1"');
   });
-  test("Confirm cannot be pressed before the page is running", async () => {
-    const page = await DemoTicketPage({ params: Promise.resolve({ id: "T1" }) });
-    expect(renderToStaticMarkup(<LangProvider><DemoLayout>{page}</DemoLayout></LangProvider>)).toMatch(/<button type="submit" class="main" disabled="">/);
+  const page = async (id: string) => renderToStaticMarkup(<LangProvider><DemoLayout>{await DemoTicketPage({ params: Promise.resolve({ id }) })}</DemoLayout></LangProvider>);
+  test("every sample opens on its result, with a link to what was read", async () => {
+    for (const { id } of DEMO) {
+      const html = await page(id);
+      expect(html, id).toContain('data-figure="total"');
+      expect(html, id).toContain('<a href="?screen=check" class="see-read">படித்த விவரங்களைப் பார்</a>');
+      expect(html, id).not.toContain('type="submit" class="main"');
+    }
   });
+  test("a sample names its day instead of today", async () => {
+    expect(await page("T3")).toContain("25 டிசம்பர் அன்றே கட்டினால், ₹120.00 மிச்சமாகும்.");
+    for (const { id } of DEMO) expect(await page(id), id).not.toContain("இன்றே");
+    expect(demoWords("இன்றே கேளுங்கள்.", "spoken")).toBe("டிசம்பர் இருபத்தைந்தாம் தேதி அன்றே கேளுங்கள்.");
+    expect(demoWords("Ask the shop today.")).toBe("Ask the shop on 25 December.");
+  });
+  test("Confirm cannot be pressed before the page is running", () =>
+    expect(renderToStaticMarkup(<LangProvider><ConfirmForm initial={demoTickets()[0]!.draft} initialOwner="" photos={[]} asOf={DEMO_DATE} onConfirm={() => {}} /></LangProvider>)).toMatch(/<button type="submit" class="main" disabled="">/));
 });
 
 describe("live calls", () => {

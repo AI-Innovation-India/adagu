@@ -5,7 +5,8 @@ import type { Result } from "./result";
 
 export type AskProblem = "mic_blocked" | "mic_failed" | "nothing_heard" | "listen_failed" | "ask_failed" | "too_many" | "daily_cap";
 export class AskError extends Error {
-  constructor(readonly problem: AskProblem) { super(problem); }
+  /** waitSeconds: with too_many, how long until the server takes another question. */
+  constructor(readonly problem: AskProblem, readonly waitSeconds = 0) { super(problem); }
 }
 
 /** Well under the 30 seconds that Sarvam's REST call accepts. */
@@ -62,7 +63,7 @@ async function send(path: string, body: BodyInit, otherwise: AskProblem): Promis
   }
   const reply = (await response.json().catch(() => null)) as { error?: string } | null;
   if (response.ok && reply) return reply;
-  if (response.status === 429) throw new AskError("too_many");
+  if (response.status === 429) throw new AskError("too_many", Math.min(60, Math.max(1, Number(response.headers.get("retry-after")) || 60)));
   if (reply?.error === "daily_cap" || reply?.error === "demo_only") throw new AskError("daily_cap");
   throw new AskError(reply?.error === "nothing_heard" ? "nothing_heard" : otherwise);
 }

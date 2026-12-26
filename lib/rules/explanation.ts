@@ -2,7 +2,7 @@
 import type { Result } from "../app/result";
 import { formatDate } from "./dates";
 import { formatRupees } from "./interest";
-import { LAWS, LEGAL_NOTICE } from "./laws";
+import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
 import type { NextStep } from "./next_step";
 import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
 import { STEP_LINES, TEMPLATES, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
@@ -151,9 +151,29 @@ export function stepLine(step: NextStep, lang: "ta" | "en", as: keyof Value = "s
   return fillIn([STEP_LINES[name][lang]], { values }, as);
 }
 
+/** The law behind "after that the shop may auction". Null unless the last date is close and the row is verified. */
+export const auctionLaw = (result: Result, laws: readonly LawRow[] = LAWS): LawRow | null =>
+  (result.kind === "pawn_ticket" && result.window.status === "CLOSE" && laws.find((r) => r.id === "act-12-1" && r.verified)) || null;
+
+/**
+ * What to do about waiting. "Every month you wait" would sound like time to spare once the last
+ * date is close or past, so a close date is named instead, and a past one has its own lines.
+ */
+export function waitingLines(result: Result, lang: "ta" | "en", as: keyof Value = "shown"): string[] {
+  const { step } = result;
+  const open = result.kind === "gold_loan_letter" || result.window.status === "OPEN";
+  const lines = step && (open || step.kind === "date") ? [stepLine(step, lang, as)] : [];
+  if (result.kind === "pawn_ticket" && auctionLaw(result)) {
+    const { deadline } = result.window;
+    const values = { DEADLINE: { shown: formatDate(deadline, lang), spoken: spokenDate(deadline) } };
+    lines.push(fillIn([STEP_LINES.before_deadline[lang]], { values }, as));
+  }
+  return lines;
+}
+
 /** What the card's play button says, always in Tamil: the deadline of a pawn ticket, and what waiting costs. */
 export function cardSpeech(result: Result): string | null {
-  const step = result.step ? [stepLine(result.step, "ta", "spoken")] : [];
+  const step = waitingLines(result, "ta", "spoken");
   if (result.kind === "gold_loan_letter") return step[0] ?? null;
   const explanation = explanationFor(result);
   if (!explanation) return null;
@@ -166,7 +186,7 @@ export function cardSpeech(result: Result): string | null {
 export function resultSummary(result: Result, as: keyof Value): string | null {
   const explanation = explanationFor(result);
   if (!explanation) return null;
-  const waiting = result.kind === "pawn_ticket" && result.step ? [stepLine(result.step, "ta", as)] : [];
+  const waiting = result.kind === "pawn_ticket" ? waitingLines(result, "ta", as) : [];
   return [fillIn(templateSentences(explanation.case), explanation, as), ...waiting].join(" ");
 }
 

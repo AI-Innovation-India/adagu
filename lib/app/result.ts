@@ -2,7 +2,7 @@
 import { documentNotes, type Notes } from "../rules/flags";
 import { problem, type RuleResult } from "../rules/interest";
 import { LAWS, type LawRow } from "../rules/laws";
-import { letterInterest, type LetterInterest } from "../rules/letter";
+import { letterInterest, maturity, type LetterInterest, type Maturity } from "../rules/letter";
 import { letterNextStep, pawnNextStep, type NextStep } from "../rules/next_step";
 import { pawnInterest, redemption, type PawnInterest, type Redemption } from "../rules/pawn";
 import type { Confirmed, ConfirmedLetter, ConfirmedTicket } from "./draft";
@@ -23,6 +23,8 @@ export interface LetterResult {
   facts: ConfirmedLetter;
   asOf: string;
   interest: LetterInterest;
+  /** Null when the letter's period is not known. */
+  maturity: Maturity | null;
   step: NextStep | null;
   notes: Notes;
 }
@@ -35,7 +37,7 @@ export function resultFor(facts: Confirmed, asOf: string): RuleResult<{ result: 
     if (!interest.ok) return interest;
     const notes = documentNotes({ kind: facts.kind });
     if (!notes.ok) return notes;
-    return { ok: true, result: { kind: facts.kind, facts, asOf, interest, step: letterNextStep(input, interest), notes } };
+    return { ok: true, result: { kind: facts.kind, facts, asOf, interest, maturity: facts.period && maturity(facts.startDate, asOf, facts.period), step: letterNextStep(input, interest), notes } };
   }
   const pawnDate = facts.startDate;
   const interest = pawnInterest({ ...facts, pawnDate, asOf });

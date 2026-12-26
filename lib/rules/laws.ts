@@ -6,6 +6,9 @@ export interface LawRow {
   act: string;
   section: string;
   quote: string;
+  /** One plain line that opens an answer. */
+  short_en: string;
+  short_ta: string;
   plain_en: string;
   plain_ta: string;
   source_url: string;

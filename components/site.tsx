@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { createContext, useContext, type ReactNode } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
+import { demoWords } from "../lib/app/demo_words";
 import { fill, T } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { useLang } from "./lang";
@@ -16,6 +17,12 @@ const SiteContext = createContext<Site>({ demoOnly: false, voice: null });
 export const useSite = () => {
   const site = useContext(SiteContext);
   return { ...site, demo: site.voice !== null, live: !site.demoOnly && site.voice === null };
+};
+
+/** Text as this screen says it: a sample names its own day instead of "today". */
+export const useWords = () => {
+  const { demo } = useSite();
+  return demo ? demoWords : (text: string, _as?: "shown" | "spoken") => text;
 };
 
 export const SiteProvider = ({ demoOnly, children }: { demoOnly: boolean; children: ReactNode }) =>

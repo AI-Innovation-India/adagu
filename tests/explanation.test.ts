@@ -86,7 +86,9 @@ describe("what the play buttons on a result say", () => {
   const TAMIL_WORDS = /^[\u0b80-\u0bff .,;]+$/;
   test("a pawn ticket's summary ends with what waiting costs", () => {
     expect(resultSummary(result("T1"), "shown")).toMatch(/17 ஜனவரி 2027-க்குள் கட்டினால், ₹562\.50 மிச்சமாகும்\.$/);
-    expect(resultSummary(result("T2"), "shown")).toMatch(/காத்திருக்கும் ஒவ்வொரு மாதமும் ₹327\.95 வட்டி கூடும்\.$/);
+    expect(resultSummary(result("T2"), "shown")).toMatch(/9 ஜனவரி 2027-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம்\.$/);
+    expect(resultSummary(result("T2"), "shown")).not.toContain("ஒவ்வொரு மாதமும்");
+    expect(resultSummary(result("T4"), "shown")).toMatch(/காத்திருக்கும் ஒவ்வொரு மாதமும் ₹1,272\.33 வட்டி கூடும்\.$/);
     expect(resultSummary(result("T3"), "shown")).toMatch(/இன்றே கட்டினால், ₹120\.00 மிச்சமாகும்\.$/);
     expect(resultSummary(result("T1"), "spoken")).toMatch(/பதினேழாம் தேதிக்குள் கட்டினால், ஐநூற்று அறுபத்திரண்டு ரூபாய் ஐம்பது பைசா மிச்சமாகும்\.$/);
     for (const id of Object.keys(saved).filter((x) => x !== "T5")) expect(resultSummary(result(id), "spoken"), id).toMatch(TAMIL_WORDS);

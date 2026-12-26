@@ -1,6 +1,6 @@
 /**
  * Makes data/samples/demo/: the saved readings, smaller copies of the photos, and the voice for
- * every text a demo screen can speak. Uses Sarvam credits for the voice, and needs ffmpeg.
+ * every text a demo screen can speak. Audio for unchanged words is kept. Uses Sarvam credits for the voice, and needs ffmpeg.
  * Run `npm run samples` afterwards to list the photos in the manifest.
  */
 import { execFileSync } from "node:child_process";
@@ -12,22 +12,28 @@ const DIR = "data/samples/demo";
 
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const { documents } = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8"));
-  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic photos in M00. Not edited.", documents }, null, 1) + "\n");
+  const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents as Record<string, unknown>;
+  const { L1full: _whole, ...letters } = read("letters_extract"); // the samples show the photos
+  const documents = { ...read("m00_photographed_extract"), ...letters };
+  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic photos: the tickets in M00, the letters on 2026-12-26. Not edited.", documents }, null, 1) + "\n");
   for (const id of Object.keys(documents)) {
     for (const name of id.startsWith("T") ? [`${id}_front`, `${id}_back`] : [id]) {
       await sharp(`data/samples/photos/${name}.jpg`).resize({ width: 1400, height: 1400, fit: "inside" }).jpeg({ quality: 72 }).toFile(`${DIR}/${name}.jpg`);
     }
   }
   const { demoTexts } = await import("./demo_texts"); // needs readings.json
+  const before = JSON.parse(readFileSync(`${DIR}/voice.json`, "utf8")).files as Record<string, string>;
   const voice: Record<string, string> = {};
+  let made = 0;
   for (const [name, text] of demoTexts()) {
-    const mp3 = await speakPublic(text);
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${name}.m4a`], { input: mp3 });
     voice[text] = `${name}.m4a`;
+    if (before[text] === voice[text] && existsSync(`${DIR}/${name}.m4a`)) continue; // the same words, already spoken
+    const mp3 = await speakPublic(text);
+    made++;
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${name}.m4a`], { input: mp3 });
   }
   writeFileSync(`${DIR}/voice.json`, JSON.stringify({ note: `Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, files: voice }, null, 1) + "\n");
-  console.log(`${Object.keys(voice).length} voice files`);
+  console.log(`${Object.keys(voice).length} voice files, ${made} voice calls`);
 }
 
 main().catch((error: unknown) => {

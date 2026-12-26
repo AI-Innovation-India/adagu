@@ -5,12 +5,13 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import letters from "../tests/fixtures/letters_extract.json";
 import { POST as askRoute } from "../app/api/ask/route";
 import { POST as listenRoute } from "../app/api/listen/route";
 import { askBody } from "../lib/app/ask_body";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
 import { resultFor, type Result } from "../lib/app/result";
-import { NOT_TOLD, ON_SCREEN } from "../lib/app/strings";
+import { NOT_TOLD } from "../lib/app/strings";
 import { answerFrom, type Reply } from "../lib/rules/answer";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { speakPublic, TTS_MODEL, VOICE } from "../lib/sarvam/tts";
@@ -18,7 +19,9 @@ import { QUESTIONS, type TestQuestion } from "./ask_questions";
 
 const AS_OF = "2026-12-25";
 const AUDIO = "private/m07-audio";
-const { documents } = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")) as { documents: Record<string, any> };
+const m00 = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")) as { documents: Record<string, any> };
+/** The samples' readings, and L1full: the whole page of L1, with the terms its photo cuts off. */
+const documents: Record<string, any> = { ...m00.documents, ...letters.documents };
 
 export function resultOf(id: string): Result {
   const draft = draftFromRead(id.startsWith("T") ? "pawn_ticket" : "gold_loan_letter", documents[id]);
@@ -58,9 +61,9 @@ async function put(q: TestQuestion, question: string): Promise<Got> {
   const made = answerFrom(result, body.answer);
   const text = [made.shown, ...made.laws.map((r) => `${r.plain_ta} (${r.act}, ${r.section})`), ...(made.laws.length ? [LEGAL_NOTICE.ta] : [])].filter(Boolean).join(" ");
   const { want, may } = q;
-  const pass = want !== null && text.startsWith(ON_SCREEN[result.kind]) === Boolean(q.relative) && want.facts.every((f) => facts.includes(f)) && want.laws.every((l) => laws.includes(l))
+  const pass = want !== null && text.startsWith("இந்தத் திரையில் உள்ள") === Boolean(q.relative) && want.facts.every((f) => facts.includes(f)) && want.laws.every((l) => laws.includes(l))
     && facts.every((f) => want.facts.includes(f) || may?.facts?.includes(f)) && laws.every((l) => want.laws.includes(l) || may?.laws?.includes(l));
-  return { answer: text, facts, laws, source: facts.length === 0 ? "law row" : body.source === "model" ? "Sarvam-105B" : "ours", pass, seconds };
+  return { answer: text, facts, laws, source: `${body.source === "rule" ? "rule, " : ""}${facts.length === 0 ? "law row" : body.source === "model" ? "Sarvam-105B" : "ours"}`, pass, seconds };
 }
 
 async function one(q: TestQuestion, i: number) {
@@ -89,7 +92,7 @@ async function main() {
     `Made with \`npm run ask:check\` on ${new Date().toISOString().slice(0, 10)}. Synthetic documents only, as of 25 December 2026. Each question went through the app's own \`/api/ask\`, and the spoken ones through \`/api/listen\` first.`, "",
     `**Right answers: typed ${passed((r) => r.typed)} of ${all.length}, spoken ${passed((r) => r.voice.got)} of ${all.length}.** Median time: ${median(all.map((r) => r.voice.listen))} s to hear a question, ${median(all.flatMap((r) => [r.typed.seconds, r.voice.got.seconds]))} s to answer it.`, "",
     `The spoken questions are not a person's voice. They were made with \`${TTS_MODEL}\` (\`${VOICE.public}\`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.`, "",
-    "\"Wording\" says who wrote the sentence: Sarvam-105B if its text passed our checks, or ours. Amounts and dates are always filled in by code. Law rows are shown word for word from `data/laws.json`.", "",
+    "\"Wording\" says who wrote the sentence: Sarvam-105B if its text passed our checks, or ours. \"Rule\" means our code chose the answer and the model was not asked. Amounts and dates are always filled in by code. Law rows are shown word for word from `data/laws.json`.", "",
   ];
   for (const [i, { q, typed, voice }] of all.entries()) {
     lines.push(`## ${i + 1}. ${q.ta}`, "", `*${q.en}* On ${q.document}.${q.want ? "" : " **Out of scope.**"}`, "");

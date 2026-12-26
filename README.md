@@ -22,15 +22,17 @@ If a result cannot be shown, the app shows a Recalculate button and adds one to 
 
 ## Questions
 
-On a result you can ask about that ticket, by voice (up to 20 seconds) or by typing. Saaras turns speech into text. Sarvam-105B then picks which of the ticket's computed facts and `data/laws.json` rows answer it, and words the facts around placeholders. Code fills in every amount and date, shows law rows word for word, and uses our own sentence if the model's wording fails a check. If nothing answers the question, the app says "this ticket doesn't tell me that". Gold prices, bank rates and advice are never answered. A question that names a relative ("அம்மாவோட சீட்டு") is answered about the open ticket and says so first. A relative's loan, a neighbour's or friend's ticket, and "my second ticket" are refused by code before the model is asked. [docs/m07-questions.md](docs/m07-questions.md) has twelve test questions with their answers.
+On a result you can ask about that ticket, by voice (up to 20 seconds) or by typing. Saaras turns speech into text. Sarvam-105B then picks which of the ticket's computed facts and `data/laws.json` rows answer it, and words the facts around placeholders. Code fills in every amount and date, shows law rows word for word, and uses our own sentence if the model's wording fails a check. If nothing answers the question, the app says "this ticket doesn't tell me that". Gold prices, bank rates and advice are never answered. A question that names a relative ("அம்மாவோட சீட்டு") is answered about the open ticket and says so first. A relative's loan, a neighbour's or friend's ticket, and "my second ticket" are refused by code before the model is asked. [docs/m07-questions.md](docs/m07-questions.md) has twenty test questions with their answers.
+
+A few questions are answered by rule (`lib/app/by_rule.ts`), without asking the model: interest taken in advance (s.7(2), pawn tickets only) and, on a letter, interest only or full amount, this month's interest, next month, what paying early saves, and a fall in the gold price. That last one quotes the letter's own clause, so the photo must include the terms at the bottom of the page. "This loan" and "loan" alone always mean the open document.
 
 ## Demo mode and limits
 
-"Try a sample" opens the 8 synthetic documents with what Sarvam really returned for them, kept in `data/samples/demo/`. Every demo screen is labelled "DEMO / மாதிரி" and uses 25 December 2026 as its date. The figures are still worked out by the rules in `lib/rules/`.
+"Try a sample" opens the 8 synthetic documents with what Sarvam really returned for them, kept in `data/samples/demo/`. Every demo screen is labelled "DEMO / மாதிரி" at the top and uses 25 December 2026 as its date. A sample opens on its result; "See what was read" opens the check form. The figures are still worked out by the rules in `lib/rules/`.
 
-- Samples T1 and L1 each have three saved questions with the answers Sarvam gave and saved audio, labelled "Saved examples. Not live." Every sample also has a typed question box, labelled "Live", which counts against the same limits and daily caps. So does Listen on its answer. With `DEMO_ONLY=true` only the saved ones stay.
+- Sample T1 has four saved questions and L1 three, with the answers `/api/ask` gave and saved audio, labelled "Saved examples. Not live." Every sample also has a typed question box, labelled "Live", which counts against the same limits and daily caps. So does Listen on its answer. With `DEMO_ONLY=true` only the saved ones stay.
 - `DEMO_ONLY=true` turns off every live Sarvam call. On Vercel, change it and redeploy.
-- Each visitor can make 6 uploads, 10 voice requests, 6 recordings, 6 questions and 5 explanation requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
+- Each visitor can make 6 uploads, 10 voice requests, 10 recordings, 10 questions and 5 explanation requests a minute, and an upload can be up to 4 MB. The count is kept in each server process's memory, so it slows one visitor down but does not cap total spending.
 - A daily cap does. Everyone together gets `DAILY_VISION_CAP` readings (60 if not set), `DAILY_VOICE_CAP` voice calls (200), `DAILY_CHAT_CAP` chat calls (100, one or two for each question) and `DAILY_LISTEN_CAP` recordings turned into text (100) a day, India time. After that the app points to the samples, which still work. The count is in Vercel's Runtime Cache, shared by all server processes and free on the Hobby plan. It can run slightly low when calls arrive at the same moment, or if Vercel drops the entry early, so the credit balance at Sarvam is the only hard limit.
 
 ## Setup
@@ -45,7 +47,7 @@ npm test
 npm run dev                           # the app, on http://localhost:3000
 npm run build && npm run check:bundle # fails if a key could reach the browser
 npm run demo:files                    # remakes the demo files; uses credits and needs ffmpeg
-npm run ask:check                     # asks the twelve test questions; uses credits and needs ffmpeg
+npm run ask:check                     # asks the twenty test questions; uses credits and needs ffmpeg
 npm run demo:questions                # remakes the saved sample questions; uses credits and needs ffmpeg
 npm run eval:vision                   # calls Sarvam's API and uses credits
 npm run eval:vision -- --photos=DIR   # the same photos at another size; prints only

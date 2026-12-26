@@ -1,0 +1,329 @@
+{
+ "note": "What Sarvam Extract returned on 2026-12-26 for the synthetic letters, once it was also asked for the period and the gold price clause. L1, L2 and L3 are the photos, which cut off the terms at the bottom. L1full is the whole page. Not edited.",
+ "documents": {
+  "L1": {
+   "lender": {
+    "value": "Ponnoli Gold Finance Ltd",
+    "source_text": "Ponnoli Gold Finance Ltd"
+   },
+   "loan_no": {
+    "value": "GL/TEST/2026/04418",
+    "source_text": "Loan No | GL/TEST/2026/04418"
+   },
+   "loan_date": {
+    "value": "01/10/2026",
+    "source_text": "Date | 01/10/2026"
+   },
+   "principal": {
+    "value": "Rs. 1,20,000.00",
+    "source_text": "Loan Amount | Rs. 1,20,000.00"
+   },
+   "processing_fee": {
+    "value": "0",
+    "source_text": "Processing charge: Rs. 0"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan | 12 months"
+   },
+   "gold_price_clause": {
+    "value": null,
+    "source_text": null
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "30 days",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_number": {
+      "value": "13.5%",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_number": {
+      "value": "16%",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_number": {
+      "value": "20%",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_number": {
+      "value": "24%",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     }
+    }
+   ]
+  },
+  "L2": {
+   "lender": {
+    "value": "Venmugil Gold Credit Pvt Ltd",
+    "source_text": "Venmugil Gold Credit Pvt Ltd"
+   },
+   "loan_no": {
+    "value": "VGC/NZP/26/00071",
+    "source_text": "Loan No / கடன் எண் | VGC/NZP/26/00071"
+   },
+   "loan_date": {
+    "value": "10-07-2026",
+    "source_text": "Date"
+   },
+   "principal": {
+    "value": "Rs. 75,500.00",
+    "source_text": "Loan Amount / கடன் தொகை | Rs. 75,500.00"
+   },
+   "processing_fee": {
+    "value": "Rs. 377.50",
+    "source_text": "Processing charge / செயலாக்கக் கட்டணம்: Rs. 377.50"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan / கடன் காலம் | 12 months"
+   },
+   "gold_price_clause": {
+    "value": null,
+    "source_text": null
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     },
+     "rate_number": {
+      "value": "1.25%",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "90 days / 90 நாள் | 1.25% per month | 15.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     },
+     "rate_number": {
+      "value": "1.5%",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "180 days / 180 நாள் | 1.5% per month | 18.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     },
+     "rate_number": {
+      "value": "2%",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     },
+     "rate_unit": {
+      "value": "per month",
+      "source_text": "Above 180 days / 180 நாளுக்கு மேல் | 2% per month | 24.00% p.a."
+     }
+    }
+   ]
+  },
+  "L3": {
+   "lender": {
+    "value": "Kalvarayan Gold Loans Ltd",
+    "source_text": "Rs. 2,40,000.00. On demand, I promise to pay Kalvarayan Gold Loans Ltd or order the sum of Rupees Two Lakh Forty Thousand only, with interest at the rate stated in this letter, for value received."
+   },
+   "loan_no": {
+    "value": "KG-TP-2026-0214-09",
+    "source_text": "Name | S. Farida Begum | Loan No | KG-TP-2026-0214-09"
+   },
+   "loan_date": {
+    "value": "14 Feb 2026",
+    "source_text": "Customer ID | KGL-TEST-55102 | Date | 14 Feb 2026"
+   },
+   "principal": {
+    "value": "2,40,000/-",
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 2,40,000/-"
+   },
+   "processing_fee": {
+    "value": "1200",
+    "source_text": "Processing charge: Rs. 1200"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 2,40,000/-"
+   },
+   "gold_price_clause": {
+    "value": null,
+    "source_text": null
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     },
+     "rate_number": {
+      "value": "18%",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "90 days | 18% p.a. | 18.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     },
+     "rate_number": {
+      "value": "22%",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "180 days | 22% p.a. | 22.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     },
+     "rate_number": {
+      "value": "26%",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "Above 180 days | 26% p.a. | 26.00% p.a."
+     }
+    }
+   ]
+  },
+  "L1full": {
+   "lender": {
+    "value": "Ponnoli Gold Finance Ltd",
+    "source_text": "Ponnoli Gold Finance Ltd"
+   },
+   "loan_no": {
+    "value": "GL/TEST/2026/04418",
+    "source_text": "Loan No | GL/TEST/2026/04418"
+   },
+   "loan_date": {
+    "value": "01/10/2026",
+    "source_text": "Date | 01/10/2026"
+   },
+   "principal": {
+    "value": "Rs. 1,20,000.00",
+    "source_text": "Loan Amount | Rs. 1,20,000.00"
+   },
+   "processing_fee": {
+    "value": "0",
+    "source_text": "Processing charge: Rs. 0"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan | 12 months"
+   },
+   "gold_price_clause": {
+    "value": "The lender may recall the loan earlier if the value of the gold falls below the margin required.",
+    "source_text": "1. The loan is repayable on or before the maturity date. The lender may recall the loan earlier if the value of the gold falls below the margin required."
+   },
+   "rate_slabs": [
+    {
+     "day_limit": {
+      "value": "30 days",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_number": {
+      "value": "13.5%",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "30 days | 13.5% p.a. | 13.50% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "90 days",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_number": {
+      "value": "16%",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "90 days | 16% p.a. | 16.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "180 days",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_number": {
+      "value": "20%",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "180 days | 20% p.a. | 20.00% p.a."
+     }
+    },
+    {
+     "day_limit": {
+      "value": "Above 180 days",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_number": {
+      "value": "24%",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     },
+     "rate_unit": {
+      "value": "p.a.",
+      "source_text": "Above 180 days | 24% p.a. | 24.00% p.a."
+     }
+    }
+   ]
+  }
+ }
+}

@@ -3,14 +3,15 @@
  * may only choose facts and law rows and reword our sentences around placeholders; checkAnswer decides
  * whether its wording is used.
  */
-import type { Result } from "../app/result";
-import { CONVENTION, ON_SCREEN, UNIT } from "../app/strings";
+import type { LetterResult, Result } from "../app/result";
+import { CONVENTION, ON_SCREEN, ON_SCREEN_LAW, UNIT } from "../app/strings";
 import { namesRelative } from "../app/whose";
 import { formatDate } from "./dates";
-import { CLAIM, fillIn, NUMBER_WORD, placeholders, UNIT_WORD, type Value } from "./explanation";
+import { auctionLaw, CLAIM, fillIn, NUMBER_WORD, placeholders, UNIT_WORD, type Value } from "./explanation";
 import { formatRupees } from "./interest";
 import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
 import type { Rate } from "./interest";
+import { monthInterest, nextMonth } from "./letter";
 import { spokenDate, spokenDays, spokenPercent, spokenRupees, spokenText } from "./tamil_numbers";
 import { STEP_LINES } from "./templates_ta";
 import { clean } from "./text";
@@ -19,6 +20,7 @@ export const FACT_IDS = [
   "PRINCIPAL", "PAWN_DATE", "LOAN_DATE", "RATE", "COUNTING", "DAYS_SO_FAR", "INTEREST", "TOTAL",
   "DEADLINE", "DEADLINE_TODAY", "DEADLINE_PASSED", "DAYS_LEFT", "PER_DAY", "PER_30_DAYS",
   "SAVING", "SAVING_TODAY", "INTEREST_LATER", "HIGHER_RATE_FROM", "NEXT_RATE_FROM", "PROCESSING_FEE",
+  "INTEREST_ONLY", "INTEREST_OR_TOTAL", "MONTH_INTEREST", "NEXT_MONTH", "MATURITY", "GOLD_PRICE_CLAUSE", "PAY_BY_DEADLINE",
 ] as const;
 export type FactId = (typeof FACT_IDS)[number];
 
@@ -28,6 +30,10 @@ export interface Fact {
   /** Our own sentence, used whenever the model's wording is not. */
   line: string;
   values: Record<string, Value>;
+  /** Our sentence is always used: it says more than a reworded one could be checked for. */
+  fixed?: true;
+  /** Only code adds it to an answer. */
+  codeOnly?: true;
 }
 export type Facts = Partial<Record<FactId, Fact>>;
 
@@ -64,6 +70,7 @@ export function factsFor(result: Result): Facts {
       if (next.dearer) facts.HIGHER_RATE_FROM = { meaning: "the date a higher interest rate starts, and that rate", line: "{NEXT_SLAB_DATE} முதல் அதிக வட்டி விகிதம் வரும்: {NEXT_RATE}.", values };
       else facts.NEXT_RATE_FROM = { meaning: "the date the next interest rate starts, and that rate", line: "{NEXT_SLAB_DATE} முதல் அடுத்த வட்டி விகிதம்: {NEXT_RATE}.", values };
     }
+    addLetterTerms(result, facts);
     return facts;
   }
   const { deadline, daysLeft } = result.window;
@@ -72,6 +79,9 @@ export function factsFor(result: Result): Facts {
   facts.RATE = { meaning: "the interest rate (per cent) charged on this ticket", line: "சீட்டில் உள்ள வட்டி விகிதம் {RATE}.", values: { RATE: rate(result.facts) } };
   facts.COUNTING = { meaning: "the way the ticket says interest is counted", line: "வட்டி கணக்கிடும் முறை: {COUNTING}.", values: { COUNTING: { shown: counting, spoken: spokenText(counting) } } };
   const values = { DEADLINE: date(deadline) };
+  // Close to the last date or past it, waiting is not a choice of months.
+  if (facts.PER_30_DAYS && daysLeft <= 30) facts.PER_30_DAYS.line = "மாதத்துக்கு {PER_30_DAYS} வட்டி கூடும்.";
+  if (auctionLaw(result)) facts.PAY_BY_DEADLINE = { meaning: "the last date to pay, after which the shop may auction", line: STEP_LINES.before_deadline.ta, values, fixed: true, codeOnly: true };
   if (daysLeft < 0) facts.DEADLINE_PASSED = { meaning: "the last date to redeem the jewel, which has already passed", line: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது முடிந்துவிட்டது.", values };
   else if (daysLeft === 0) facts.DEADLINE_TODAY = { meaning: "the last date to redeem the jewel, which is today", line: "நகையை மீட்கக் கடைசித் தேதி {DEADLINE}; அது இன்றுதான்.", values };
   else {
@@ -81,6 +91,62 @@ export function factsFor(result: Result): Facts {
   return facts;
 }
 
+const RECALL = "கடன் காலம் முடியும் முன்பே பணத்தைத் திருப்பிக் கேட்கலாம்";
+const TOP_UP = "வித்தியாசத்தைக் கட்டவோ கூடுதல் நகை தரவோ கேட்கலாம்";
+/** Only wording we recognise is put into Tamil. Anything else is quoted and left at that. */
+function clauseMeaning(clause: string): Value {
+  const [recall, topUp] = [/\b(?:recall|repay|repayment|foreclose|call back)\b/i.test(clause), /\b(?:difference|shortfall|additional|more gold|top.?up)\b/i.test(clause)];
+  const says = /\b(?:not|no|never|without)\b/i.test(clause) || recall === topUp ? null : recall ? RECALL : TOP_UP;
+  const quote = `“${clause.replace(/\.$/, "")}”`;
+  return { shown: says ? `${says} (${quote})` : quote, spoken: says ?? "அதைத் திரையில் படிக்கலாம்" };
+}
+
+/** What the letter's own terms say about paying only the interest, one month's interest, and the period. */
+function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult, facts: Facts) {
+  const { slabs, goldPriceClause } = given;
+  const { slabIndex, next } = interest;
+  const input = { ...given, loanDate: given.startDate, asOf };
+  const now = rate(slabs[slabIndex]!);
+  facts.INTEREST_ONLY = {
+    meaning: "whether paying only the interest is enough, or the full amount is needed, to keep the lower rate", fixed: true,
+    ...(next?.dearer
+      ? { line: "{PAY_BY}-க்குள் வட்டியை மட்டும் கட்டினாலே போதும்; வட்டி விகிதம் {RATE} என்றே இருக்கும். அதற்குப் பிறகு கட்டினால் {NEXT_RATE}.", values: { PAY_BY: date(next.payBy), RATE: now, NEXT_RATE: rate(slabs[slabIndex + 1]!) } }
+      : { line: !next && slabIndex > 0 ? "குறைந்த வட்டி விகிதத்துக்கான காலம் முடிந்துவிட்டது; இப்போது வட்டி விகிதம் {RATE}." : "இப்போது வட்டி விகிதம் {RATE}.", values: { RATE: now } }),
+  };
+  facts.INTEREST_OR_TOTAL = {
+    meaning: "the two amounts side by side: only the interest, or everything to get the gold back", fixed: true,
+    line: "இன்று வட்டி மட்டும் {INTEREST}; நகையை மீட்க முழுத் தொகை {TOTAL}.", values: { INTEREST: rupees(interest.interestPaise), TOTAL: rupees(interest.totalPaise) },
+  };
+  const month = monthInterest(input, interest);
+  facts.MONTH_INTEREST = {
+    meaning: "the interest of this month alone, not of the whole time since the loan was taken", fixed: true,
+    line: "இந்த மாத வட்டி, {MONTH_START} முதல் இன்று வரை, {MONTH_SO_FAR}. இதே விகிதத்தில் {MONTH_DAYS} ஆனால் {MONTH_FULL}.",
+    values: { MONTH_START: date(month.from), MONTH_SO_FAR: rupees(month.soFarPaise), MONTH_DAYS: days(30), MONTH_FULL: rupees(month.per30DaysPaise) },
+  };
+  const later = nextMonth(input);
+  if (later) {
+    const crosses = later.slabIndex !== slabIndex;
+    const paid = `{NEXT_MONTH_DATE} அன்று கட்டினால்${crosses ? " {LATER_RATE} விகிதத்தில்" : ""} வட்டி {LATER_INTEREST}, மொத்தம் {LATER_TOTAL}.`;
+    facts.NEXT_MONTH = {
+      meaning: "what to pay one month from now, and until when the present interest rate holds", fixed: true,
+      line: crosses ? `இப்போதைய வட்டி விகிதம் {RATE_UNTIL} வரை மாறாது. ${paid}` : `${paid} ${later.rateUntil ? "இந்த வட்டி விகிதம் {RATE_UNTIL} வரை மாறாது." : "இதற்குப் பிறகு வேறு வட்டி விகிதம் கடிதத்தில் இல்லை."}`,
+      values: {
+        NEXT_MONTH_DATE: date(later.date), LATER_INTEREST: rupees(later.interestPaise), LATER_TOTAL: rupees(given.principalPaise + later.interestPaise),
+        ...(crosses ? { LATER_RATE: rate(slabs[later.slabIndex]!), RATE_UNTIL: date(next!.payBy) } : later.rateUntil && { RATE_UNTIL: date(later.rateUntil) }),
+      },
+    };
+  }
+  if (maturity) facts.MATURITY = {
+    meaning: "the date the period of the loan ends", fixed: true,
+    line: maturity.daysLeft < 0 ? "கடன் காலம் {MATURITY} அன்று முடிந்துவிட்டது." : "கடன் காலம் முடியும் தேதி {MATURITY}.", values: { MATURITY: date(maturity.date) },
+  };
+  // What it says in plain Tamil when we know its words, then the words themselves. The voice cannot read English.
+  if (goldPriceClause) facts.GOLD_PRICE_CLAUSE = {
+    meaning: "what the letter itself says happens if the gold price falls", fixed: true,
+    line: "தங்க விலை குறைந்தால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: {CLAUSE}.", values: { CLAUSE: clauseMeaning(goldPriceClause) },
+  };
+}
+
 /** The law rows an answer may quote. None for a letter, and not the one-year row if a longer period was agreed. */
 export const lawsFor = (result: Result, laws: readonly LawRow[] = LAWS): LawRow[] =>
   result.kind === "gold_loan_letter" ? [] : laws.filter((row) => row.verified && !(row.id === "act-11-1" && result.facts.agreedMonths !== null));
@@ -88,7 +154,7 @@ export const lawsFor = (result: Result, laws: readonly LawRow[] = LAWS): LawRow[
 // ---- the check on a model's wording ----
 
 /** What a sentence must say for its values to mean what we computed. */
-const ABOUT: Record<FactId, RegExp> = {
+const ABOUT: Partial<Record<FactId, RegExp>> = {
   PRINCIPAL: /(?:கடன்|அசல்)[^{]*\{PRINCIPAL/u,
   PAWN_DATE: /அடகு[^{]*\{PAWN_DATE/u,
   LOAN_DATE: /கடன்[^{]*\{LOAN_DATE/u,
@@ -137,7 +203,7 @@ export function checkAnswer(facts: Facts, chosen: readonly FactId[], raw: unknow
     if (used.length !== wanted.length || !wanted.every((p) => used.includes(p))) return reject("wrong_placeholders");
     const glued = /[\p{L}\p{M}]\{|\}[\p{L}\p{M}{]/u.test(s) || /\}-(?!க்குள்)/u.test(s);
     const passed = /முடிந்து|கடந்து|தாண்டி/u.test(plain);
-    if (glued || !ABOUT[id].test(s) || passed !== (id === "DEADLINE_PASSED")) return reject("wrong_meaning");
+    if (glued || !ABOUT[id]?.test(s) || passed !== (id === "DEADLINE_PASSED")) return reject("wrong_meaning");
     if (namesRelative(plain)) return reject("wrong_meaning"); // "the jewel Amma bought": nothing here says who did what
     if (id !== "TOTAL" && /மொத்த/u.test(plain)) return reject("wrong_meaning");
   }
@@ -155,7 +221,7 @@ export interface Reply {
   onScreen: boolean;
 }
 export interface Answer {
-  /** Always Tamil. Empty, or only its opening words, when just the law answers the question. */
+  /** Always Tamil. When just the law answers the question, one plain line of it. */
   shown: string;
   laws: LawRow[];
   spoken: string;
@@ -174,11 +240,11 @@ export function answerFrom(result: Result, reply: Reply): Answer {
     return facts[id].values;
   })) as Record<string, Value>;
   if (reply.sentences.length === 0 && laws.length === 0) throw new Error("an empty answer");
-  const opening = ON_SCREEN[result.kind];
   const say = (as: keyof Value) => {
+    if (reply.sentences.length === 0) return `${reply.onScreen ? `${ON_SCREEN_LAW}: ` : ""}${laws[0]!.short_ta}`;
     const text = fillIn(reply.sentences, { values }, as);
-    return reply.onScreen ? (text ? `${opening}, ${text}` : `${opening}:`) : text;
+    return reply.onScreen ? `${ON_SCREEN[result.kind]}, ${text}` : text;
   };
   const law = laws.length > 0 ? [spokenText([...laws.map((row) => row.plain_ta), LEGAL_NOTICE.ta].join(" "))] : [];
-  return { shown: say("shown"), laws, spoken: [say("spoken"), ...law].filter(Boolean).join(" ") };
+  return { shown: say("shown"), laws, spoken: [say("spoken"), ...law].join(" ") };
 }

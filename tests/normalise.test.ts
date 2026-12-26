@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { parseIndianDate } from "../lib/rules/dates";
-import { parseDayLimit, parseRateNumber, parseRateUnit, parseRupeesToPaise } from "../lib/rules/normalise";
+import { parseDayLimit, parsePeriod, parseRateNumber, parseRateUnit, parseRupeesToPaise } from "../lib/rules/normalise";
 
 describe("dates", () => {
   test.each([
@@ -44,3 +44,9 @@ test.each([
   ["90 days", 90], ["90 days / 90 நாள்", 90], ["31 - 90 days", 90], ["Within 30 days", 30],
   ["Above 180 days", null], ["Above 180 days / 180 நாளுக்கு மேல்", null], ["30 days 90 days", undefined], ["", undefined], [null, undefined],
 ])("day limit %s", (text, want) => expect(parseDayLimit(text)).toBe(want));
+
+test("loan periods", () => {
+  const n = (n: number, unit = "month") => ({ n, unit });
+  expect(["12 months", "12", "1 year", "365 days", "12 மாதம்", "2 ஆண்டுகள்", "12 months / 12 மாதங்கள்", "180 நாள்"].map(parsePeriod)).toEqual([n(12), n(12), n(12), n(365, "day"), n(12), n(24), n(12), n(180, "day")]);
+  for (const bad of ["", "months", "0 months", "12 months / 6 மாதம்", "400 months", "till closure", "12-24 months"]) expect(parsePeriod(bad), bad).toBeUndefined();
+});

@@ -119,23 +119,23 @@ export interface Choice {
 }
 
 /**
- * Asks which facts and law rows answer a question, and for wording. The reply is untrusted: the
- * With `relatives`, code has already settled that a relative named in the question owns this very
- * document, so the model is told so and not asked. The
+ * Asks which facts and law rows answer a question, and for wording. With `settled`, code already
+ * knows the question is about this very document, the person's own or a named relative's, so the
+ * model is told so and not asked. The reply is untrusted: the
  * caller must check every id and run checkAnswer on the sentences. The schema has numbered slots
  * because, with lists, the model often repeated itself until the reply was cut off.
  */
 export async function answerQuestion(
   question: string, document: "pawn ticket" | "gold loan letter",
   facts: Record<string, { meaning: string; value: Record<string, string>; example: string }>,
-  laws: Record<string, string>, relatives: boolean, signal: AbortSignal,
+  laws: Record<string, string>, settled: "own" | "relative" | null, signal: AbortSignal,
 ): Promise<Choice> {
   const lawIds = Object.keys(laws);
   const slot = (ids: string[]) => ({ type: "string", enum: [NONE, ...ids] });
   const lawSlots = lawIds.length > 0 ? LAW_SLOTS : [];
   const properties: Record<string, unknown> = {
     question_in_english: { type: "string", minLength: 8, description: "The whole question in one English sentence. Never empty." },
-    ...(!relatives && { about_a_different_ticket: { type: "boolean", description: "True only if the question is about another, second or older ticket or loan, or one that belongs to a neighbour or friend" } }),
+    ...(!settled && { about_a_different_ticket: { type: "boolean", description: "True only if the question is about another, second or older ticket or loan, or one that belongs to a neighbour or friend" } }),
     about: { type: "string", enum: [...ABOUT] },
     ...Object.fromEntries(FACT_SLOTS.map((n) => [`fact_${n}`, slot(Object.keys(facts))])),
     ...Object.fromEntries(lawSlots.map((n) => [`law_${n}`, slot(lawIds)])),
@@ -148,11 +148,11 @@ export async function answerQuestion(
     signal,
     schema: { type: "object", properties, required: Object.keys(properties), additionalProperties: false },
     system: [
-      `An elderly person in Tamil Nadu asks a question about the ${document} open on their phone. ${relatives ? "It belongs to the relative they name, and the facts below are that relative's." : "It is their own."} You pick the facts and law rows that answer it. You know nothing else. The question may be colloquial or slightly misheard.`,
+      `An elderly person in Tamil Nadu asks a question about the ${document} open on their phone. ${settled === "relative" ? "It belongs to the relative they name, and the facts below are that relative's." : "It is their own."} You pick the facts and law rows that answer it. You know nothing else. The question may be colloquial or slightly misheard.`,
       "",
       "Step 1. Put the whole question in English. Always do this: the other steps depend on it.",
-      relatives
-        ? "Step 2. Treat \"mother's ticket\", \"sister's jewel\" and the like as simply \"this ticket\". The facts below answer for it."
+      settled === "own" ? "Step 2. Any \"loan\" (லோன், கடன்) in the question is this very document. The facts below answer for it."
+        : settled ? "Step 2. Treat \"mother's ticket\", \"sister's jewel\" and the like as simply \"this ticket\". The facts below answer for it."
         : "Step 2. Set `about_a_different_ticket`. If the question does not say it is another one, it is false.",
       "Step 3. Decide `about`:",
       "- this_loan: a fact in the list answers it, such as an amount, a date, days, the interest rate, or what waiting costs.",
@@ -177,5 +177,5 @@ export async function answerQuestion(
   if (typeof reply?.question_in_english !== "string" || !reply.question_in_english.trim()) throw new SarvamError("chat", 200, "question_not_restated");
   const picked = (name: string, slots: number[]) => slots.map((n) => ({ n, id: reply[`${name}_${n}`] })).filter(({ id }) => id !== NONE);
   const chosen = picked("fact", FACT_SLOTS);
-  return { about: reply.about, differentTicket: relatives ? false : reply.about_a_different_ticket, facts: chosen.map(({ id }) => id), laws: picked("law", lawSlots).map(({ id }) => id), sentences: chosen.map(({ n }) => reply[`sentence_${n}`]) };
+  return { about: reply.about, differentTicket: settled ? false : reply.about_a_different_ticket, facts: chosen.map(({ id }) => id), laws: picked("law", lawSlots).map(({ id }) => id), sentences: chosen.map(({ n }) => reply[`sentence_${n}`]) };
 }

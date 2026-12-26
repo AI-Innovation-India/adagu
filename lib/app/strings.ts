@@ -35,6 +35,8 @@ export const FIELD: Record<string, Text> = {
   description: { ta: "பொருள்", en: "Item" },
   gross_weight: { ta: "மொத்த எடை", en: "Gross weight" },
   net_weight: { ta: "நிகர எடை", en: "Net weight" },
+  period: { ta: "கடன் காலம் (இருந்தால்)", en: "Period of the loan (if printed)" },
+  gold_price_clause: { ta: "தங்க விலை குறைந்தால் என்ன என்ற விதி (இருந்தால்)", en: "What it says if the gold price falls (if printed)" },
   day_limit: { ta: "எத்தனை நாளுக்குள்", en: "Paid within" },
 };
 
@@ -111,6 +113,8 @@ export const ON_SCREEN: Record<DocumentKind, string> = {
   pawn_ticket: "இந்தத் திரையில் உள்ள சீட்டின்படி",
   gold_loan_letter: "இந்தத் திரையில் உள்ள கடிதத்தின்படி",
 };
+/** The same, when only the law answers: the law is not something the ticket says. */
+export const ON_SCREEN_LAW = "இந்தத் திரையில் உள்ள சீட்டுக்கு";
 export const NOT_TOLD: Record<DocumentKind, Text> = {
   pawn_ticket: { ta: "இந்தச் சீட்டு அதைச் சொல்லவில்லை.", en: "This ticket doesn't tell me that." },
   gold_loan_letter: { ta: "இந்தக் கடிதம் அதைச் சொல்லவில்லை.", en: "This letter doesn't tell me that." },
@@ -126,7 +130,7 @@ export const ASK_PROBLEM: Record<AskProblem, Text> = {
 };
 
 export const T = {
-  askTitle: { ta: "இதைப் பற்றிக் கேளுங்கள்", en: "Ask about this" },
+  askTitle: { ta: "கேள்வி கேளுங்கள்", en: "Ask a question" },
   askSpeak: { ta: "பேசிக் கேளுங்கள்", en: "Ask by voice" },
   askStop: { ta: "பேசி முடித்தேன்", en: "I'm done" },
   askSeconds: { ta: "கேட்கிறேன்… {n} / {most} நொடி", en: "Listening… {n} of {most} seconds" },
@@ -135,12 +139,14 @@ export const T = {
   askThinking: { ta: "பதில் தேடுகிறேன்…", en: "Finding the answer…" },
   askOrType: { ta: "அல்லது எழுதிக் கேளுங்கள்", en: "Or type your question" },
   askType: { ta: "உங்கள் கேள்வி", en: "Your question" },
+  askWait: { ta: "அடுத்த கேள்விக்கு இன்னும் {n} நொடி.", en: "You can ask again in {n} seconds." },
+  askReady: { ta: "இப்போது கேட்கலாம்.", en: "You can ask now." },
   askExample: { ta: "இன்று மொத்தம் எவ்வளவு?", en: "How much is it today?" },
   askSend: { ta: "கேள்", en: "Ask" },
   askYou: { ta: "உங்கள் கேள்வி", en: "You asked" },
   askCan: { ta: "வட்டி, மொத்தத் தொகை, தேதிகள் பற்றிக் கேட்கலாம்.", en: "You can ask about the interest, the total and the dates." },
   askSaved: { ta: "சேமித்த எடுத்துக்காட்டுகள். நேரலை அல்ல.", en: "Saved examples. Not live." },
-  askSavedHint: { ta: "இந்தக் கேள்விகளுக்கு Sarvam AI முன்பே தந்த பதில்கள். ஒரு கேள்வியைத் தொட்டுப் பாருங்கள்.", en: "Sarvam AI answered these earlier. Tap a question to see its answer." },
+  askSavedHint: { ta: "இந்தக் கேள்விகளுக்கு Adagu முன்பே தந்த பதில்கள். ஒரு கேள்வியைத் தொட்டுப் பாருங்கள்.", en: "Adagu answered these earlier. Tap a question to see its answer." },
   askLive: { ta: "நேரலை: உங்கள் கேள்வியை எழுதுங்கள்", en: "Live: type your own question" },
   askPrivacySample: { ta: "உங்கள் கேள்வியும் இந்த மாதிரியின் தொகைகளும் தேதிகளும் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களை எழுத வேண்டாம்.", en: "Your question and this sample's amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't type anyone's name." },
   askPrivacy: { ta: "உங்கள் குரல், கேள்வி, இந்தத் தொகைகள், தேதிகள் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களைச் சொல்ல வேண்டாம்.", en: "Your voice, your question and these amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't say anyone's name." },
@@ -153,6 +159,7 @@ export const T = {
   chooseSample: { ta: "ஒரு மாதிரியைத் தேர்ந்தெடுங்கள்", en: "Choose a sample" },
   seeAllSamples: { ta: "எல்லா மாதிரிகளின் கணக்கையும் பார்", en: "See the results for all 8" },
   allSamples: { ta: "ஒரு குடும்பத்தின் சீட்டுகள்", en: "One family's tickets" },
+  seeRead: { ta: "படித்த விவரங்களைப் பார்", en: "See what was read" },
   otherSample: { ta: "வேறு மாதிரி", en: "Other samples" },
   demoNoVoice: { ta: "மாதிரியில் விவரங்களை மாற்றினால், அதற்குக் குரல் கிடையாது. மேலே உள்ளதைப் படிக்கலாம்.", en: "The sample has no saved voice for changed details. You can read the text above." },
   liveOff: LIVE_OFF,
@@ -223,6 +230,10 @@ export const T = {
   daysSoFar: { ta: "{n} நாட்கள் ஆகின்றன", en: "{n} days so far" },
   monthsCharged: { ta: "{n} மாத வட்டி", en: "{n} months charged" },
   deadline: { ta: "மீட்கக் கடைசித் தேதி", en: "Redeem by" },
+  maturity: { ta: "கடன் காலம் முடியும் தேதி", en: "Loan period ends" },
+  maturityFrom: { ta: "கடிதத்தில் உள்ள கடன் காலம்: {period}", en: "Period on the letter: {period}" },
+  months: { ta: "{n} மாதம்", en: "{n} months" },
+  days: { ta: "{n} நாட்கள்", en: "{n} days" },
   daysLeft: { ta: "இன்னும் {n} நாள்", en: "{n} days left" },
   lastDay: { ta: "இன்றே கடைசி நாள்", en: "Today is the last day" },
   daysPast: { ta: "{n} நாள் கடந்துவிட்டது", en: "{n} days ago" },
@@ -242,7 +253,7 @@ export const T = {
   thingsToKnow: { ta: "கவனிக்க வேண்டியவை", en: "Things to know" },
   lawSource: { ta: "சட்டத்தின் மூலம்", en: "Source" },
   explain: { ta: "சுருக்கமாகச் சொன்னால்", en: "In short, in Tamil" },
-  play: { ta: "கேளுங்கள்", en: "Listen" },
+  play: { ta: "ஒலியில் கேளுங்கள்", en: "Listen" },
   stop: { ta: "நிறுத்து", en: "Stop" },
   preparingVoice: { ta: "குரல் தயாராகிறது…", en: "Preparing the voice…" },
   voiceFailed: { ta: "இப்போது குரலில் சொல்ல முடியவில்லை. மேலே உள்ளதைப் படிக்கலாம், அல்லது மீண்டும் அழுத்தவும்.", en: "The voice is not working right now. You can read the text above, or press again." },
@@ -257,4 +268,4 @@ export const T = {
 
 /** Puts already worked-out values into a sentence. */
 export const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])).replace(/\b1 days\b/g, "1 day");
+  text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])).replace(/\b1 (day|month|second)s\b/g, "1 $1");

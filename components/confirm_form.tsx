@@ -9,6 +9,7 @@ import { otherKind, settle } from "../lib/app/wrong_type";
 import type { DocumentKind } from "../lib/documents/schemas";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
+import type { Period } from "../lib/rules/normalise";
 import { CONVENTIONS } from "../lib/rules/pawn";
 import { useLang } from "./lang";
 import { useSite } from "./site";
@@ -24,6 +25,7 @@ function useMeaning() {
     if (type === "date") return formatDate(value as string, lang);
     if (type === "money") return formatRupees(value as number);
     if (type === "rate") return `${value}%`;
+    if (type === "period") { const { n, unit } = value as Period; return fill(t(unit === "month" ? T.months : T.days), { n }); }
     if (type === "limit") return value === null ? t(T.after) : fill(t(T.within), { n: value as number });
     return null;
   };
@@ -34,7 +36,7 @@ function FieldInput({ id, spec, field, issue, onChange }: {
 }) {
   const { t } = useLang();
   const meaning = useMeaning()(spec.type, field.value);
-  const empty = !field.value.trim() && !field.absent;
+  const empty = !field.value.trim() && !field.absent && !spec.optional;
   const set = (value: string) => onChange({ source: field.source, value });
   // Amber as soon as it is known to be missing; other issues appear after Confirm is pressed.
   const amber = empty || issue !== undefined;
@@ -73,7 +75,7 @@ function FieldInput({ id, spec, field, issue, onChange }: {
         {!empty && issue && <p className="problem">{t(ISSUE[issue])}</p>}
         {field.source
           ? <p className="source"><span>{t(T.printed)}:</span> <q>{field.source}</q></p>
-          : !empty && !field.absent && <p className="source">{t(T.noSource)}</p>}
+          : !empty && !field.absent && !(spec.optional && !field.value) && <p className="source">{t(T.noSource)}</p>}
       </div>
       {spec.canBeAbsent && (empty || field.absent) && (
         <label className="choice small">
@@ -197,7 +199,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
         </section>
       ) : <>
       {spec.fields.map((s) => (
-        <FieldInput key={`${draft.kind}.${s.name}`} id={s.name} spec={s} field={draft.fields[s.name]!} issue={shown(s.name)}
+        <FieldInput key={`${draft.kind}.${s.name}`} id={s.name} spec={s} field={draft.fields[s.name] ?? { value: "", source: null }} issue={shown(s.name)}
           onChange={(field) => setDraft((d) => ({ ...d, fields: { ...d.fields, [s.name]: field } }))} />
       ))}
 

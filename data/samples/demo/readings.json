@@ -1,5 +1,5 @@
 {
- "note": "What Sarvam Extract returned for the synthetic photos in M00. Not edited.",
+ "note": "What Sarvam Extract returned for the synthetic photos: the tickets in M00, the letters on 2026-12-26. Not edited.",
  "documents": {
   "T1": {
    "shop": {
@@ -342,19 +342,27 @@
    },
    "loan_no": {
     "value": "GL/TEST/2026/04418",
-    "source_text": "Name | K. Vasanthi | Loan No | GL/TEST/2026/04418"
+    "source_text": "Loan No | GL/TEST/2026/04418"
    },
    "loan_date": {
     "value": "01/10/2026",
-    "source_text": "Customer ID | PG-TEST-000123 | Date | 01/10/2026"
+    "source_text": "Date | 01/10/2026"
    },
    "principal": {
     "value": "Rs. 1,20,000.00",
-    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 1,20,000.00"
+    "source_text": "Loan Amount | Rs. 1,20,000.00"
    },
    "processing_fee": {
     "value": "0",
-    "source_text": "Processing charge Rs. 0"
+    "source_text": "Processing charge: Rs. 0"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan | 12 months"
+   },
+   "gold_price_clause": {
+    "value": null,
+    "source_text": null
    },
    "rate_slabs": [
     {
@@ -434,7 +442,15 @@
    },
    "processing_fee": {
     "value": "Rs. 377.50",
-    "source_text": "Processing Charge | செயலாக்க கட்டணம் Rs. 377 50"
+    "source_text": "Processing charge / செயலாக்கக் கட்டணம்: Rs. 377.50"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan / கடன் காலம் | 12 months"
+   },
+   "gold_price_clause": {
+    "value": null,
+    "source_text": null
    },
    "rate_slabs": [
     {
@@ -500,6 +516,14 @@
    },
    "processing_fee": {
     "value": "1200",
+    "source_text": "Processing charge: Rs. 1200"
+   },
+   "period": {
+    "value": "12 months",
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 2,40,000/-"
+   },
+   "gold_price_clause": {
+    "value": null,
     "source_text": null
    },
    "rate_slabs": [
