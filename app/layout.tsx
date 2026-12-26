@@ -9,10 +9,19 @@ import "./globals.css";
 
 const anek = Anek_Tamil({ subsets: ["tamil", "latin", "latin-ext"], display: "swap", variable: "--font" });
 
+const TITLE = "Adagu – pawn ticket decoder";
+const ABOUT = "Know what your pawn ticket or gold loan really costs, and how to pay less. அடகுச் சீட்டின் வட்டி, கடைசித் தேதி, மிச்சம்.";
+/** The images are with the sample files, the only place git's privacy check allows an image. */
+const SHARE = { url: "/demo-files/share.png", width: 1200, height: 630, alt: "Adagu, with the result for a sample pawn ticket: total to pay, interest and last date" };
 export const metadata: Metadata = {
-  title: "Adagu · அடகு",
-  description: "அடகு நகைக்கு இன்று வரை வட்டி, மொத்தத் தொகை, கடைசித் தேதி.",
-  icons: { icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312372a'/%3E%3Ccircle cx='16' cy='17' r='8' fill='none' stroke='%23ffe3a3' stroke-width='4'/%3E%3C/svg%3E" },
+  metadataBase: new URL("https://adagu.vercel.app"),
+  title: TITLE,
+  description: ABOUT,
+  applicationName: "Adagu",
+  appleWebApp: { title: "Adagu" },
+  icons: { icon: [{ url: "/demo-files/icon.png", type: "image/png", sizes: "192x192" }], apple: [{ url: "/demo-files/icon_apple.png", sizes: "180x180" }] },
+  openGraph: { type: "website", siteName: "Adagu", title: TITLE, description: ABOUT, locale: "ta_IN", images: [SHARE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: ABOUT, images: [SHARE] },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#12372a", colorScheme: "light" };
 

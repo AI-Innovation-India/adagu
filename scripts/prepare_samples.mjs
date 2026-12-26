@@ -35,5 +35,5 @@ for (const path of images.sort((a, b) => Number(a.includes("/photos/")) - Number
   files.push({ path, sha256: hash });
 }
 files.sort((a, b) => (a.path < b.path ? -1 : 1));
-writeFileSync(`${ROOT}/MANIFEST.json`, JSON.stringify({ note: "Synthetic test documents only. Metadata stripped.", files }, null, 2) + "\n");
+writeFileSync(`${ROOT}/MANIFEST.json`, JSON.stringify({ note: "Synthetic test documents, and the app's own icon and share image. Metadata stripped.", files }, null, 2) + "\n");
 console.log(`${images.length} images, ${stripped} had metadata removed, ${files.length} listed in MANIFEST.json`);

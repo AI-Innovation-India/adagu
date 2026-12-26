@@ -150,7 +150,6 @@ export const T = {
   askLive: { ta: "நேரலை: உங்கள் கேள்வியை எழுதுங்கள்", en: "Live: type your own question" },
   askPrivacySample: { ta: "உங்கள் கேள்வியும் இந்த மாதிரியின் தொகைகளும் தேதிகளும் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களை எழுத வேண்டாம்.", en: "Your question and this sample's amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't type anyone's name." },
   askPrivacy: { ta: "உங்கள் குரல், கேள்வி, இந்தத் தொகைகள், தேதிகள் Sarvam AI-க்கு அனுப்பப்படும். எங்கள் சர்வர் எதையும் சேமிக்காது. பெயர்களைச் சொல்ல வேண்டாம்.", en: "Your voice, your question and these amounts and dates are sent to Sarvam AI. Our server stores nothing. Don't say anyone's name." },
-  tagline: { ta: "அடகு நகைக்கு எவ்வளவு வட்டி, எப்போது கடைசித் தேதி என்று பாருங்கள்.", en: "See the interest and the last date for your pledged gold." },
   myTickets: { ta: "என் சீட்டுகள்", en: "My tickets" },
   noTickets: { ta: "இன்னும் சீட்டு எதுவும் இல்லை. உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுத்துத் தொடங்குங்கள்.", en: "No tickets yet. Start with a photo of your pawn ticket or gold loan letter." },
   newTicket: { ta: "சீட்டைப் படம் எடு", en: "Scan a ticket" },
@@ -276,6 +275,49 @@ export const T = {
 } as const satisfies Record<string, Text>;
 
 /** Puts already worked-out values into a sentence. */
+/** The home page and the footer. The first screen shows both languages, the chosen one larger. */
+export const HOME = {
+  pitch: { ta: "அடகுச் சீட்டு, நகைக்கடன்: உண்மையில் எவ்வளவு ஆகிறது, எப்படிக் குறைவாகக் கட்டலாம்?", en: "Know what your pawn ticket or gold loan really costs, and how to pay less." },
+  scan: { ta: "சீட்டைப் படி", en: "Scan" },
+  sample: { ta: "மாதிரியைப் பார்", en: "Try a sample" },
+  how: { ta: "எப்படி வேலை செய்கிறது", en: "How it works" },
+  steps: [
+    { title: { ta: "படம் எடுங்கள்", en: "Photograph" }, text: { ta: "உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுங்கள்.", en: "Take a photo of your pawn ticket or gold loan letter." } },
+    { title: { ta: "சரிபாருங்கள்", en: "Check what was read" }, text: { ta: "படித்த ஒவ்வொரு விவரமும், அது எழுதியிருந்த வரியும் தெரியும். தவறு இருந்தால் திருத்துங்கள்.", en: "Each detail is shown with the words it came from. Correct anything that is wrong." } },
+    { title: { ta: "விடையைப் பாருங்கள்", en: "See the answer" }, text: { ta: "இன்று வரை வட்டி, கடைசித் தேதி, முன்கூட்டியே கட்டினால் மிச்சம். அடகுச் சீட்டுக்கு, அதற்கான சட்ட விதியும்.", en: "The interest so far, the date to watch, and what paying early saves. For a pawn ticket, the law behind it too." } },
+  ],
+  trust: { ta: "நம்பலாமா?", en: "Can you trust it?" },
+  /** Each must stay true: a name on the paper is seen when the photo is read, so it is not said to be never sent. */
+  promises: [
+    { ta: "தொகைகளையும் தேதிகளையும் கணக்கிடுவது எங்கள் நிரல்; AI அல்ல.", en: "Amounts and dates are worked out by code, not by AI." },
+    { ta: "உங்கள் சீட்டு எங்கள் சர்வரில் சேமிக்கப்படாது.", en: "Nothing from your ticket is stored on our server." },
+    { ta: "கேள்வி கேட்கும்போதும் குரலுக்கும் உங்கள் பெயர் அனுப்பப்படாது. படத்தில் பெயர் தெரியாமல் மறைக்கலாம்.", en: "Your name is never sent with a question or for the voice. You can cover it in the photo." },
+    { ta: "சட்ட விவரங்கள் தகவல் மட்டுமே; ஆலோசனை அல்ல.", en: "What we show of the law is information, not advice." },
+  ],
+  built: { ta: "Sarvam AI கொண்டு உருவானது", en: "Built with Sarvam AI" },
+  products: [
+    { name: "Document AI", does: { ta: "படத்தில் உள்ளதைப் படிக்கிறது", en: "reads the photo" } },
+    { name: "Sarvam-105B", does: { ta: "கேள்விக்கான விடையைத் தேர்ந்தெடுக்கிறது; தொகைகளை நிரல் நிரப்புகிறது", en: "answers questions; code fills in the figures" } },
+    { name: "Saaras", does: { ta: "நீங்கள் பேசுவதைக் கேட்டு எழுத்தாக்குகிறது", en: "hears your question" } },
+    { name: "Bulbul", does: { ta: "பதிலைப் பேசுகிறது", en: "speaks the answer" } },
+    { name: "Mayura", does: { ta: "எங்கள் நிலையான வாக்கியங்களை ஒரு முறை இந்தி, தெலுங்கு, கன்னடத்துக்கு மொழிபெயர்த்தது", en: "translated our fixed sentences once, into Hindi, Telugu and Kannada" } },
+  ],
+  about: { ta: "Adagu பற்றி", en: "About" },
+  aboutText: [
+    { ta: "நகையை அடகு வைத்தவர்கள் தங்கள் சீட்டையும் கடிதத்தையும் புரிந்துகொள்ள Adagu உதவுகிறது. தமிழ்நாட்டு அடகுச் சீட்டுகளையும் நிதி நிறுவன நகைக்கடன் கடிதங்களையும் படிக்கும்.", en: "Adagu helps people who have pledged gold understand their own paper. It reads Tamil Nadu pawn tickets and finance-company gold loan letters." },
+    { ta: "தமிழிலும் ஆங்கிலத்திலும் உள்ளவற்றை மட்டுமே படிக்கும். பதில்கள் இந்தி, தெலுங்கு, கன்னடத்திலும் உண்டு; அவை இயந்திர மொழிபெயர்ப்பு, அந்த மொழி பேசுபவர் யாரும் சரிபார்க்கவில்லை. சட்ட விவரங்கள் தமிழ்நாட்டுக்கு மட்டுமே.", en: "It reads Tamil and English only. Answers also come in Hindi, Telugu and Kannada; those are machine translated and not reviewed by a native speaker. The law shown is for Tamil Nadu only." },
+  ],
+  privacy: { ta: "தனியுரிமை", en: "Privacy" },
+  privacyText: [
+    { ta: "உங்கள் சீட்டுகளும் படங்களும் இந்த ஃபோனில் மட்டுமே சேமிக்கப்படும். படிப்பதற்காக, படம் எங்கள் சர்வர் வழியாக Sarvam AI-க்குச் செல்லும். Sarvam அதை இயல்பாக 45 நாட்கள் வைத்திருக்கும்.", en: "Your tickets and photos are saved only on this phone. To be read, a photo goes through our server to Sarvam AI, which keeps it for 45 days by default." },
+    { ta: "கேள்வி கேட்டால், உங்கள் குரல், கேள்வி, தொகைகள், தேதிகள் Sarvam AI-க்குச் செல்லும்; பெயரோ சீட்டு எண்ணோ செல்லாது.", en: "If you ask a question, your recording, the question, the amounts and the dates go to Sarvam AI, without your name or ticket number." },
+  ],
+  pages: { ta: "இந்தப் பக்கத்தில்", en: "On this site" },
+  github: { ta: "GitHub-இல் நிரல்", en: "Code on GitHub" },
+  synthetic: { ta: "மாதிரி ஆவணங்கள் அனைத்தும் கற்பனையே.", en: "All demo documents are synthetic." },
+  hackathon: "Sarvam Year-End Hackathon, December 2026",
+} as const;
+
 /** Comparing with a rate the person was quoted elsewhere. */
 export const COMPARE = {
   title: { ta: "வேறு இடத்து வட்டியுடன் ஒப்பிடுங்கள்", en: "Compare with a rate from elsewhere" },

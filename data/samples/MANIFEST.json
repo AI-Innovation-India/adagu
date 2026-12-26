@@ -1,5 +1,5 @@
 {
-  "note": "Synthetic test documents only. Metadata stripped.",
+  "note": "Synthetic test documents, and the app's own icon and share image. Metadata stripped.",
   "files": [
     {
       "path": "data/samples/demo/L1.jpg",
@@ -52,6 +52,18 @@
     {
       "path": "data/samples/demo/T5_front.jpg",
       "sha256": "f200dc142280862348978dd3c0ce56c1e6347e61804cbfdaf4f6b2ff1b801af9"
+    },
+    {
+      "path": "data/samples/demo/icon.png",
+      "sha256": "9c8bda66929a0b172c930567992609dc56d3ee7a58f2304247af56175d7189fe"
+    },
+    {
+      "path": "data/samples/demo/icon_apple.png",
+      "sha256": "58f76e72c3df835221838aefc4ff69859d44e8e1310411d3f940151affa4a832"
+    },
+    {
+      "path": "data/samples/demo/share.png",
+      "sha256": "6ce13bb810064a2f668792116e9b8a09a82ab94fea5df07e736b28bb4222d7e0"
     },
     {
       "path": "data/samples/photos/L1.jpg",

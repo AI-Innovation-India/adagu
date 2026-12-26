@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createContext, useContext, type ReactNode } from "react";
 import { DEMO_DATE } from "../lib/app/demo_date";
 import { demoWords } from "../lib/app/demo_words";
-import { fill, T } from "../lib/app/strings";
+import { fill, HOME, T } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { useLang } from "./lang";
 
@@ -45,7 +45,19 @@ export function DemoFrame({ voice, children }: { voice: Record<string, string>; 
 
 export function SiteFooter() {
   const { t } = useLang();
-  return <footer className="site-footer"><p>{t(T.privacy)}</p></footer>;
+  return (
+    <footer className="site-footer">
+      <nav aria-label={t(HOME.pages)}>
+        <Link href="/#about">{t(HOME.about)}</Link>
+        <Link href="/#how">{t(HOME.how)}</Link>
+        <Link href="/#privacy">{t(HOME.privacy)}</Link>
+        <a href="https://github.com/AI-Innovation-India/adagu">{t(HOME.github)}</a>
+      </nav>
+      <p>{t(T.privacy)}</p>
+      <p>{t(HOME.synthetic)}</p>
+      <p lang="en">{HOME.hackathon}</p>
+    </footer>
+  );
 }
 
 export function LiveOff() {

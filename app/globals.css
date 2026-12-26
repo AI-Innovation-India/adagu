@@ -38,8 +38,7 @@ button:disabled { opacity: .45; cursor: default; }
 .button input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; font-size: 0; cursor: pointer; }
 .button:focus-within { outline: 3px solid var(--amber-line); outline-offset: 2px; }
 
-.tagline { font-size: 1.3rem; line-height: 1.4; font-weight: 600; }
-main > .list-title { margin-top: 2rem; font-size: 1.25rem; }
+.list-title { font-size: 1.25rem; }
 .hint, .source { color: var(--soft); font-size: .9rem; }
 .cards { list-style: none; display: grid; gap: .8rem; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
@@ -186,3 +185,40 @@ html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .compared .headline .amount { font-size: 1.7rem; white-space: nowrap; }
 .compared .so-far { font-size: .95rem; }
 .answer .words .rest { display: block; margin-top: .6rem; font-size: 1rem; line-height: 1.5; font-weight: 400; }
+
+/* Home. The first screen has the name, the pitch and two buttons, and fits a small phone. */
+.top.home .brand { font-size: 1.9rem; line-height: 1.2; }
+.top.home .brand span { font-size: 1.35rem; }
+main.home > * + * { margin-top: 2.6rem; }
+.hero { display: grid; gap: .8rem; }
+.hero h1 { font-size: 1.3rem; line-height: 1.4; margin-bottom: .4rem; }
+.hero .other { display: block; font-weight: 400; }
+.hero h1 .other { font-size: 1rem; line-height: 1.45; margin-top: .5rem; color: var(--soft); }
+.two { flex-direction: column; min-height: 4.4rem; font-size: 1.3rem; }
+.two .other { font-size: .95rem; }
+.second { color: var(--green); background: var(--paper); }
+.mine > * + * { margin-top: 1rem; }
+.how h2, .trust h2, .built h2, .prose h2 { font-size: 1.25rem; }
+.how ol { list-style: none; margin: 0; padding: 0; }
+.how li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; padding: 1rem 0; }
+.how li + li { border-top: 1px solid var(--line); }
+.how li svg { color: var(--leaf); margin-top: .1rem; }
+.how h3 { margin: 0 0 .15rem; font-size: 1.1rem; line-height: 1.35; }
+.home .trust { background: var(--green); color: #fff; margin-inline: -1rem; padding: 1.4rem 1rem; }
+.trust ul { list-style: none; margin-top: .7rem; display: grid; gap: .7rem; }
+.trust li { padding-left: .8rem; border-left: 3px solid var(--amber); }
+.built dl { margin-top: .6rem; font-size: .95rem; }
+.built dl div { display: grid; grid-template-columns: 6.6rem 1fr; gap: .8rem; padding: .35rem 0; }
+.built dt { font-weight: 700; }
+.prose p { margin-top: .5rem; font-size: .95rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin-bottom: .5rem; }
+.site-footer nav a { padding: .55rem 0; }
+.site-footer p + p { margin-top: .2rem; }
+.top .brand { white-space: nowrap; }
+@media (max-width: 345px) {
+  .top.home .brand { font-size: 1.6rem; }
+  .top.home .brand span { font-size: 1.1rem; }
+  .hero h1 { font-size: 1.12rem; }
+  .hero h1 .other { font-size: .92rem; }
+  .two { min-height: 3.9rem; font-size: 1.15rem; }
+}
