@@ -69,22 +69,17 @@ export const EN = {
   lawOriginal: "This legal text is shown in its original language.",
   notAdvice: "Information, not legal advice.",
   machine: "This was translated by a machine, and no native speaker has checked it.",
+  // Comparing with a rate quoted elsewhere.
+  compareLess: "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.",
+  compareMore: "If you move the loan there, you will pay {AMOUNT} more interest every month from now on.",
+  compareSame: "If you move the loan there, the interest from now on is the same.",
+  compareRate: "This is for an interest rate of {RATE}, without adding any fees.",
+  compareHere: "On the paper on this screen, the interest so far is {AMOUNT}.",
+  compareThere: "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.",
+  compareOwedStays: "Even if you change to a new lender now, the interest you already owe here will not become less.",
+  compareLeavesOut: "This comparison does not include processing fees, valuation charges and the cost of moving the gold.",
+  compareAskLender: "Ask the new lender how much all their charges are.",
+  compareBadRate: "This interest rate cannot be compared, because it is too low or too high.",
+  compareWhichUnit: "Please ask again and say whether that interest rate is for a month or for a year.",
 } as const;
-/** Answers that compare a rate. Mayura has not been asked for these yet, so in every other language they are shown in English. */
-export const EN_ONLY = {
-  compareRate: "The rate you asked about is {RATE}.",
-  compareThere: "At that rate, the interest for the same {DAYS} days is {AMOUNT}.",
-  compareHere: "The interest on the paper on this screen is {AMOUNT}.",
-  compareLess: "At that rate, the interest is {AMOUNT} less.",
-  compareMore: "At that rate, the interest is {AMOUNT} more.",
-  compareSame: "Both are the same.",
-  compareByMonth: "This ticket charges by the month, and the comparison counts days.",
-  compareOwedStays: "Moving the loan now does not reduce the interest already owed here.",
-  compareLeavesOut: "The comparison leaves out processing fees, valuation charges and the cost of moving the gold.",
-  compareAskLender: "Ask the new lender for their full charges.",
-  compareBadRate: "This rate cannot be compared. Ask about a rate up to sixty per cent a year, or five per cent a month.",
-  compareWhichUnit: "Is that rate for a month or for a year? Ask again and say which.",
-  compareNoDays: "The loan is not a day old yet, so there is nothing to compare.",
-} as const;
-export type LineKey = keyof typeof EN | keyof typeof EN_ONLY;
-export const ENGLISH: Record<LineKey, string> = { ...EN, ...EN_ONLY };
+export type LineKey = keyof typeof EN;

@@ -86,7 +86,7 @@ describe("what the play buttons on a result say", () => {
   const TAMIL_WORDS = /^[\u0b80-\u0bff .,;]+$/;
   test("a pawn ticket's summary ends with what waiting costs", () => {
     expect(resultSummary(result("T1"), "shown")).toMatch(/17 ஜனவரி 2027-க்குள் கட்டினால், ₹562\.50 மிச்சமாகும்\.$/);
-    expect(resultSummary(result("T2"), "shown")).toMatch(/9 ஜனவரி 2027-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம்\.$/);
+    expect(resultSummary(result("T2"), "shown")).toMatch(/மீட்டுக்கொள்ளுங்கள்\. அதன் பிறகு கடை நகையை ஏலம் விடலாம்\.$/);
     expect(resultSummary(result("T2"), "shown")).not.toContain("ஒவ்வொரு மாதமும்");
     expect(resultSummary(result("T4"), "shown")).toMatch(/காத்திருக்கும் ஒவ்வொரு மாதமும் ₹1,272\.33 வட்டி கூடும்\.$/);
     expect(resultSummary(result("T3"), "shown")).toMatch(/இன்றே கட்டினால், ₹120\.00 மிச்சமாகும்\.$/);

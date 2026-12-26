@@ -81,11 +81,12 @@ export const TEMPLATES: Record<ExplainCase, { when: string; lines: readonly Temp
  * What waiting costs, on each card of the home page. Shown in the chosen language, spoken in Tamil.
  * The hyphen before an ending is for reading only: fillIn drops it for the voice.
  */
-export type StepCase = "pay_by" | "pay_today" | "per_month" | "before_deadline";
+export type StepCase = "pay_by" | "pay_today" | "per_month" | "before_deadline" | "after_deadline";
 export const STEP_LINES: Record<StepCase, { when: string; ta: string; en: string }> = {
   pay_by: { when: "Home card, a dearer date is ahead", ta: "{PAY_BY}-க்குள் கட்டினால், {SAVE} மிச்சமாகும்.", en: "Pay by {PAY_BY} to save {SAVE}." },
   pay_today: { when: "Home card, it costs more from tomorrow", ta: "இன்றே கட்டினால், {SAVE} மிச்சமாகும்.", en: "Pay today to save {SAVE}." },
   per_month: { when: "Home card, interest grows daily (the amount is for 30 days)", ta: "காத்திருக்கும் ஒவ்வொரு மாதமும் {PER_30_DAYS} வட்டி கூடும்.", en: "{PER_30_DAYS} is added every month you wait." },
   // Rests on the s.12(1) row of data/laws.json, and is only used while that row is verified.
   before_deadline: { when: "Pawn ticket, 30 days or less left, in place of the line above", ta: "{DEADLINE}-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம்.", en: "Pay by {DEADLINE}. After that the shop may auction the jewel." },
+  after_deadline: { when: "The same, in the summary, right after the last date has been said", ta: "அதன் பிறகு கடை நகையை ஏலம் விடலாம்.", en: "After that the shop may auction the jewel." },
 };

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { Sentences } from "../components/answer_lang";
 import { LangProvider } from "../components/lang";
 import { ResultView } from "../components/result_view";
 import { DemoFrame, SiteProvider } from "../components/site";
@@ -12,8 +13,8 @@ import { exampleRate, savedQuestions } from "../lib/app/demo_questions";
 import { resultFor, type Result } from "../lib/app/result";
 import { COMPARE } from "../lib/app/strings";
 import { compareRate, comparisonAnswer, quotedRate } from "../lib/rules/compare";
-import { EN_ONLY } from "../lib/rules/lines_en";
-import { answerIn } from "../lib/rules/translated";
+import { EN } from "../lib/rules/lines_en";
+import { answerIn, SAVED } from "../lib/rules/translated";
 import { resultOf } from "../scripts/ask_check";
 import { QUESTIONS } from "../scripts/ask_questions";
 
@@ -26,14 +27,24 @@ const at = (result: Result, asOf: string, change = {}) => {
 };
 
 describe("the figures", () => {
-  test("L3 at 9% a year for its 314 days", () => {
+  test("L3 at 9% a year: from now on, and for its 314 days", () => {
+    // From now on: 2,40,000 x 26% / 12 = 5,200, and x 9% / 12 = 1,800
     expect(compareRate(L3, quotedRate("9", "per_annum")!)).toEqual({
-      quote: { rate: "9", unit: "per_annum" }, days: 314, therePaise: 1858192, herePaise: 5368110, differencePaise: 3509918, byMonth: false,
+      quote: { rate: "9", unit: "per_annum" }, monthHerePaise: 520000, monthTherePaise: 180000, monthDifferencePaise: 340000,
+      days: 314, therePaise: 1858192, herePaise: 5368110, differencePaise: 3509918,
     });
   });
-  test("T1 at 1% a month: by the day, for its 130 days", () => {
-    // 45,000 x 12% x 130 / 365 = 1,923.2877
-    expect(compareRate(T1, quotedRate("1", "per_month")!)).toMatchObject({ days: 130, therePaise: 192329, herePaise: 281250, differencePaise: 88921, byMonth: true });
+  test("T1 at 1% a month: from now on, and by the month as the ticket counts, 5 months", () => {
+    expect(compareRate(T1, quotedRate("1", "per_month")!)).toMatchObject({
+      monthHerePaise: 56250, monthTherePaise: 45000, monthDifferencePaise: 11250, days: 130, herePaise: 281250, therePaise: 225000, differencePaise: 56250,
+    });
+  });
+  test("a document's own rate differs by nothing, however it counts", () => {
+    for (const id of ["T1", "T2", "T3", "T4", "T5", "L1", "L2", "L3"]) {
+      const result = resultOf(id);
+      const { rate, unit } = result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!;
+      expect(compareRate(result, { rate, unit }), id).toMatchObject({ monthDifferencePaise: 0, differencePaise: 0 });
+    }
   });
   test("1% a month and 12% a year give the same figures on every sample", () => {
     for (const id of ["T1", "T2", "T3", "T4", "T5", "L1", "L2", "L3"]) {
@@ -41,9 +52,12 @@ describe("the figures", () => {
       expect({ ...month, quote: null }, id).toEqual({ ...year, quote: null });
     }
   });
-  test("a dearer rate gives a difference below zero, and the day of the loan gives none", () => {
-    expect(compareRate(T1, quotedRate("4", "per_month")!)!.differencePaise).toBeLessThan(0);
-    expect(compareRate(at(L3, L3.facts.startDate), quotedRate("9", "per_annum")!)).toBeNull();
+  test("a dearer rate gives a difference below zero, and the day of the loan has nothing so far", () => {
+    const dearer = compareRate(T1, quotedRate("4", "per_month")!);
+    expect([dearer.monthDifferencePaise, dearer.differencePaise]).toEqual([-123750, -618750]);
+    expect(comparisonAnswer(T1, dearer.quote).shown).toContain("இனி மாதத்துக்கு ₹1,237.50 அதிகம்.");
+    const first = comparisonAnswer(at(L3, L3.facts.startDate), { rate: "9", unit: "per_annum" });
+    expect(first.shown).not.toContain("இதுவரை");
   });
 });
 
@@ -63,13 +77,15 @@ describe("a question about a rate", () => {
     expect(compareQuestion(question, L3)).toEqual(nine);
   });
   test("says the code's figures and what is left out, aloud too", () => {
-    for (const part of ["ஆண்டுக்கு 9%", "314 நாட்களுக்கு", "₹18,581.92", "₹53,681.10", "₹35,099.18 குறைவு", COMPARE.leavesOut.ta, COMPARE.askLender.ta, COMPARE.owedStays.ta]) expect(nine.shown).toContain(part);
+    for (const part of ["₹18,581.92", "₹53,681.10", COMPARE.leavesOut.ta, COMPARE.askLender.ta, COMPARE.owedStays.ta]) expect(nine.shown).toContain(part);
+    expect(nine.shown.startsWith("அங்கே மாற்றினால் இனி மாதத்துக்கு ₹3,400.00 குறைவு. ")).toBe(true);
+    expect(nine.shown.split(/(?<=\.)\s/).slice(1, 2)).toEqual(["இது ஆண்டுக்கு 9% வட்டியில், கட்டணங்கள் சேர்க்காமல்."]);
     expect(nine.shown.match(/₹/g)).toHaveLength(3);
     expect(nine.spoken).toMatch(SPEAKABLE);
     expect(nine.spoken).toContain("ஆண்டுக்கு ஒன்பது சதவீதம்");
     const month = compareQuestion("வேற கடையில மாசத்துக்கு 1.5%னா எவ்வளவு?", T1)!;
     expect(month.shown).toContain("மாதத்துக்கு 1.5%");
-    expect(month.shown).toContain(COMPARE.byMonth.ta);
+    expect(month.shown).not.toContain("நாள்");
     expect(month.spoken).toMatch(SPEAKABLE);
   });
   test("asks which when the rate could be monthly or yearly, and gives no figure", () => {
@@ -83,7 +99,7 @@ describe("a question about a rate", () => {
     expect(answer.spoken).toMatch(SPEAKABLE);
   });
   test("a relative's ticket is taken as the one on screen and says so; another loan is refused", () => {
-    expect(compareQuestion("அம்மாவோட சீட்டுக்கு பேங்க்ல 9%னா எவ்வளவு?", T1)!.shown).toMatch(/^இந்த.*, ஆண்டுக்கு 9%/u);
+    expect(compareQuestion("அம்மாவோட சீட்டுக்கு பேங்க்ல 9%னா எவ்வளவு?", T1)!.shown).toMatch(/^இந்த.*, அங்கே மாற்றினால்/u);
     expect(compareQuestion("என் தம்பி லோனுக்கு பேங்க்ல 9%னா எவ்வளவு?", L3)).toBeNull();
     expect(compareQuestion("என்னோட ரெண்டாவது சீட்டுக்கு 9%னா எவ்வளவு?", T1)).toBeNull();
   });
@@ -100,11 +116,27 @@ describe("a question about a rate", () => {
     expect(await ask(askBody("bank-la 9% na evvalavu?", L3), L3)).toEqual(nine);
     expect(send).not.toHaveBeenCalled();
   });
-  test("in another language it is in English for now, whole and with the same figures", () => {
-    const text = answerIn("hi", nine.lines);
-    expect(text).toMatchObject({ lang: "en", fellBack: "compareRate: missing" });
-    for (const figure of ["9% a year", "314 days", "₹18,581.92", "₹53,681.10", "₹35,099.18 less", EN_ONLY.compareLeavesOut]) expect(text.shown).toContain(figure);
-    expect(text.spoken).toMatch(/^[A-Za-z0-9\s.,;:!?'"“”‘’()-]+$/u);
+  test("is translated, with every figure in place", () => {
+    for (const lang of ["hi", "kn"] as const) {
+      const text = answerIn(lang, nine.lines);
+      expect(text).toMatchObject({ lang, fellBack: null });
+      for (const figure of ["₹3,400.00", "9%", "₹18,581.92", "₹53,681.10"]) expect(text.shown, lang).toContain(figure);
+    }
+  });
+  test("in Telugu it stays English: the translation said the interest owed would become less", () => {
+    const text = answerIn("te", nine.lines);
+    expect(text).toMatchObject({ lang: "en", fellBack: "compareOwedStays: missing" });
+    expect(text.shown).toContain("you will pay ₹3,400.00 less interest every month");
+  });
+  test("a lost amount or an added digit makes the whole answer English", () => {
+    for (const [broken, fault] of [[SAVED.hi[EN.compareLess]!.replace("{AMOUNT}", ""), "lost_placeholder"], [`${SAVED.hi[EN.compareLess]} 9`, "has_digit"]]) {
+      expect(answerIn("hi", nine.lines, { ...SAVED, hi: { ...SAVED.hi, [EN.compareLess]: broken! } })).toMatchObject({ lang: "en", fellBack: `compareLess: ${fault}` });
+    }
+  });
+  test("only the first two sentences are the large ones", () => {
+    const html = renderToStaticMarkup(<Sentences text={nine.shown} />);
+    expect(html).toMatch(/^அங்கே மாற்றினால்[^<]*சேர்க்காமல்\. <span class="rest">இதுவரை[^<]*கேளுங்கள்\.<\/span>$/u);
+    expect(renderToStaticMarkup(<Sentences text="ஒன்று ₹4,471.23. இரண்டு." />)).toBe("ஒன்று ₹4,471.23. இரண்டு.");
   });
 });
 

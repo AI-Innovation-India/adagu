@@ -187,7 +187,9 @@ export function cardSpeech(result: Result): string | null {
 export function resultSummary(result: Result, as: keyof Value): string | null {
   const explanation = explanationFor(result);
   if (!explanation) return null;
-  const waiting = result.kind === "pawn_ticket" ? waitingLines(result, "ta", as) : [];
+  // The template has just named the last date, so the auction line does not name it again.
+  const auction = auctionLaw(result) ? [STEP_LINES.after_deadline.ta] : [];
+  const waiting = result.kind === "pawn_ticket" ? [...auction, ...waitingLines(result, "ta", as).slice(0, auction.length ? -1 : undefined)] : [];
   return [fillIn(templateSentences(explanation.case), explanation, as), ...waiting].join(" ");
 }
 
@@ -210,9 +212,8 @@ export function summaryLines(result: Result): { lines: Line[]; law: LawRow | nul
   const waiting = step?.kind === "daily"
     ? status === "OPEN" ? [line("perMonth", { AMOUNT: step.per30DaysPaise })] : []
     : step ? [line(step.daysUntil === 1 ? "payOn" : "payBy", { DATE: step.payBy, AMOUNT: step.savingPaise })] : [];
-  if (auctionLaw(result)) waiting.push(line("beforeDeadline", { DATE: deadline }));
   if (status === "PAST") return { lines: [line("deadlinePassed", { DATE: deadline }), ...start, line("askShop"), ...waiting], law: LAWS.find((r) => r.id === "act-11-2" && r.verified)! };
-  const until = line("deadline", { DATE: deadline });
+  const until = line(auctionLaw(result) ? "beforeDeadline" : "deadline", { DATE: deadline }); // the date once, with what follows it
   if (daysLeft === 0) return { lines: [...start, until, line("deadlineToday"), line("goNow"), ...waiting], law: null };
   return { lines: [...start, until, ...(status === "CLOSE" ? [line("onlyDaysLeft", { DAYS: daysLeft }), line("getReady")] : [line("daysLeft", { DAYS: daysLeft })]), ...waiting], law: null };
 }

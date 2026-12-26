@@ -41,7 +41,7 @@ async function main() {
   console.log(`${calls} Mayura calls${dry ? " needed" : ""}`);
   if (dry) return;
   const ordered = Object.fromEntries(TRANSLATED.map((lang) => [lang, Object.fromEntries(all.filter((s) => s in lines[lang]).map((s) => [s, lines[lang][s]]))]));
-  writeFileSync(FILE, JSON.stringify({ note: `Translated from English by Sarvam ${TRANSLATE_MODEL}. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, so the app uses English.`, lines: ordered }, null, 1) + "\n");
+  writeFileSync(FILE, JSON.stringify({ note: `Translated from English by Sarvam ${TRANSLATE_MODEL}. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English.`, lines: ordered }, null, 1) + "\n");
 }
 
 main().catch((error: unknown) => {

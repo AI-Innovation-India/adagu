@@ -2,13 +2,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { Result } from "../lib/app/result";
 import { COMPARE, fill, T, UNIT } from "../lib/app/strings";
-import { compareRate, quotedRate, type Comparison } from "../lib/rules/compare";
+import { compareRate, quotedRate, wayOf, type Comparison } from "../lib/rules/compare";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees, type Rate } from "../lib/rules/interest";
 import type { RateUnit } from "../lib/rules/normalise";
 import { useLang } from "./lang";
 
-type Shown = { at: "nothing" } | { at: "problem"; which: "badRate" | "noUnit" | "noDays" } | { at: "compared"; is: Comparison; example: boolean };
+type Shown = { at: "nothing" } | { at: "problem"; which: "badRate" | "noUnit" } | { at: "compared"; is: Comparison; example: boolean };
 
 /** Works out everything on the phone. The rate is kept only while this screen is open. */
 export function CompareCard({ result, example }: { result: Result; example?: Rate }) {
@@ -25,8 +25,7 @@ export function CompareCard({ result, example }: { result: Result; example?: Rat
       field.current?.focus();
       return setShown({ at: "problem", which: "badRate" });
     }
-    const is = compareRate(result, quote);
-    setShown(is ? { at: "compared", is, example: isExample } : { at: "problem", which: "noDays" });
+    setShown({ at: "compared", is: compareRate(result, quote), example: isExample });
   };
   const submit = (event: FormEvent) => { event.preventDefault(); compare(text, unit); };
   // A figure must never stand beside a rate it was not worked out from.
@@ -64,21 +63,16 @@ export function CompareCard({ result, example }: { result: Result; example?: Rat
 }
 
 function Compared({ kind, asOf, is, example }: { kind: Result["kind"]; asOf: string; is: Comparison; example: boolean }) {
-  const { t } = useLang();
-  const way = is.differencePaise > 0 ? COMPARE.less : is.differencePaise < 0 ? COMPARE.more : COMPARE.same;
+  const { t, lang } = useLang();
+  const [before, after] = t(COMPARE[wayOf(is)]).split("{amount}");
   return (
     <div className="compared" data-figure="compare">
       {example && <p className="tag">{t(COMPARE.exampleTag)}</p>}
-      <p>{t(way)}</p>
-      {is.differencePaise !== 0 && <p className="amount">{formatRupees(Math.abs(is.differencePaise))}</p>}
-      <p className="as-of">{fill(t(T.asOf), { date: asOf })} · {fill(t(T.daysSoFar), { n: is.days })}</p>
-      <dl>
-        <div><dt>{t(kind === "pawn_ticket" ? COMPARE.hereTicket : COMPARE.hereLetter)}</dt><dd>{formatRupees(is.herePaise)}</dd></div>
-        <div><dt>{fill(t(COMPARE.there), { unit: t(UNIT[is.quote.unit]).toLowerCase(), rate: is.quote.rate })}</dt><dd>{formatRupees(is.therePaise)}</dd></div>
-      </dl>
-      {is.byMonth && <p>{t(COMPARE.byMonth)}</p>}
-      <p>{t(COMPARE.owedStays)}</p>
-      <p className="leaves-out">{t(COMPARE.leavesOut)} {t(COMPARE.askLender)}</p>
+      <p className="headline">{before}{after !== undefined && <><strong className="amount">{formatRupees(Math.abs(is.monthDifferencePaise))}</strong>{after}</>}</p>
+      <p>{fill(t(COMPARE.atRate), { rate: lang === "ta" ? `${UNIT[is.quote.unit].ta} ${is.quote.rate}%` : `${is.quote.rate}% ${UNIT[is.quote.unit].en.toLowerCase()}` })}</p>
+      <p className="as-of">{fill(t(T.asOf), { date: asOf })}</p>
+      {is.days > 0 && <p className="so-far">{fill(t(kind === "pawn_ticket" ? COMPARE.soFarTicket : COMPARE.soFarLetter), { here: formatRupees(is.herePaise), there: formatRupees(is.therePaise) })} {t(COMPARE.owedStays)}</p>}
+      <p className="so-far">{t(COMPARE.leavesOut)} {t(COMPARE.askLender)}</p>
     </div>
   );
 }

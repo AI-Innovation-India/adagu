@@ -1,6 +1,6 @@
 # Tamil lines to review
 
-20 lines, to be checked by a Tamil reader. Generated from `lib/rules/templates_ta.ts` by `npm run review:tamil`, so make corrections in that file.
+21 lines, to be checked by a Tamil reader. Generated from `lib/rules/templates_ta.ts` by `npm run review:tamil`, so make corrections in that file.
 
 Code fills in the words in curly braces. A line used in several cases is listed once.
 
@@ -26,3 +26,4 @@ Code fills in the words in curly braces. A line used in several cases is listed 
 | 18 | இன்றே கட்டினால், {SAVE} மிச்சமாகும். | Pay today to save {SAVE}. | Home card, it costs more from tomorrow | [ ] |
 | 19 | காத்திருக்கும் ஒவ்வொரு மாதமும் {PER_30_DAYS} வட்டி கூடும். | {PER_30_DAYS} is added every month you wait. | Home card, interest grows daily (the amount is for 30 days) | [ ] |
 | 20 | {DEADLINE}-க்குள் கட்டுங்கள்; அதன் பிறகு கடை நகையை ஏலம் விடலாம். | Pay by {DEADLINE}. After that the shop may auction the jewel. | Pawn ticket, 30 days or less left, in place of the line above | [ ] |
+| 21 | அதன் பிறகு கடை நகையை ஏலம் விடலாம். | After that the shop may auction the jewel. | The same, in the summary, right after the last date has been said | [ ] |

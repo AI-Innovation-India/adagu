@@ -1,5 +1,5 @@
 {
- "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, so the app uses English.",
+ "note": "Translated from English by Sarvam mayura:v1. Not edited, and not checked by a native speaker. null failed the placeholder and digit check, or was read and says something wrong, so the app uses English.",
  "lines": {
   "hi": {
    "The interest so far is {AMOUNT}.": "अभी तक ब्याज {AMOUNT} रुपये है।",
@@ -60,7 +60,18 @@
    "This answer is about the letter on this screen.": "यह उत्तर इस स्क्रीन पर पत्र के बारे में है।",
    "This legal text is shown in its original language.": "यह कानूनी पाठ अपनी मूल भाषा में दिखाया गया है।",
    "Information, not legal advice.": "जानकारी, कानूनी सलाह नहीं।",
-   "This was translated by a machine, and no native speaker has checked it.": "यह एक मशीन द्वारा अनुवादित किया गया था और किसी मूल वक्ता ने इसे नहीं जाँचा है।"
+   "This was translated by a machine, and no native speaker has checked it.": "यह एक मशीन द्वारा अनुवादित किया गया था और किसी मूल वक्ता ने इसे नहीं जाँचा है।",
+   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": "यदि आप ऋण को वहाँ स्थानांतरित करते हैं, तो आपको अब से हर महीने {AMOUNT} कम ब्याज का भुगतान करना होगा।",
+   "If you move the loan there, you will pay {AMOUNT} more interest every month from now on.": "यदि आप ऋण को वहाँ स्थानांतरित करते हैं, तो आपको अब से प्रति माह {AMOUNT} अधिक ब्याज देना होगा।",
+   "If you move the loan there, the interest from now on is the same.": "यदि आप ऋण को वहाँ स्थानांतरित करते हैं, तो अब से ब्याज समान है।",
+   "This is for an interest rate of {RATE}, without adding any fees.": "यह {RATE} की ब्याज दर के लिए है, जिसमें कोई शुल्क नहीं जोड़ा गया है।",
+   "On the paper on this screen, the interest so far is {AMOUNT}.": "इस स्क्रीन पर कागज़ पर, अब तक का ब्याज {AMOUNT} है।",
+   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "यदि आपने उस ब्याज दर पर ऋण लिया होता, तो अब तक का ब्याज {AMOUNT} होता।",
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "भले ही आप अब किसी नए ऋणदाता के पास चले जाएँ, लेकिन यहाँ आपके द्वारा पहले से देय ब्याज कम नहीं होगा।",
+   "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "इस तुलना में प्रसंस्करण शुल्क, मूल्यांकन शुल्क और सोने को स्थानांतरित करने की लागत शामिल नहीं है।",
+   "Ask the new lender how much all their charges are.": "नए ऋणदाता से पूछें कि उनके सभी शुल्क क्या हैं।",
+   "This interest rate cannot be compared, because it is too low or too high.": "इस ब्याज दर की तुलना नहीं की जा सकती क्योंकि यह बहुत कम या बहुत अधिक है।",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "कृपया फिर से पूछें और बताएँ कि उस ब्याज दर की अवधि एक महीने की है या एक वर्ष की।"
   },
   "te": {
    "The interest so far is {AMOUNT}.": "ఇప్పటి వరకు వడ్డీ {AMOUNT} రూపాయలు.",
@@ -121,7 +132,18 @@
    "This answer is about the letter on this screen.": "ఈ సమాధానం ఈ స్క్రీన్‌లోని లేఖ గురించి.",
    "This legal text is shown in its original language.": "ఈ చట్టపరమైన పాఠ్యం దాని అసలు భాషలో చూపబడింది.",
    "Information, not legal advice.": "సమాచారం, చట్టపరమైన సలహా కాదు.",
-   "This was translated by a machine, and no native speaker has checked it.": "ఇది యంత్రంతో అనువదించబడింది, మరియు ఏ స్థానిక వక్త దానిని తనిఖీ చేయలేదు."
+   "This was translated by a machine, and no native speaker has checked it.": "ఇది యంత్రంతో అనువదించబడింది, మరియు ఏ స్థానిక వక్త దానిని తనిఖీ చేయలేదు.",
+   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": "మీరు రుణాన్ని అక్కడికి మార్చుకుంటే, అప్పటి నుండి ప్రతి నెలా {AMOUNT} తక్కువ వడ్డీని చెల్లించాల్సి ఉంటుంది.",
+   "If you move the loan there, you will pay {AMOUNT} more interest every month from now on.": "మీరు రుణాన్ని అక్కడికి మార్చినట్లయితే, అప్పటి నుండి ప్రతి నెలా {AMOUNT} ఎక్కువ వడ్డీని చెల్లించాల్సి ఉంటుంది.",
+   "If you move the loan there, the interest from now on is the same.": "మీరు రుణాన్ని అక్కడికి మార్చినట్లయితే, అప్పటి నుండి వడ్డీ ఒకే విధంగా ఉంటుంది.",
+   "This is for an interest rate of {RATE}, without adding any fees.": "ఇది ఎటువంటి రుసుములను జోడించకుండా, {RATE} వడ్డీ రేటుకు.",
+   "On the paper on this screen, the interest so far is {AMOUNT}.": "ఈ స్క్రీన్ మీద ఉన్న కాగితంపై ఇప్పటి వరకు వడ్డీ {AMOUNT}.",
+   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "మీరు ఆ వడ్డీ రేటుతో అప్పు తీసుకుంటే, ఇప్పటి వరకు వడ్డీ {AMOUNT} ఉంటుంది.",
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": null,
+   "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ఈ పోలికలో ప్రాసెసింగ్ రుసుములు, విలువ నిర్ణయ రుసుములు మరియు బంగారాన్ని తరలించే ఖర్చు చేర్చబడలేదు.",
+   "Ask the new lender how much all their charges are.": "కొత్త రుణదాత వారి అన్ని ఛార్జీలు ఎంత అని అడగండి.",
+   "This interest rate cannot be compared, because it is too low or too high.": "ఈ వడ్డీ రేటును పోల్చలేము, ఎందుకంటే ఇది చాలా తక్కువగా లేదా చాలా ఎక్కువగా ఉంటుంది.",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "దయచేసి మళ్ళీ అడగండి మరియు ఆ వడ్డీ రేటు ఒక నెల లేదా ఒక సంవత్సరానికి అని చెప్పండి."
   },
   "kn": {
    "The interest so far is {AMOUNT}.": "ಇಲ್ಲಿಯವರೆಗಿನ ಬಡ್ಡಿಯನ್ನು {AMOUNT} ರೂಪಾಯಿಗಳು.",
@@ -182,7 +204,18 @@
    "This answer is about the letter on this screen.": "ಈ ಉತ್ತರವು ಈ ಪರದೆಯ ಮೇಲಿನ ಪತ್ರದ ಬಗ್ಗೆ ಆಗಿದೆ.",
    "This legal text is shown in its original language.": "ಈ ಕಾನೂನು ಪಠ್ಯವನ್ನು ಅದರ ಮೂಲ ಭಾಷೆಯಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.",
    "Information, not legal advice.": "ಮಾಹಿತಿ, ಕಾನೂನು ಸಲಹೆ ಅಲ್ಲ.",
-   "This was translated by a machine, and no native speaker has checked it.": "ಇದನ್ನು ಯಂತ್ರದಿಂದ ಅನುವಾದಿಸಲಾಯಿತು, ಮತ್ತು ಯಾವುದೇ ಸ್ಥಳೀಯ ಭಾಷಿಕರು ಇದನ್ನು ಪರಿಶೀಲಿಸಿಲ್ಲ."
+   "This was translated by a machine, and no native speaker has checked it.": "ಇದನ್ನು ಯಂತ್ರದಿಂದ ಅನುವಾದಿಸಲಾಯಿತು, ಮತ್ತು ಯಾವುದೇ ಸ್ಥಳೀಯ ಭಾಷಿಕರು ಇದನ್ನು ಪರಿಶೀಲಿಸಿಲ್ಲ.",
+   "If you move the loan there, you will pay {AMOUNT} less interest every month from now on.": "ನೀವು ಸಾಲವನ್ನು ಅಲ್ಲಿಗೆ ವರ್ಗಾಯಿಸಿದರೆ, ಇಂದಿನಿಂದ ಪ್ರತಿ ತಿಂಗಳು {AMOUNT} ಕಡಿಮೆ ಬಡ್ಡಿ ಪಾವತಿಸಬೇಕಾಗುತ್ತದೆ.",
+   "If you move the loan there, you will pay {AMOUNT} more interest every month from now on.": "ನೀವು ಸಾಲವನ್ನು ಅಲ್ಲಿಗೆ ವರ್ಗಾಯಿಸಿದರೆ, ಇಂದಿನಿಂದ ಪ್ರತಿ ತಿಂಗಳು {AMOUNT} ಹೆಚ್ಚು ಬಡ್ಡಿಯನ್ನು ಪಾವತಿಸಬೇಕಾಗುತ್ತದೆ.",
+   "If you move the loan there, the interest from now on is the same.": "ನೀವು ಸಾಲವನ್ನು ಅಲ್ಲಿಗೆ ವರ್ಗಾಯಿಸಿದರೆ, ಇಂದಿನಿಂದ ಬಡ್ಡಿ ಒಂದೇ ಆಗಿರುತ್ತದೆ.",
+   "This is for an interest rate of {RATE}, without adding any fees.": "ಇದು ಯಾವುದೇ ಶುಲ್ಕವನ್ನು ಸೇರಿಸದೆಯೇ, {RATE} ಬಡ್ಡಿ ದರಕ್ಕೆ ಆಗಿದೆ.",
+   "On the paper on this screen, the interest so far is {AMOUNT}.": "ಈ ಪರದೆಯ ಮೇಲಿನ ಕಾಗದದ ಮೇಲೆ, ಇಲ್ಲಿಯವರೆಗಿನ ಬಡ್ಡಿಯು {AMOUNT} ಆಗಿದೆ.",
+   "If you had borrowed at that interest rate, the interest so far would have been {AMOUNT}.": "ನೀವು ಆ ಬಡ್ಡಿ ದರದಲ್ಲಿ ಸಾಲ ಪಡೆದಿದ್ದರೆ, ಇಲ್ಲಿಯವರೆಗಿನ ಬಡ್ಡಿಯನ್ನು {AMOUNT} ಎಂದು ಹೊಂದಿರುತ್ತಿತ್ತು.",
+   "Even if you change to a new lender now, the interest you already owe here will not become less.": "ನೀವು ಈಗ ಹೊಸ ಸಾಲದಾತನಿಗೆ ಬದಲಾದರೂ, ನೀವು ಈಗಾಗಲೇ ಪಾವತಿಸಬೇಕಾಗಿರುವ ಬಡ್ಡಿಯು ಕಡಿಮೆಯಾಗುವುದಿಲ್ಲ.",
+   "This comparison does not include processing fees, valuation charges and the cost of moving the gold.": "ಈ ಹೋಲಿಕೆಯಲ್ಲಿ ಸಂಸ್ಕರಣಾ ಶುಲ್ಕ, ಮೌಲ್ಯಮಾಪನ ಶುಲ್ಕ ಮತ್ತು ಚಿನ್ನವನ್ನು ಸ್ಥಳಾಂತರಿಸುವ ವೆಚ್ಚವನ್ನು ಒಳಗೊಂಡಿಲ್ಲ.",
+   "Ask the new lender how much all their charges are.": "ಹೊಸ ಸಾಲದಾತನನ್ನು ಆತನ ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಎಷ್ಟು ಎಂದು ಕೇಳಿ.",
+   "This interest rate cannot be compared, because it is too low or too high.": "ಈ ಬಡ್ಡಿ ದರವನ್ನು ಹೋಲಿಸಲಾಗುವುದಿಲ್ಲ, ಏಕೆಂದರೆ ಇದು ತುಂಬಾ ಕಡಿಮೆ ಅಥವಾ ತುಂಬಾ ಹೆಚ್ಚಾಗಿದೆ.",
+   "Please ask again and say whether that interest rate is for a month or for a year.": "ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಕೇಳಿ ಮತ್ತು ಆ ಬಡ್ಡಿ ದರವು ಒಂದು ತಿಂಗಳಿಗೆ ಅಥವಾ ಒಂದು ವರ್ಷಕ್ಕೆ ಎಂಬುದನ್ನ ತಿಳಿಸಿ."
   }
  }
 }

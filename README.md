@@ -29,11 +29,11 @@ A few questions are answered by rule (`lib/app/by_rule.ts`), without asking the 
 
 ## Comparing a rate
 
-On any result you can type a rate you were quoted elsewhere, per month or per year. `lib/rules/compare.ts` works out simple interest on the same principal for the same days, with a year as 365 days and a monthly rate counted 12 times, and shows the difference from what your document charges. It takes 0.1% to 60% a year, or the same per month, and shows no figure for anything else. No rate is suggested and no bank is named. The typed rate is not saved and does not leave the phone.
+On any result you can type a rate you were quoted elsewhere, per month or per year. `lib/rules/compare.ts` first shows what a month's interest would be from now on: a twelfth of a year's interest on the same principal, at the document's current rate and at the quoted one. A smaller line compares the interest so far. That is counted the way the document counts it: by the month on a ticket that charges by the month, by the day on a letter. It takes 0.1% to 60% a year, or the same per month, and shows no figure for anything else. No rate is suggested and no bank is named. The typed rate is not saved and does not leave the phone.
 
-The comparison leaves out processing fees, valuation charges and the cost of moving the gold, and the screen says so. It also says that moving the loan now does not reduce interest already owed. Many pawn tickets charge by the month while the comparison counts days, so part of a difference can come from that; the screen says this too.
+The comparison leaves out processing fees, valuation charges and the cost of moving the gold, and the screen says so. It also says that moving the loan now does not reduce interest already owed. It uses the letter's rate today, which may rise later.
 
-A question such as "bank-la 9% na evvalavu?" is answered the same way by rule (`lib/app/compare_question.ts`), on the phone. A typed one is not sent anywhere. A spoken one goes to Saaras to become text, and if you press Listen, the answer's sentence, rate included, is sent to be spoken. If the question does not say per month or per year and the rate could be either, the app asks. These answers are not translated yet: with Hindi, Telugu or Kannada chosen, they are in English.
+A question such as "bank-la 9% na evvalavu?" is answered the same way by rule (`lib/app/compare_question.ts`), on the phone. A typed one is not sent anywhere. A spoken one goes to Saaras to become text, and if you press Listen, the answer's sentence, rate included, is sent to be spoken. If the question does not say per month or per year and the rate could be either, the app asks. With Telugu chosen, a comparison is in English, because the machine translation of one sentence said the opposite.
 
 Sample L3 has one made-up rate, labelled as an example.
 
@@ -44,7 +44,7 @@ Sample L3 has one made-up rate, labelled as an example.
 - **Those answers are machine translated and not reviewed by a native speaker.** The app says so under each one. We read them ourselves and reworded the English where a translation was clearly wrong, but that is not a native speaker's check, and some sentences still sound stiff.
 - Law rows are for Tamil Nadu only. They are never translated: with another answer language, the Act or Rule is quoted in its original English with its source, and one line in the chosen language says so.
 
-Every answer is built from 59 fixed English sentences with placeholders (`lib/rules/lines_en.ts`). Mayura translated them ahead of time, and the results are kept unedited in `data/translations.json`, so choosing a language makes no translation call, and no amount, name or question is ever sent to be translated. Code then fills in the figures. If a placeholder is missing, or a digit or an untranslated word has come in, the whole answer is shown in English and the reason is logged. That check cannot tell whether a translation is a good one.
+Every answer is built from 70 fixed English sentences with placeholders (`lib/rules/lines_en.ts`). Mayura translated them ahead of time, and the results are kept unedited in `data/translations.json`, so choosing a language makes no translation call, and no amount, name or question is ever sent to be translated. Code then fills in the figures. If a placeholder is missing, or a digit or an untranslated word has come in, the whole answer is shown in English and the reason is logged. That check cannot tell whether a translation is a good one. One Telugu sentence that passed it said the opposite of the English, so it is withheld.
 
 Samples T1, T2 and L1 have a saved voice for the summary in each language. Other sample answers are shown in the language without one.
 

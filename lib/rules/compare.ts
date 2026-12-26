@@ -1,12 +1,13 @@
 /**
- * What this loan's days would have cost at a rate the person was quoted elsewhere. Simple interest on the
- * same principal for the same days, a year taken as 365 days. The rate is the person's own: none is suggested.
+ * This loan at a rate the person was quoted elsewhere: a month's interest from now on, and what the time so
+ * far would have cost. Simple interest on the same principal. The rate is the person's own: none is suggested.
  */
 import type { Result } from "../app/result";
 import { COMPARE, UNIT } from "../app/strings";
 import type { Answer } from "./answer";
 import { annualRate, formatRupees, interestPaise, type Rate } from "./interest";
 import type { RateUnit } from "./normalise";
+import { pawnInterest } from "./pawn";
 import { spokenPercent, spokenText } from "./tamil_numbers";
 import { clean } from "./text";
 import { line as en, type Line } from "./translated";
@@ -28,50 +29,58 @@ export function quotedRate(text: string, unit: RateUnit): Rate | null {
 
 export interface Comparison {
   quote: Rate;
+  /** One month's interest from now on, a twelfth of a year's: at the rate this document charges now, and at the quoted one. */
+  monthHerePaise: number;
+  monthTherePaise: number;
+  /** monthHerePaise - monthTherePaise. Below zero when this document is cheaper. */
+  monthDifferencePaise: number;
   days: number;
-  /** Interest for these days at the quoted rate. */
-  therePaise: number;
-  /** Interest this document charges for them. */
+  /** Interest so far on this document. */
   herePaise: number;
-  /** herePaise - therePaise, so the three always add up on screen. Below zero when this document is cheaper. */
+  /** The same time at the quoted rate, counted the way this document counts: by the month or by the day. */
+  therePaise: number;
   differencePaise: number;
-  /** This ticket charges by the month, and the comparison counts days. */
-  byMonth: boolean;
 }
 
-/** Null on the day the loan was taken, when there is nothing to compare yet. */
-export function compareRate({ facts, interest }: Result, quote: Rate): Comparison | null {
-  const days = interest.daysElapsed;
-  if (days === 0) return null;
-  const therePaise = interestPaise(facts.principalPaise, annualRate(quote)!, days, 365);
+export function compareRate(result: Result, quote: Rate): Comparison {
+  const { facts, interest, asOf } = result;
+  const { principalPaise, startDate } = facts;
+  const month = (rate: Rate) => interestPaise(principalPaise, annualRate(rate)!, 1, 12);
+  const [monthHerePaise, monthTherePaise] = [month(result.kind === "pawn_ticket" ? result.facts : result.facts.slabs[result.interest.slabIndex]!), month(quote)];
+  let therePaise: number;
+  if (result.kind === "pawn_ticket") {
+    const there = pawnInterest({ principalPaise, pawnDate: startDate, asOf, convention: result.facts.convention, ...quote });
+    if (!there.ok) throw new Error(there.problem); // this ticket's own interest was worked out from the same facts
+    therePaise = there.interestPaise;
+  } else therePaise = interestPaise(principalPaise, annualRate(quote)!, interest.daysElapsed, 365);
   return {
-    quote, days, therePaise, herePaise: interest.interestPaise, differencePaise: interest.interestPaise - therePaise,
-    byMonth: "monthsCharged" in interest && interest.monthsCharged !== null,
+    quote, monthHerePaise, monthTherePaise, monthDifferencePaise: monthHerePaise - monthTherePaise,
+    days: interest.daysElapsed, herePaise: interest.interestPaise, therePaise, differencePaise: interest.interestPaise - therePaise,
   };
 }
 
-/** The comparison as an answer to a question. Our own sentences, never a model's. */
+export const wayOf = ({ monthDifferencePaise: d }: Comparison) => (d > 0 ? "less" : d < 0 ? "more" : "same");
+
+/** The comparison as an answer to a question. Our own sentences, never a model's. The first two carry the answer. */
 export function comparisonAnswer(result: Result, quote: Rate, onScreen = ""): Answer {
   const c = compareRate(result, quote);
-  if (!c) return plainAnswer(COMPARE.noDays.ta, [en("compareNoDays")]);
-  const way = c.differencePaise > 0 ? "less" : c.differencePaise < 0 ? "more" : "same";
+  const [way, ticket] = [wayOf(c), result.kind === "pawn_ticket"] as const;
+  const month = Math.abs(c.monthDifferencePaise);
   const text = [
-    `${onScreen}{RATE} வட்டி என்றால், இதே ${c.days} ${c.days === 1 ? "நாளுக்கு" : "நாட்களுக்கு"} வட்டி ${formatRupees(c.therePaise)}.`,
-    `இந்த${result.kind === "pawn_ticket" ? "ச் சீட்டின்படி" : "க் கடிதத்தின்படி"} வட்டி ${formatRupees(c.herePaise)}.`,
-    way === "same" ? "இரண்டும் ஒன்றே." : `அங்கே ${formatRupees(Math.abs(c.differencePaise))} ${way === "less" ? "குறைவு" : "அதிகம்"}.`,
-    ...(c.byMonth ? [COMPARE.byMonth.ta] : []), COMPARE.owedStays.ta, COMPARE.leavesOut.ta, COMPARE.askLender.ta,
+    onScreen + COMPARE[way].ta.replace("{amount}", formatRupees(month)), COMPARE.atRate.ta,
+    ...(c.days > 0 ? [COMPARE[ticket ? "soFarTicket" : "soFarLetter"].ta.replace("{here}", formatRupees(c.herePaise)).replace("{there}", formatRupees(c.therePaise)), COMPARE.owedStays.ta] : []),
+    COMPARE.leavesOut.ta, COMPARE.askLender.ta,
   ].join(" ");
   const unit = UNIT[quote.unit].ta;
-  const difference = { AMOUNT: Math.abs(c.differencePaise) };
   return {
     laws: [],
-    shown: text.replace("{RATE}", `${unit} ${quote.rate}%`),
-    spoken: spokenText(text).replace("{RATE}", `${unit} ${spokenPercent(quote.rate)}`),
+    shown: text.replace("{rate}", `${unit} ${quote.rate}%`),
+    spoken: spokenText(text).replace("{rate}", `${unit} ${spokenPercent(quote.rate)}`),
     lines: [
-      ...(onScreen ? [en(result.kind === "pawn_ticket" ? "onScreenTicket" : "onScreenLetter")] : []),
-      en("compareRate", { RATE: quote }), en("compareThere", { DAYS: c.days, AMOUNT: c.therePaise }), en("compareHere", { AMOUNT: c.herePaise }),
-      way === "same" ? en("compareSame") : en(way === "less" ? "compareLess" : "compareMore", difference),
-      ...(c.byMonth ? [en("compareByMonth")] : []), en("compareOwedStays"), en("compareLeavesOut"), en("compareAskLender"),
+      ...(onScreen ? [en(ticket ? "onScreenTicket" : "onScreenLetter")] : []),
+      way === "same" ? en("compareSame") : en(way === "less" ? "compareLess" : "compareMore", { AMOUNT: month }), en("compareRate", { RATE: quote }),
+      ...(c.days > 0 ? [en("compareHere", { AMOUNT: c.herePaise }), en("compareThere", { AMOUNT: c.therePaise }), en("compareOwedStays")] : []),
+      en("compareLeavesOut"), en("compareAskLender"),
     ],
   };
 }

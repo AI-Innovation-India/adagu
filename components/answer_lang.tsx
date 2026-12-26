@@ -51,6 +51,12 @@ export function AnswerLangPicker() {
   );
 }
 
+/** The first two sentences carry an answer. Anything after them is a caution, and is styled smaller. */
+export function Sentences({ text }: { text: string }) {
+  const all = text.split(/(?<=[.!?।])\s+/u);
+  return all.length <= 2 ? text : <>{all.slice(0, 2).join(" ")} <span className="rest">{all.slice(2).join(" ")}</span></>;
+}
+
 /** An answer in a translated language, with any law row in its original words, and its voice. */
 export function OtherAnswer({ to, lines, laws, about, auto, live }: { to: TranslatedLang; lines: readonly Line[]; laws: readonly LawRow[]; about?: string; auto?: boolean; live?: boolean }) {
   const { t } = useLang();
@@ -64,10 +70,10 @@ export function OtherAnswer({ to, lines, laws, about, auto, live }: { to: Transl
   const canSpeak = live ? !demoOnly : voice ? Boolean(voice[spoken]) : true;
   return (
     <>
-      {text && <p lang={text.lang} className="words">{text.shown}</p>}
+      {text && <p lang={text.lang} className="words"><Sentences text={text.shown} /></p>}
       {laws.map((row) => <div key={row.id} className="law"><blockquote lang="en">{row.quote}</blockquote><LawSource row={row} /></div>)}
       {note && <p lang={note.lang} className="law-note">{note.shown}</p>}
-      {text?.fellBack && <p className="notice">{t(text.fellBack.endsWith(": missing") ? T.notTranslated : T.translationFailed)}</p>}
+      {text?.fellBack && <p className="notice">{t(T.translationFailed)}</p>}
       {canSpeak ? <PlayButton key={spoken} text={spoken} lang={lang} about={about} auto={auto} live={live} /> : <p className="hint">{t(T.noVoiceInLang)}</p>}
       {text && !text.fellBack && <p className="hint machine"><span lang={machine.lang}>{machine.shown}</span> {t(T.machineTranslated)}</p>}
     </>

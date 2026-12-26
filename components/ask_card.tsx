@@ -7,7 +7,7 @@ import type { Result } from "../lib/app/result";
 import { ASK_PROBLEM, fill, NOT_TOLD, T } from "../lib/app/strings";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import { answerFrom, notToldLines, type Answer } from "../lib/rules/answer";
-import { OtherAnswer, useAnswerLang } from "./answer_lang";
+import { OtherAnswer, Sentences, useAnswerLang } from "./answer_lang";
 import { useLang } from "./lang";
 import { Law } from "./law";
 import { PlayButton, stopVoice } from "./play_button";
@@ -44,7 +44,7 @@ function AnswerView({ kind, answer, auto, live }: { kind: Result["kind"]; answer
   return (
     <>
       {answer === null && <><p className="words">{t(NOT_TOLD[kind])}</p><p>{t(T.askCan)}</p></>}
-      {answer?.shown && <p lang="ta" className="words">{words(answer.shown)}</p>}
+      {answer?.shown && <p lang="ta" className="words"><Sentences text={words(answer.shown)} /></p>}
       {answer?.laws.map((row) => <Law key={row.id} row={row} />)}
       <PlayButton text={words(answerSpeech(kind, answer), "spoken")} about={t(T.askTitle)} auto={auto} live={live} />
     </>

@@ -20,7 +20,7 @@ export function ExplainCard({ result, speak = false }: { result: Result; speak?:
     const { lines, law } = summaryLines(result)!;
     return (
       <section className="explain">
-        <h2>{t(T.explain)}</h2>
+        <h2>{t(T.explainOther)}</h2>
         <OtherAnswer to={answerLang} lines={lines} laws={law ? [law] : []} auto={auto} />
       </section>
     );

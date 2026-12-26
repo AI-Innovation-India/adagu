@@ -8,7 +8,7 @@ import { ResultView } from "../components/result_view";
 import voiceOther from "../data/samples/demo/voice_other.json";
 import { savedQuestions } from "../lib/app/demo_questions";
 import { answerFrom, factsFor, notToldLines } from "../lib/rules/answer";
-import { summaryLines } from "../lib/rules/explanation";
+import { resultSummary, summaryLines } from "../lib/rules/explanation";
 import { LAWS } from "../lib/rules/laws";
 import { EN } from "../lib/rules/lines_en";
 import { answerIn, checkTranslation, line, SAVED, splitSentences, TRANSLATED, type Translations } from "../lib/rules/translated";
@@ -27,7 +27,9 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(
 
 describe("the check on a translation", () => {
   test("what Mayura really returned passes", () => {
-    for (const lang of TRANSLATED) for (const source of Object.values(EN)) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
+    // Withheld by hand: it said the opposite, which no placeholder check can see.
+    const withheld = (lang: string, source: string) => lang === "te" && source === EN.compareOwedStays;
+    for (const lang of TRANSLATED) for (const source of Object.values(EN)) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBe(withheld(lang, source) ? "missing" : null);
   });
   test.each([
     ["a lost placeholder", GOOD.replace("{AMOUNT}", ""), "lost_placeholder"],
@@ -124,6 +126,12 @@ describe("law rows", () => {
 });
 
 describe("answers and samples", () => {
+  test("T2's summary names its last date once, in every language", () => {
+    const { lines } = summaryLines(resultOf("T2"))!;
+    expect(resultSummary(resultOf("T2"), "shown")!.match(/2027/g)).toHaveLength(1);
+    expect(resultSummary(resultOf("T2"), "shown")).toMatch(/மீட்டுக்கொள்ளுங்கள். அதன் பிறகு கடை நகையை ஏலம் விடலாம்.$/u);
+    for (const lang of TRANSLATED) expect(answerIn(lang, lines).shown.match(/2027/g), lang).toHaveLength(1);
+  });
   test("every saved sample question has a translation, so trying one costs nothing", () => {
     for (const id of ["T1", "L1"]) for (const { reply } of savedQuestions(id)) for (const lang of TRANSLATED) {
       const lines = reply ? answerFrom(resultOf(id), reply).lines : notToldLines(resultOf(id).kind);
