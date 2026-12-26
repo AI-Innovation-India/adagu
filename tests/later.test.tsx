@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AnswerView } from "../components/ask_card";
 import { LangProvider } from "../components/lang";
+import { ResultView } from "../components/result_view";
 import { ask } from "../lib/app/ask";
 import { askBody } from "../lib/app/ask_body";
 import { confirmDraft, draftFromRead } from "../lib/app/draft";
@@ -15,7 +16,7 @@ import { factsFor, withoutRepeats } from "../lib/rules/answer";
 import { formatDate } from "../lib/rules/dates";
 import { formatRupees } from "../lib/rules/interest";
 import { laterAnswer, owedOn, rateChanges } from "../lib/rules/later";
-import { letterInterest } from "../lib/rules/letter";
+import { coversWholePeriod, letterInterest } from "../lib/rules/letter";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
 import { answerIn, SAVED } from "../lib/rules/translated";
 import { resultOf } from "../scripts/ask_check";
@@ -30,6 +31,7 @@ const on = (id: string, asOf: string, change = {}): Result => {
   if (!worked.ok) throw new Error(worked.problem);
   return worked.result;
 };
+/** As read again on 26 December 2026, with its term on not paying and its sentence on which days a rate covers. */
 const L1 = (change = {}) => on("L1", "2026-12-26", change) as LetterResult;
 /** Straight from the letter rule: principal 1,20,000 from 1 October 2026. */
 const owed = (asOf: string) => {
@@ -39,6 +41,7 @@ const owed = (asOf: string) => {
   return { interest: formatRupees(worked.interestPaise), total: formatRupees(worked.totalPaise) };
 };
 const paid = (asOf: string) => `${formatDate(asOf, "ta")} அன்று கட்டினால் வட்டி ${owed(asOf).interest}, மொத்தம் ${owed(asOf).total}.`;
+const WHOLE = (from: string, rate: string) => `${from}-க்குப் பிறகு கட்டினால், கடன் எடுத்த நாளிலிருந்தே முழுக் காலத்துக்கும் ஆண்டுக்கு ${rate}% வட்டி.`;
 const CLAUSE = "If the loan and interest are not paid by the maturity date, the lender may auction the ornaments after giving notice to the borrower at the address above.";
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -47,8 +50,7 @@ describe("the two questions asked aloud about L1 on 26 December 2026", () => {
   test("paying this week: today, this week, whether it closes, the last day of the rate, and the next rate", () => {
     const { shown, spoken, laws } = laterQuestion(THIS_WEEK, L1())!;
     expect(shown).toBe([
-      `இன்று மொத்தம் கட்ட வேண்டியது ${owed("2026-12-26").total}.`, paid("2026-12-27"), LATER.closes.ta, paid("2026-12-30"),
-      "31 டிசம்பர் 2026 முதல் வட்டி விகிதம் ஆண்டுக்கு 20% ஆக உயரும்.",
+      `இன்று மொத்தம் கட்ட வேண்டியது ${owed("2026-12-26").total}.`, paid("2026-12-27"), LATER.closes.ta, paid("2026-12-30"), WHOLE("30 டிசம்பர் 2026", "20"),
     ].join(" "));
     // 120000 x 16% x 86 / 365 = 4523.835, x 87 = 4576.438, x 90 = 4734.246
     for (const figure of ["₹1,24,523.84", "₹1,24,576.44", "₹1,24,734.25"]) expect(shown).toContain(figure);
@@ -57,13 +59,14 @@ describe("the two questions asked aloud about L1 on 26 December 2026", () => {
   });
   test("not paying for two months, until next year: what grows, the next rate, both amounts, the end, and what the letter says of it", () => {
     const say = (change: object) => laterQuestion(NEXT_YEAR, L1(change))!;
-    const start = [LATER.grows.ta, "31 டிசம்பர் 2026 முதல் வட்டி விகிதம் ஆண்டுக்கு 20% ஆக உயரும்.", paid("2027-02-26"), paid("2026-12-30"), "கடன் காலம் 1 அக்டோபர் 2027 அன்று முடியும்."].join(" ");
+    const start = [LATER.grows.ta, WHOLE("30 டிசம்பர் 2026", "20"), paid("2027-02-26"), paid("2026-12-30"), "கடன் காலம் 1 அக்டோபர் 2027 அன்று முடியும்."].join(" ");
     expect(start).toContain("₹1,29,731.51"); // 120000 x 20% x 148 / 365 = 9731.507
     expect(say({ defaultClause: null }).shown).toBe(`${start} ${LATER.notSaid.ta}`);
-    expect(say({}).shown).toBe(`${start} ${LATER.seeTerms.ta}`); // this reading was made before the term was asked for
-    const quoted = say({ defaultClause: CLAUSE });
+    expect(say({ defaultClause: undefined }).shown).toBe(`${start} ${LATER.seeTerms.ta}`); // such a reading was made before the term was asked for
+    const quoted = say({}); // what Sarvam read
+    expect(L1().facts.defaultClause).toBe(CLAUSE);
     expect(quoted.shown).toBe(`${start} கட்டாவிட்டால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: அறிவிப்பு கொடுத்த பிறகு நகையை ஏலம் விடலாம் (“${CLAUSE.slice(0, -1)}”).`);
-    for (const { spoken, laws } of [say({ defaultClause: null }), say({}), quoted]) {
+    for (const { spoken, laws } of [say({ defaultClause: null }), say({ defaultClause: undefined }), quoted]) {
       expect(spoken).toMatch(SPEAKABLE);
       expect(laws).toEqual([]);
     }
@@ -95,7 +98,7 @@ describe("the days a question names, on Saturday 26 December 2026", () => {
 
 describe("which questions", () => {
   test.each(["கட்டலைன்னா என்ன ஆகும்?", "கட்டாம விட்டா என்ன ஆகும்?", "வட்டி கட்ட முடியல, என்ன பிரச்சனை வரும்?", "What happens if I don't pay?", "3 மாசமா கட்டல, நகையை ஏலம் விடுவாங்களா?"])("not paying is never \"the letter does not say\": %s", (q) => {
-    for (const id of DOCUMENTS) expect(laterQuestion(q, resultOf(id))?.shown, id).toMatch(/கூடு|ஆகும்|உயரும்/u);
+    for (const id of DOCUMENTS) expect(laterQuestion(q, resultOf(id))?.shown, id).toMatch(/கூடு|ஆகும்|உயரும்|முழுக் காலத்துக்கும்/u);
   });
   test.each([
     "இன்னைக்கு மொத்தம் எவ்வளவு கட்டணும்?", "இந்த மாச வட்டி எவ்வளவு கட்டணும்?", "3 மாச வட்டி எவ்வளவு கட்டணும்?", "வட்டி மட்டும் அடுத்த மாசம் கட்டினா போதுமா?", "அடுத்த மாசம் ₹5000 கட்டினா?", "அடுத்த மாசம் பாதி கட்டினா?",
@@ -113,7 +116,7 @@ describe("the figures", () => {
     expect(rateChanges(L1()).map((c) => [c.starts, c.rate.rate, c.dearer])).toEqual([["2026-12-31", "20", true], ["2027-03-31", "24", true]]);
     const { shown } = laterQuestion("ஒரு வருஷம் கழிச்சு கட்டினா எவ்வளவு?", L1())!;
     expect(shown.startsWith(paid("2027-12-26"))).toBe(true);
-    for (const part of ["31 டிசம்பர் 2026 முதல் வட்டி விகிதம் ஆண்டுக்கு 20%", "31 மார்ச் 2027 முதல் வட்டி விகிதம் ஆண்டுக்கு 24%", "கடன் காலம் 1 அக்டோபர் 2027 அன்று முடியும்"]) expect(shown).toContain(part);
+    for (const part of [WHOLE("30 டிசம்பர் 2026", "20"), WHOLE("30 மார்ச் 2027", "24"), "கடன் காலம் 1 அக்டோபர் 2027 அன்று முடியும்"]) expect(shown).toContain(part);
     expect(laterQuestion("அடுத்த மாசம் கட்டினா எவ்வளவு?", L1())!.shown).not.toMatch(/24%|கடன் காலம்/u);
   });
   test("no rate is made up for a day past the letter's table", () => {
@@ -131,7 +134,7 @@ describe("the figures", () => {
   });
   test("how much more, when that is asked", () => expect(laterQuestion("இன்னும் ஒரு மாசம் கழிச்சு கட்டினா வட்டி எவ்வளவு கூடும்?", resultOf("T5"))!.shown).toContain("இது இன்றைவிட ₹569.63 அதிகம்."));
   test("no amount or rate is said twice, and every answer can be spoken, for every document, day and way of asking", () => {
-    const cases = DOCUMENTS.map(resultOf).concat(L1(), L1({ defaultClause: CLAUSE }), on("L1", "2026-12-30"), on("L1", "2027-10-05"), on("T1", "2027-01-17"), on("T2", "2027-01-09"));
+    const cases = DOCUMENTS.map(resultOf).concat(L1(), L1({ defaultClause: null, slabRule: null }), on("L1", "2026-12-30"), on("L1", "2027-10-05"), on("T1", "2027-01-17"), on("T2", "2027-01-09"));
     for (const result of cases) for (const names of ["", "இந்த வாரம்", "நாளைக்கு", "அடுத்த மாசம்", "2 மாசம்", "அடுத்த வருஷம்", "5 வருஷம்"]) for (const unpaid of [true, false]) for (const extra of [true, false]) {
       const dates = daysNamed(names, result.asOf)!;
       if (!unpaid && dates.length === 0) continue;
@@ -153,6 +156,37 @@ describe("the figures", () => {
   });
 });
 
+describe("which days the higher rate covers", () => {
+  const next = (slabRule: string | null | undefined) => laterQuestion("அடுத்த மாசம் கட்டினா எவ்வளவு?", L1({ slabRule }))!;
+  const PLAIN = "31 டிசம்பர் 2026 முதல் வட்டி விகிதம் ஆண்டுக்கு 20% ஆக உயரும்.";
+  test("L1's own sentence says the whole period, and the answer says so in Tamil and English", () => {
+    expect(L1().facts.slabRule).toBe("Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:");
+    const { shown, spoken, lines } = next(L1().facts.slabRule);
+    expect(shown).toContain(WHOLE("30 டிசம்பர் 2026", "20"));
+    expect(shown).not.toContain(PLAIN);
+    expect(spoken).toMatch(SPEAKABLE);
+    expect(answerIn("hi", lines, { ...SAVED, hi: {} }).shown).toContain("If you pay after 30 December 2026, the interest rate is 20% a year for the whole time, starting from the day you took the loan.");
+    for (const lang of ["hi", "te", "kn"] as const) expect(answerIn(lang, lines)).toMatchObject({ lang, fellBack: null });
+  });
+  test.each([
+    "The rate for the whole period is decided by the slab in which interest is paid; if interest is not paid within a slab, the next higher slab applies from the date of loan.",
+    "கீழ்க்கண்ட காலத்துக்குள் வட்டி செலுத்தினால், முழுக் காலத்துக்கும் குறைந்த விகிதம்", "குறிப்பிட்ட காலத்துக்குள் செலுத்தாவிட்டால், கடன் தேதியிலிருந்தே அடுத்த உயர் விகிதம் பொருந்தும்.",
+  ])("the whole period: %s", (rule) => expect(coversWholePeriod(rule)).toBe(true));
+  test.each([
+    "The higher rate applies only to the days after the slab ends.", "The higher rate shall not apply to the whole period.", "The new rate is charged for the remaining period only and not from the date of loan.",
+    "The increased rate is charged for days beyond 90 days.", "Interest is simple interest charged per day.", null, undefined,
+  ])("only new days, or it does not say, keeps the plain wording: %s", (rule) => {
+    expect(coversWholePeriod(rule)).toBe(false);
+    expect(next(rule).shown).toContain(PLAIN);
+  });
+  test("the card for the next slab says it in the app's language", () => {
+    const card = (initial: "ta" | "en", change = {}) => renderToStaticMarkup(<LangProvider initial={initial}><ResultView result={L1(change)} /></LangProvider>);
+    expect(card("ta")).toContain(WHOLE("30 டிசம்பர் 2026", "20"));
+    expect(card("en")).toContain("If you pay after 30 December 2026, the rate is 20% per year for the whole period, from the day you took the loan.");
+    expect(card("en", { slabRule: null })).not.toContain("for the whole period");
+  });
+});
+
 describe("the letter's own term on not paying", () => {
   const letter = (extra: object) => {
     const read = (value: string | null) => ({ value, source_text: value });
@@ -171,7 +205,7 @@ describe("the letter's own term on not paying", () => {
   });
   test("is not sent with a question", () => {
     const sent = JSON.stringify(askBody("மொத்தம்?", L1({ defaultClause: CLAUSE })));
-    expect(sent).not.toMatch(/auction|defaultClause/);
+    expect(sent).not.toMatch(/auction|defaultClause|whole period|slabRule/);
     expect(readQuestion(JSON.parse(sent))).not.toBeNull();
   });
   test("words it does not know are quoted, with no meaning given to them", () => {

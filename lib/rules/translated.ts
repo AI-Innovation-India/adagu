@@ -73,8 +73,8 @@ const WORDS: Record<TranslatedLang | "en", { months: readonly string[]; per: Rec
     per: { per_annum: "ವರ್ಷಕ್ಕೆ", per_month: "ತಿಂಗಳಿಗೆ" }, rupees: "ರೂಪಾಯಿ", paise: "ಪೈಸೆ", percent: (n) => `ಶೇಕಡಾ ${n}`,
   },
 };
-/** Mayura sometimes adds the word for rupees after an amount, or % after a rate. The value already says it. */
-const UNIT_AGAIN = /(\{RATE\})\s*%|(\{AMOUNT\})\s*(?:रुपये|रुपए|रुपयों|రూపాయలు|రూపాయల|ರೂಪಾಯಿಗಳು|ರೂಪಾಯಿ)(?![\p{L}\p{M}])/gu;
+/** Mayura sometimes adds the word for rupees after an amount, or for per cent after a rate. The value already says it. */
+const UNIT_AGAIN = /(\{RATE\})\s*(?:%|प्रतिशत(?![\p{L}\p{M}])|శాతం(?![\p{L}\p{M}]))|(\{AMOUNT\})\s*(?:रुपये|रुपए|रुपयों|రూపాయలు|రూపాయల|ರೂಪಾಯಿಗಳು|ರೂಪಾಯಿ)(?![\p{L}\p{M}])/gu;
 
 function value(name: string, values: Values, lang: TranslatedLang | "en", as: "shown" | "spoken"): string {
   const words = WORDS[lang];

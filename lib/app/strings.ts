@@ -37,6 +37,7 @@ export const FIELD: Record<string, Text> = {
   net_weight: { ta: "நிகர எடை", en: "Net weight" },
   period: { ta: "கடன் காலம் (இருந்தால்)", en: "Period of the loan (if printed)" },
   gold_price_clause: { ta: "தங்க விலை குறைந்தால் என்ன என்ற விதி (இருந்தால்)", en: "What it says if the gold price falls (if printed)" },
+  slab_rule: { ta: "வட்டி விகிதம் எந்த நாட்களுக்கு என்ற விதி (இருந்தால்)", en: "Which days a rate covers (if printed)" },
   default_clause: { ta: "கடன் கட்டாவிட்டால் என்ன என்ற விதி (இருந்தால்)", en: "What it says if the loan is not paid (if printed)" },
   day_limit: { ta: "எத்தனை நாளுக்குள்", en: "Paid within" },
 };
@@ -364,6 +365,8 @@ export const LATER = {
   closes: { ta: "ஆம், முழுத் தொகையையும் கட்டினால் அசலும் வட்டியும் முடிந்துவிடும்; வேறு கட்டணம் உண்டா என்று கேளுங்கள்.", en: "Yes, paying the full amount clears the loan amount and the interest. Ask whether there is any other charge." },
   grows: { ta: "கட்டாவிட்டால் வட்டி ஒவ்வொரு நாளும் கூடிக்கொண்டே போகும்.", en: "If you do not pay, the interest grows every day." },
   higher: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக உயரும்.", en: "From {DATE} the interest rate goes up to {RATE}." },
+  /** Only when the letter says that a new rate goes back to the loan date. */
+  whole: { ta: "{DATE}-க்குப் பிறகு கட்டினால், கடன் எடுத்த நாளிலிருந்தே முழுக் காலத்துக்கும் {RATE} வட்டி.", en: "If you pay after {DATE}, the rate is {RATE} for the whole period, from the day you took the loan." },
   other: { ta: "{DATE} முதல் வட்டி விகிதம் {RATE} ஆக மாறும்.", en: "From {DATE} the interest rate becomes {RATE}." },
   ends: { ta: "கடன் காலம் {DATE} அன்று முடியும்.", en: "The loan period ends on {DATE}." },
   ended: { ta: "கடன் காலம் {DATE} அன்று முடிந்துவிட்டது.", en: "The loan period ended on {DATE}." },

@@ -10,7 +10,7 @@ import type { Value } from "./explanation";
 import type { Text } from "./flags";
 import { annualRate, type Rate } from "./interest";
 import type { LawRow } from "./laws";
-import { letterInterest } from "./letter";
+import { coversWholePeriod, letterInterest } from "./letter";
 import { pawnInterest } from "./pawn";
 import { STEP_LINES } from "./templates_ta";
 import { line as en, type Line } from "./translated";
@@ -109,9 +109,13 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
 
   let laws: LawRow[] = [];
   if (result.kind === "gold_loan_letter") {
+    const whole = coversWholePeriod(result.facts.slabRule);
     /** The next new rate, and every other one that starts by the last day asked about. */
-    const changes = () => rateChanges(result).filter(({ starts }, i) => i === 0 || starts <= last).forEach(({ starts, rate: r, dearer }) =>
-      add(dearer ? LATER.higher : LATER.other, { DATE: date(starts), RATE: rate(r) }, en(dearer ? "higherRate" : "nextRate", { DATE: starts }), en("thatRate", { RATE: r })));
+    const changes = () => rateChanges(result).filter(({ starts }, i) => i === 0 || starts <= last).forEach(({ starts, rate: r, dearer }) => {
+      const before = addDays(starts, -1);
+      if (whole && dearer) return add(LATER.whole, { DATE: date(before), RATE: rate(r) }, en("wholePeriodRate", { DATE: before, RATE: r }));
+      add(dearer ? LATER.higher : LATER.other, { DATE: date(starts), RATE: rate(r) }, en(dearer ? "higherRate" : "nextRate", { DATE: starts }), en("thatRate", { RATE: r }));
+    });
     if (unpaid) {
       add(LATER.grows, {}, en("growsDaily"));
       changes();

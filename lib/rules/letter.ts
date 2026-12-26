@@ -87,6 +87,11 @@ export function letterInterest(input: LetterInput): RuleResult<LetterInterest> {
   };
 }
 
+const WHOLE = /\b(?:whole|entire|full)\s+(?:loan\s+)?(?:period|tenure|term)\b|\bfrom the (?:date|day) of (?:the )?(?:loan|disbursement)|முழு\S*\s+(?:கடன்\s+)?கால|கடன்\s+(?:வாங்கிய\s+|எடுத்த\s+)?(?:தேதி|நா)\S*\s*(?:இருந்|முதல்)|கடன்\s+தேதியிலிருந்/iu;
+const NEW_DAYS_ONLY = /\bnot\s+(?:be\s+)?(?:appl\w*|charged)\s+(?:to|for|on|from)\s+the\s+(?:whole|entire|full|date|day)|\bonly\s+(?:to|for|on)\s+(?:the\s+)?(?:\w+\s+)?days\b|\b(?:remaining|subsequent|additional|extra|further)\s+(?:days|period)|\bdays\s+(?:after|beyond)|(?:கூடுதல்|மீதி|பிந்தைய|அடுத்த)\s*நாட்/iu;
+/** True only when the letter's own sentence says that a rate covers every day from the loan date. */
+export const coversWholePeriod = (rule: string | null | undefined) => Boolean(rule && WHOLE.test(rule) && !NEW_DAYS_ONLY.test(rule));
+
 export interface Maturity {
   date: string;
   /** Negative once it has passed. */

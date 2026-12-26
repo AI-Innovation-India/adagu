@@ -45,6 +45,7 @@ export interface GoldLoanLetter {
   period: ReadField;
   gold_price_clause: ReadField;
   default_clause: ReadField;
+  slab_rule: ReadField;
   rate_slabs: LetterSlab[];
 }
 
@@ -98,6 +99,8 @@ export const DEFINITIONS: Record<DocumentKind, Definition> = {
         "The full printed sentence that says what happens if the price or value of gold falls, such as paying the difference or giving more gold. Null if no sentence says this",
       default_clause:
         "The full printed sentence that says what happens if the loan or the interest is not paid by the end of the loan period, such as an auction of the ornaments. Null if no sentence says this",
+      slab_rule:
+        "The full printed sentence that says which days a rate in the table covers, such as the whole period from the loan date, or only the days after a limit. Often just above the table. Null if no sentence says this",
     },
     list: {
       name: "rate_slabs",

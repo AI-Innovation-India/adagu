@@ -25,15 +25,15 @@ const broken = (text: string | null): Translations => ({ ...SAVED, hi: { ...SAVE
 beforeEach(() => { vi.spyOn(console, "info").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-/** Written after the last run of scripts/translate_lines.ts, which costs credit. An answer with one of these is in English until it runs again. */
-const WAITING = (["sameAmount", "moreThanNow", "noRateThen", "clearsLoan", "askOtherCharges", "letterSilent", "seeTerms", "defaultAuction", "defaultOther"] as const).map((key) => EN[key] as string);
+/** Read and set aside: the Hindi said that the extra amount is itself more than the total. Answers with it are in English. */
+const SET_ASIDE = { hi: [EN.moreThanNow as string], te: [], kn: [] } satisfies Record<string, string[]> as Record<string, string[]>;
 
 describe("the check on a translation", () => {
-  test("only the sentences known to be waiting have no translation", () => {
-    for (const lang of TRANSLATED) expect(Object.values(EN).filter((source) => !(source in SAVED[lang])), lang).toEqual(WAITING);
+  test("every sentence has a translation, but for one that was read and set aside", () => {
+    for (const lang of TRANSLATED) expect(Object.values(EN).filter((source) => !SAVED[lang][source]), lang).toEqual(SET_ASIDE[lang]);
   });
   test("what Mayura really returned passes", () => {
-    for (const lang of TRANSLATED) for (const source of Object.values(EN).filter((s) => !WAITING.includes(s))) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
+    for (const lang of TRANSLATED) for (const source of Object.values(EN).filter((s) => !SET_ASIDE[lang]!.includes(s))) expect(checkTranslation(source, SAVED[lang][source], lang), `${lang}: ${source}`).toBeNull();
   });
   test.each([
     ["a lost placeholder", GOOD.replace("{AMOUNT}", ""), "lost_placeholder"],
@@ -51,6 +51,7 @@ describe("the check on a translation", () => {
   ])("%s is refused", (_, text, fault) => expect(checkTranslation(PAY_BY, text, "hi")).toBe(fault));
   test("a unit that Mayura repeats is allowed, and not shown twice", () => {
     expect(checkTranslation(EN.rateNow, "ब्याज दर {RATE}% है।", "hi")).toBeNull();
+    expect(answerIn("hi", [line("wholePeriodRate", { DATE: "2026-12-30", RATE: { rate: "20", unit: "per_annum" } })]).shown).toMatch(/सालाना 20% है।$/u);
     const saved = { ...SAVED, hi: { ...SAVED.hi, [EN.rateNow]: "ब्याज दर {RATE}% है।", [EN.interest]: "ब्याज {AMOUNT} रुपये है।" } };
     expect(answerIn("hi", [line("rateNow", { RATE: { rate: "16", unit: "per_annum" } }), line("interest", { AMOUNT: 447123 })], saved).shown).toBe("ब्याज दर सालाना 16% है। ब्याज ₹4,471.23 है।");
   });

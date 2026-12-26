@@ -28,13 +28,13 @@ Samples show what Sarvam really returned for our synthetic documents, saved earl
 | Bulbul | Speaks the answer | [lib/sarvam/tts.ts](lib/sarvam/tts.ts) |
 | Mayura | Translated our fixed sentences, ahead of time | [lib/sarvam/translate.ts](lib/sarvam/translate.ts) |
 
-**Mayura is never called by the live app.** Every translated answer is built from 79 fixed sentences: 68 for results and questions, 11 for the rate comparison. Nine of them, about paying later, are not translated yet, so an answer that needs one is shown in English. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). So no user's data is sent to be translated, and code puts the exact figures in afterwards.
+**Mayura is never called by the live app.** Every translated answer is built from 80 fixed sentences: 69 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). One Hindi sentence came back misleading and was set aside, so a Hindi answer that needs it is shown in English. So no user's data is sent to be translated, and code puts the exact figures in afterwards.
 
 Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/sarvam-calls.md).
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 636 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 648 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 

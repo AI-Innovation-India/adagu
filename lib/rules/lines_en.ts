@@ -68,6 +68,7 @@ export const EN = {
   // Paying on another day, or not paying.
   sameAmount: "If you pay on {DATE}, the amount is the same.",
   moreThanNow: "That is {AMOUNT} more than the amount now.",
+  wholePeriodRate: "If you pay after {DATE}, the interest rate is {RATE} for the whole time, starting from the day you took the loan.",
   noRateThen: "The letter gives no interest rate for {DATE}.",
   clearsLoan: "If you pay the full amount, the loan amount and the interest are both cleared.",
   askOtherCharges: "Ask whether there is any other charge.",

@@ -2,11 +2,12 @@
 import type { ReactNode } from "react";
 import type { SavedQuestion } from "../lib/app/demo_questions";
 import type { LetterResult, Result, TicketResult } from "../lib/app/result";
-import { CONVENTION, fill, KIND, T, UNIT } from "../lib/app/strings";
+import { CONVENTION, fill, KIND, LATER, T, UNIT } from "../lib/app/strings";
 import { formatDate } from "../lib/rules/dates";
 import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation";
 import { formatRupees, type Rate } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
+import { coversWholePeriod } from "../lib/rules/letter";
 import type { NextStep } from "../lib/rules/next_step";
 import { AnswerLangPicker, AnswerLangProvider } from "./answer_lang";
 import { AskCard } from "./ask_card";
@@ -85,12 +86,14 @@ function Waiting({ step, asOf }: { step: NextStep; asOf: string }) {
   );
 }
 
-function NextSlab({ result: { interest: { next }, asOf } }: { result: LetterResult }) {
+function NextSlab({ result: { interest: { next, slabIndex }, facts, asOf } }: { result: LetterResult }) {
   const { t, lang } = useLang();
   if (!next) return <p className="note">{t(T.lastSlab)}</p>;
+  const newRate = facts.slabs[slabIndex + 1]!;
   return (
     <Figure id="next-slab" label={t(T.nextSlab)} value={formatDate(next.starts, lang)} asOf={asOf} className={`date ${next.daysUntil <= 30 ? "close" : ""}`}>
       <p className="count">{next.daysUntil === 1 ? t(T.startsTomorrow) : fill(t(T.startsIn), { n: next.daysUntil })}</p>
+      {next.dearer && coversWholePeriod(facts.slabRule) && <p>{fill(t(LATER.whole), { DATE: formatDate(next.payBy, lang), RATE: lang === "ta" ? `${UNIT[newRate.unit].ta} ${newRate.rate}%` : `${newRate.rate}% ${UNIT[newRate.unit].en.toLowerCase()}` })}</p>}
     </Figure>
   );
 }

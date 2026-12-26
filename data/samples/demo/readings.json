@@ -1,5 +1,5 @@
 {
- "note": "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, the others are photos. Not edited.",
+ "note": "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, read again later that day with two more questions; the others are photos. Not edited.",
  "documents": {
   "T1": {
    "shop": {
@@ -342,15 +342,15 @@
    },
    "loan_no": {
     "value": "GL/TEST/2026/04418",
-    "source_text": "Loan No | GL/TEST/2026/04418"
+    "source_text": "Name | K. Vasanthi | Loan No | GL/TEST/2026/04418"
    },
    "loan_date": {
     "value": "01/10/2026",
-    "source_text": "Date | 01/10/2026"
+    "source_text": "Customer ID | PG-TEST-000123 | Date | 01/10/2026"
    },
    "principal": {
     "value": "Rs. 1,20,000.00",
-    "source_text": "Loan Amount | Rs. 1,20,000.00"
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 1,20,000.00"
    },
    "processing_fee": {
     "value": "0",
@@ -358,11 +358,19 @@
    },
    "period": {
     "value": "12 months",
-    "source_text": "Period of loan | 12 months"
+    "source_text": "Period of loan | 12 months | Loan Amount | Rs. 1,20,000.00"
    },
    "gold_price_clause": {
     "value": "The lender may recall the loan earlier if the value of the gold falls below the margin required.",
     "source_text": "1. The loan is repayable on or before the maturity date. The lender may recall the loan earlier if the value of the gold falls below the margin required."
+   },
+   "default_clause": {
+    "value": "If the loan and interest are not paid by the maturity date, the lender may auction the ornaments after giving notice to the borrower at the address above.",
+    "source_text": "3. If the loan and interest are not paid by the maturity date, the lender may auction the ornaments after giving notice to the borrower at the address above. Any surplus after recovering dues will be paid to the borrower."
+   },
+   "slab_rule": {
+    "value": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:",
+    "source_text": "Rate of interest is 24% p.a. However, a lower rate applies to the whole period if interest is paid within the periods below:"
    },
    "rate_slabs": [
     {
