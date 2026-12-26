@@ -190,11 +190,13 @@ html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .top.home .brand { font-size: 1.9rem; line-height: 1.2; }
 .top.home .brand span { font-size: 1.35rem; }
 main.home > * + * { margin-top: 2.6rem; }
-.hero { display: grid; gap: .8rem; }
-.hero h1 { font-size: 1.3rem; line-height: 1.4; margin-bottom: .4rem; }
+.hero { display: grid; gap: .7rem; }
+.hero h1 { font-size: 1.25rem; line-height: 1.35; margin-bottom: .2rem; }
+/* The Tamil pitch is longer, so the example below still fits the first screen of a phone. */
+.hero h1 > :lang(ta):not(.other) { font-size: 1.08rem; line-height: 1.4; }
 .hero .other { display: block; font-weight: 400; }
-.hero h1 .other { font-size: 1rem; line-height: 1.45; margin-top: .5rem; color: var(--soft); }
-.two { flex-direction: column; min-height: 4.4rem; font-size: 1.3rem; }
+.hero h1 .other { font-size: .95rem; line-height: 1.4; margin-top: .35rem; color: var(--soft); }
+.two { flex-direction: column; min-height: 4rem; padding-block: .3rem; font-size: 1.25rem; }
 .two .other { font-size: .95rem; }
 .second { color: var(--green); background: var(--paper); }
 .mine > * + * { margin-top: 1rem; }
@@ -233,7 +235,7 @@ main.home > * + * { margin-top: 2.6rem; }
 /* The home page's example, and the page for an address that leads nowhere. */
 .example-card { display: block; padding: .8rem; color: inherit; text-decoration: none; }
 .example-card .tag { display: inline-block; padding: 0 .6rem; font-size: .9rem; font-weight: 700; background: var(--amber); border: 1px solid var(--amber-line); border-radius: 6px; }
-.example-card .as-of { font-size: .85rem; }
+.example-card .as-of { font-size: .8rem; }
 .example-card dl { display: flex; align-items: flex-end; gap: .5rem; }
 .example-card dl div + div::before { content: "→" / ""; float: left; margin: 1.25rem .5rem 0 0; line-height: 1.4rem; }
 .example-card dt { font-size: .85rem; color: var(--soft); }
