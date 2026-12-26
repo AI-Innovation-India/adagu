@@ -22,7 +22,7 @@ const AUDIO = "private/m07-audio";
 const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")) as { documents: Record<string, any> };
 const m00 = read("m00_photographed_extract");
 const letters = read("letters_extract");
-/** The samples' readings, and L1full: the whole page of L1, with the terms its photo cuts off. */
+/** The samples' readings, and L1photo: a photo of L1 that cuts off the terms. */
 const documents: Record<string, any> = { ...m00.documents, ...letters.documents };
 
 export function resultOf(id: string): Result {

@@ -1,5 +1,5 @@
 /**
- * Makes data/samples/demo/: the saved readings, smaller copies of the photos, and the voice for
+ * Makes data/samples/demo/: the saved readings, smaller copies of the photos (for L1, the whole page), and the voice for
  * every text a demo screen can speak. Audio for unchanged words is kept. Uses Sarvam credits for the voice, and needs ffmpeg.
  * Run `npm run samples` afterwards to list the photos in the manifest.
  */
@@ -13,12 +13,14 @@ const DIR = "data/samples/demo";
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents as Record<string, unknown>;
-  const { L1full: _whole, ...letters } = read("letters_extract"); // the samples show the photos
+  const { L1photo: _photo, ...letters } = read("letters_extract");
   const documents = { ...read("m00_photographed_extract"), ...letters };
-  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic photos: the tickets in M00, the letters on 2026-12-26. Not edited.", documents }, null, 1) + "\n");
+  writeFileSync(`${DIR}/readings.json`, JSON.stringify({ note: "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, the others are photos. Not edited.", documents }, null, 1) + "\n");
   for (const id of Object.keys(documents)) {
     for (const name of id.startsWith("T") ? [`${id}_front`, `${id}_back`] : [id]) {
-      await sharp(`data/samples/photos/${name}.jpg`).resize({ width: 1400, height: 1400, fit: "inside" }).jpeg({ quality: 72 }).toFile(`${DIR}/${name}.jpg`);
+      // L1's photo cuts off the terms, so its sample is the whole page, at the size the app sends, to keep the small print clear.
+      const [from, size, quality] = name === "L1" ? ["testset/images/L1_letter.png", 1700, 80] : [`photos/${name}.jpg`, 1400, 72];
+      await sharp(`data/samples/${from}`).resize({ width: size, height: size, fit: "inside" }).jpeg({ quality }).toFile(`${DIR}/${name}.jpg`);
     }
   }
   const { demoTexts } = await import("./demo_texts"); // needs readings.json

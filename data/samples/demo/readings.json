@@ -1,5 +1,5 @@
 {
- "note": "What Sarvam Extract returned for the synthetic photos: the tickets in M00, the letters on 2026-12-26. Not edited.",
+ "note": "What Sarvam Extract returned for the synthetic documents: the tickets in M00, the letters on 2026-12-26. L1 is the whole page, the others are photos. Not edited.",
  "documents": {
   "T1": {
    "shop": {
@@ -361,8 +361,8 @@
     "source_text": "Period of loan | 12 months"
    },
    "gold_price_clause": {
-    "value": null,
-    "source_text": null
+    "value": "The lender may recall the loan earlier if the value of the gold falls below the margin required.",
+    "source_text": "1. The loan is repayable on or before the maturity date. The lender may recall the loan earlier if the value of the gold falls below the margin required."
    },
    "rate_slabs": [
     {

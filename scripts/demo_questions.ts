@@ -1,7 +1,8 @@
 /**
  * Makes data/samples/demo/questions.json: the saved questions on samples T1 and L1, answered through
  * the app's own /api/ask, with the answers spoken by the public voice. Uses Sarvam credits: one voice
- * call and up to two chat calls a question. Needs ffmpeg. Stops, writing nothing, if an answer is not the expected one.
+ * call and up to two chat calls a question. Name a sample, as in `npm run demo:questions -- L1`, to redo
+ * only that one. Needs ffmpeg. Stops, writing nothing, if an answer is not the expected one.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,13 +29,16 @@ const ASKED: Record<string, { ta: string; en: string; want: string[] }[]> = {
     { ta: "எந்தத் தேதிக்குள்ள கட்டினா பணம் மிச்சமாகும்? எவ்வளவு?", en: "By what date must I pay to save money, and how much?", want: ["SAVING"] },
     { ta: "இப்போ எனக்கு எத்தனை சதவீதம் வட்டி போடுறாங்க?", en: "What per cent interest are they charging me now?", want: ["RATE"] },
     { ta: "இன்னைக்கு தங்கம் விலை என்ன?", en: "What is the price of gold today?", want: [] },
+    { ta: "தங்கம் விலை குறைஞ்சா என்ன ஆகும்?", en: "What happens if the gold price falls?", want: ["GOLD_PRICE_CLAUSE"] },
   ],
 };
 
 async function main() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   let visitor = 0;
-  const jobs = Object.entries(ASKED).flatMap(([id, list]) => list.map((q, i) => ({ id, q, audio: `${id}_question${i + 1}.m4a` })));
+  const only = process.argv[2];
+  if (only && !ASKED[only]) throw new Error(`no saved questions for ${only}`);
+  const jobs = Object.entries(ASKED).filter(([id]) => !only || id === only).flatMap(([id, list]) => list.map((q, i) => ({ id, q, audio: `${id}_question${i + 1}.m4a` })));
   const answered = await Promise.all(jobs.map(async ({ id, q, audio }) => {
     const result = resultOf(id);
     const response = await askRoute(new Request("http://localhost/", { method: "POST", body: JSON.stringify(askBody(q.ta, result)), headers: { "x-real-ip": `demo-${visitor++}` } }));
@@ -47,13 +51,14 @@ async function main() {
   }));
   // Only once every answer is right, so no voice call is wasted.
   // Audio already saved for the same words is kept.
-  const before = Object.values(JSON.parse(readFileSync(`${DIR}/questions.json`, "utf8")).documents as Record<string, SavedQuestion[]>).flat();
+  const kept = JSON.parse(readFileSync(`${DIR}/questions.json`, "utf8")).documents as Record<string, SavedQuestion[]>;
+  const before = Object.values(kept).flat();
   const changed = answered.filter(({ saved }) => !before.some((b) => b.audio === saved.audio && b.spoken === saved.spoken) || !existsSync(`${DIR}/${saved.audio}`));
   await Promise.all(changed.map(async ({ saved }) => {
     const mp3 = await speakPublic(saved.spoken);
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${saved.audio}`], { input: mp3 });
   }));
-  const documents = Object.fromEntries(Object.keys(ASKED).map((id) => [id, answered.filter((a) => a.id === id).map((a) => a.saved)]));
+  const documents = Object.fromEntries(Object.keys(ASKED).map((id) => [id, only && id !== only ? kept[id] : answered.filter((a) => a.id === id).map((a) => a.saved)]));
   writeFileSync(`${DIR}/questions.json`, JSON.stringify({ note: `Answers given through /api/ask, not edited. Sarvam-105B chose the facts or law, or a rule in our code did. Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, documents }, null, 1) + "\n");
   console.log(`${answered.length} questions saved, ${changed.length} voice calls`);
   for (const { id, saved } of answered) console.log(id, saved.ta, "=>", saved.shown);

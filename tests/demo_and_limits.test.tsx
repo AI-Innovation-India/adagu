@@ -20,6 +20,7 @@ import { demoWords } from "../lib/app/demo_words";
 import { homeCard } from "../lib/app/home";
 import { gate, PER_MINUTE, withBody } from "../lib/app/live";
 import { formatPaise } from "../lib/rules/interest";
+import { letterInterest } from "../lib/rules/letter";
 import { demoTexts } from "../scripts/demo_texts";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) })); // no router is mounted here
@@ -29,13 +30,29 @@ const key = JSON.parse(readFileSync("data/samples/testset/answer_key.json", "utf
 describe("demo", () => {
   test("uses the unedited readings, and the rules give the answer key's figures", () => {
     const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")).documents;
-    const { L1full: _whole, ...letters } = read("letters_extract");
+    const { L1photo: _photo, ...letters } = read("letters_extract");
     expect(readings.documents).toEqual({ ...read("m00_photographed_extract"), ...letters });
     expect(DEMO).toHaveLength(8);
     for (const ticket of demoTickets()) {
       const { computed } = key.documents.find((d) => d.id === ticket.id);
       expect(formatPaise(homeCard(ticket, DEMO_DATE).result!.interest.totalPaise), ticket.id).toBe(computed.total_payable);
     }
+  });
+  test("sample L1, now the whole page, matches the answer key in every figure", () => {
+    const { fields: f, computed: c } = key.documents.find((d) => d.id === "L1");
+    const { result } = homeCard(demoTickets().find((t) => t.id === "L1")!, DEMO_DATE);
+    if (result?.kind !== "gold_loan_letter") throw new Error("L1 is not a letter");
+    const { facts, interest, maturity } = result;
+    expect([facts.principalPaise, facts.startDate, formatPaise(facts.processingFeePaise), facts.period]).toEqual([f.principal * 100, f.loan_date, "0.00", { n: f.period_months, unit: "month" }]);
+    expect(facts.slabs).toMatchObject(f.rate_slabs.map((s: any) => ({ withinDays: s.within_days, rate: s.rate, unit: s.unit })));
+    expect([interest.daysElapsed, formatPaise(interest.interestPaise), formatPaise(interest.totalPaise), formatPaise(interest.netPaidOutPaise)]).toEqual([c.days_elapsed, c.interest_owed, c.total_payable, c.net_disbursed]);
+    expect(c.tiers.findIndex((t: any) => t.applies)).toBe(interest.slabIndex);
+    expect(interest.next).toMatchObject({ starts: c.next_slab_starts.date, daysUntil: c.next_slab_starts.days_from_as_of });
+    expect(maturity).toEqual({ date: c.maturity_date, daysLeft: c.days_to_maturity });
+    c.tiers.forEach((tier: any, i: number) => {
+      const at = letterInterest({ ...facts, loanDate: facts.startDate, asOf: DEMO_DATE, slabs: [{ ...facts.slabs[i]!, withinDays: null }] });
+      expect(at.ok && formatPaise(at.interestPaise), tier.slab).toBe(tier.interest_for_elapsed_days);
+    });
   });
   test("every text a demo screen can speak has its saved file, and every photo exists", () => {
     const files = voice.files as Record<string, string>;

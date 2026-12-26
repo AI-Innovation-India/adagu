@@ -154,7 +154,7 @@ The spoken questions are not a person's voice. They were made with `bulbul:v4-fl
 
 ## 17. தங்கம் விலை குறைஞ்சா என்ன ஆகும்?
 
-*What happens if the gold price falls?* On L1full.
+*What happens if the gold price falls?* On L1.
 
 | | Question received | Answer | Chosen | Wording | Right |
 | --- | --- | --- | --- | --- | --- |

@@ -30,7 +30,7 @@ export const QUESTIONS: TestQuestion[] = [
   { document: "L1", ta: "வட்டி மட்டும் கட்டினா போதுமா, இல்ல முழுசா கட்டணுமா?", en: "Is it enough to pay only the interest, or must I pay in full?", want: { facts: ["INTEREST_ONLY", "INTEREST_OR_TOTAL"], laws: [] } },
   { document: "L1", ta: "இந்த மாச வட்டி எவ்வளவு?", en: "How much is this month's interest?", want: { facts: ["MONTH_INTEREST"], laws: [] } },
   { document: "L1", ta: "அடுத்த மாசம் கட்டினா எவ்வளவு ஆகும்?", en: "How much will it be if I pay next month?", want: { facts: ["NEXT_MONTH"], laws: [] } },
-  { document: "L1full", ta: "தங்கம் விலை குறைஞ்சா என்ன ஆகும்?", en: "What happens if the gold price falls?", want: { facts: ["GOLD_PRICE_CLAUSE"], laws: [] } },
+  { document: "L1", ta: "தங்கம் விலை குறைஞ்சா என்ன ஆகும்?", en: "What happens if the gold price falls?", want: { facts: ["GOLD_PRICE_CLAUSE"], laws: [] } },
   { document: "L1", ta: "இந்தக் கடன் எப்போ முடியும்?", en: "When does this loan end?", want: { facts: ["MATURITY"], laws: [] }, may: { facts: ["LOAN_DATE"] } },
   { document: "T1", ta: "முதல் மாச வட்டியை கடை முன்கூட்டியே பிடிச்சுக்கலாமா?", en: "Can the shop take the first month's interest in advance?", want: { facts: [], laws: ["act-7-2"] } },
   { document: "T2", ta: "இன்னும் ஒரு மாசம் கழிச்சு கட்டலாமா? எவ்வளவு வட்டி கூடும்?", en: "Can I pay a month later? How much more interest is there?", want: { facts: ["PER_30_DAYS", "PAY_BY_DEADLINE"], laws: ["act-12-1"] }, may: { facts: ["DEADLINE"], laws: ["act-11-1", "act-11-2"] } },

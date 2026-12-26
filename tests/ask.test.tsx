@@ -9,7 +9,7 @@ import { ResultView } from "../components/result_view";
 import { DemoFrame, SiteProvider } from "../components/site";
 import { READ_BUTTON } from "../lib/app/strings";
 import { MAX_SECONDS } from "../lib/app/ask";
-import { askBody } from "../lib/app/ask_body";
+import { CLAUSE_KEPT, askBody } from "../lib/app/ask_body";
 import { readQuestion } from "../lib/app/question";
 import { resultFor, type Result } from "../lib/app/result";
 import { namesLoan, whoseTicket } from "../lib/app/whose";
@@ -32,7 +32,7 @@ const at = (result: Result, asOf: string, change = {}) => {
 const SPEAKABLE = /^[\p{Script=Tamil}\s.,;:!?'"“”‘’()-]+$/u; // as in /api/speak
 const plain = (amount: string) => amount.replace(/[₹,]/g, "");
 /** Every document today, and the pawn ticket and letter cases the samples do not show. */
-const results = () => [...DOCUMENTS.map(resultOf), resultOf("L1full"), at(resultOf("T2"), "2027-01-09"), at(resultOf("L1"), "2026-12-30"), at(resultOf("T1"), "2027-01-17"), at(resultOf("T1"), "2026-12-25", { agreedMonths: 24 })];
+const results = () => [...DOCUMENTS.map(resultOf), resultOf("L1photo"), at(resultOf("T2"), "2027-01-09"), at(resultOf("L1"), "2026-12-30"), at(resultOf("T1"), "2027-01-17"), at(resultOf("T1"), "2026-12-25", { agreedMonths: 24 })];
 
 describe("facts", () => {
   test("amounts match the answer key", () => {
@@ -174,15 +174,15 @@ describe("answers chosen by rule", () => {
   });
   test("a fall in the gold price: the letter's own clause, or that it does not say", () => {
     const q = "தங்கம் விலை குறைஞ்சா என்ன ஆகும்?";
-    expect(say("L1full", q)).toBe("தங்க விலை குறைந்தால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: கடன் காலம் முடியும் முன்பே பணத்தைத் திருப்பிக் கேட்கலாம் (“The lender may recall the loan earlier if the value of the gold falls below the margin required”).");
-    expect(rule("L1", q)).toBe("not_told"); // its photo cuts the terms off
+    expect(say("L1", q)).toBe("தங்க விலை குறைந்தால் என்ன என்று உங்கள் கடிதம் சொல்கிறது: கடன் காலம் முடியும் முன்பே பணத்தைத் திருப்பிக் கேட்கலாம் (“The lender may recall the loan earlier if the value of the gold falls below the margin required”).");
+    expect(rule("L1photo", q)).toBe("not_told"); // its photo cuts the terms off
     const clause = (text: string) => factsFor(at(resultOf("L1"), "2026-12-25", { goldPriceClause: text })).GOLD_PRICE_CLAUSE!.values.CLAUSE!;
     expect(clause("The borrower shall give additional gold.").spoken).toBe("வித்தியாசத்தைக் கட்டவோ கூடுதல் நகை தரவோ கேட்கலாம்");
     for (const odd of ["The lender shall not recall the loan.", "See branch.", "The lender may recall the loan or ask for additional gold."]) expect(clause(odd).spoken, odd).toBe("அதைத் திரையில் படிக்கலாம்");
-    expect(rule("L1full", "இன்னைக்கு தங்கம் விலை என்ன?")).toBeNull();
+    expect(rule("L1", "இன்னைக்கு தங்கம் விலை என்ன?")).toBeNull();
   });
   test("the clause's words stay on the phone", () => {
-    const sent = JSON.stringify(askBody("தங்கம் விலை குறைஞ்சா?", resultOf("L1full")));
+    const sent = JSON.stringify(askBody("தங்கம் விலை குறைஞ்சா?", resultOf("L1")));
     expect(sent).not.toContain("recall");
     expect(factsFor(readQuestion(JSON.parse(sent))!.result).GOLD_PRICE_CLAUSE).toBeDefined();
   });
@@ -202,7 +202,9 @@ describe("what the phone sends", () => {
       const sent = JSON.stringify(askBody("கேள்வி", result));
       expect(result.facts.name && sent.includes(result.facts.name)).toBe(false);
       expect(Boolean(result.facts.number && sent.includes(result.facts.number))).toBe(false);
-      expect(factsFor(readQuestion(JSON.parse(sent))!.result), id).toEqual(factsFor(result));
+      // A letter's gold price clause stays on the phone, so the server knows only that there is one.
+      const known = id === "L1" ? at(result, result.asOf, { goldPriceClause: CLAUSE_KEPT }) : result;
+      expect(factsFor(readQuestion(JSON.parse(sent))!.result), id).toEqual(factsFor(known));
     }
   });
   test.each<[string, (b: any) => unknown]>([
@@ -367,11 +369,11 @@ describe("the question box", () => {
     expect(html(view)).not.toContain(SAVED);
     expect(html(view, true)).not.toContain("<h2>கேள்வி கேளுங்கள்</h2>");
   });
-  test("on samples, T1 has 4 and L1 has 3 saved examples, labelled, and every sample has a typed box labelled live", () => {
+  test("on samples, T1 and L1 have 4 saved examples, labelled, and every sample has a typed box labelled live", () => {
     for (const id of DOCUMENTS) {
       const page = demo(id);
       expect(page, id).toContain(LIVE);
-      expect(page.split("<details").length - 1, id).toBe(({ T1: 4, L1: 3 } as Record<string, number>)[id] ?? 0);
+      expect(page.split("<details").length - 1, id).toBe(({ T1: 4, L1: 4 } as Record<string, number>)[id] ?? 0);
       expect(page.includes(SAVED), id).toBe(["T1", "L1"].includes(id));
     }
   });
@@ -397,6 +399,7 @@ describe("the question box", () => {
       expect([answer.shown, ...answer.laws.map((r) => r.plain_ta)].filter(Boolean).join(" ")).toBe(q.shown);
       expect(answer.spoken).toBe(q.spoken);
     }
+    expect(savedQuestions("L1").at(-1)!.reply!.facts).toEqual(["GOLD_PRICE_CLAUSE"]);
     expect(savedQuestions("T1").some((q) => q.shown.includes("₹47,812.50"))).toBe(true);
   });
   test("after the sample's amount is edited, saved answers with old figures are left out", () => {
