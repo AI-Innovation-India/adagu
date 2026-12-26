@@ -5,7 +5,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import letters from "../tests/fixtures/letters_extract.json";
 import { POST as askRoute } from "../app/api/ask/route";
 import { POST as listenRoute } from "../app/api/listen/route";
 import { askBody } from "../lib/app/ask_body";
@@ -19,7 +18,10 @@ import { QUESTIONS, type TestQuestion } from "./ask_questions";
 
 const AS_OF = "2026-12-25";
 const AUDIO = "private/m07-audio";
-const m00 = JSON.parse(readFileSync("tests/fixtures/m00_photographed_extract.json", "utf8")) as { documents: Record<string, any> };
+// Read when it runs, not imported: Vercel type checks this file without the tests folder.
+const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8")) as { documents: Record<string, any> };
+const m00 = read("m00_photographed_extract");
+const letters = read("letters_extract");
 /** The samples' readings, and L1full: the whole page of L1, with the terms its photo cuts off. */
 const documents: Record<string, any> = { ...m00.documents, ...letters.documents };
 
