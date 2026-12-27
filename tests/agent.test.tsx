@@ -1,0 +1,171 @@
+/** The voice agent: what its quote tool answers, who may call it, and the session proxy that keeps the key here. */
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { Home } from "../components/home";
+import { LangProvider } from "../components/lang";
+import { SiteProvider } from "../components/site";
+import { exampleFigures } from "../lib/app/example";
+import { TALK, TALK_PROBLEM } from "../lib/app/strings";
+import { problemOf } from "../lib/app/talk";
+import { agentQuote, ASK_AGAIN } from "../lib/rules/agent_quote";
+import { spokenRupees } from "../lib/rules/tamil_numbers";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({}) }));
+vi.mock("@vercel/functions", () => ({ getCache: () => ({ get: async () => null, set: async () => {} }) }));
+
+const TODAY = "2026-12-25";
+const ASKED = { principal: 50_000, pawn_date: "2026-03-10", rate: 12, rate_period: "year" };
+const TAIL = "இது ஒரு மதிப்பீடு மட்டும். கடையின் விதிகள் மாறலாம். உங்கள் சீட்டை adagu-வில் ஸ்கேன் செய்யுங்கள்.";
+
+describe("the quote", () => {
+  test("repeats the four details, then the interest and total, then says it is an estimate", () => {
+    // By hand: 10 March to 25 December is 290 days. 50,000 x 0.12 x 290 / 365 = 4,767.12.
+    expect(agentQuote(ASKED, TODAY)).toEqual({
+      figures: { days: 290, interestPaise: 476_712, totalPaise: 5_476_712 },
+      answer: `ஐம்பதாயிரம் ரூபாய், வருஷத்துக்கு பன்னிரண்டு சதவீதம், மார்ச் பத்து 2026 முதல். இன்று வரை வட்டி ${spokenRupees(476_712)}. இன்று கட்ட வேண்டிய மொத்தம் ${spokenRupees(5_476_712)}. ${TAIL}`,
+    });
+  });
+  test("1% a month is 12% a year, and is said as a month", () => {
+    const monthly = agentQuote({ ...ASKED, rate: 1, rate_period: "month" }, TODAY);
+    expect(monthly.figures).toEqual(agentQuote(ASKED, TODAY).figures);
+    expect(monthly.answer).toContain("மாசத்துக்கு ஒரு சதவீதம்");
+    expect(agentQuote({ ...ASKED, rate: 2 }, TODAY).figures!.interestPaise * 12).toBeCloseTo(agentQuote({ ...ASKED, rate: 2, rate_period: "month" }, TODAY).figures!.interestPaise, -2);
+  });
+  test("40,000 and 50,000 are told apart, in the figures and in words", () => {
+    const less = agentQuote({ ...ASKED, principal: 40_000 }, TODAY);
+    expect(less.figures).toEqual({ days: 290, interestPaise: 381_370, totalPaise: 4_381_370 }); // 40,000 x 0.12 x 290 / 365 = 3,813.698...
+    expect(less.answer.startsWith("நாற்பதாயிரம் ரூபாய்,")).toBe(true);
+  });
+  test("a decimal rate is exact, and a loan taken today owes nothing yet", () => {
+    expect(agentQuote({ ...ASKED, rate: 1.25, rate_period: "month" }, TODAY).figures!.interestPaise).toBe(595_890); // 50,000 x 0.15 x 290 / 365 = 5,958.904
+    expect(agentQuote({ ...ASKED, pawn_date: TODAY }, TODAY).figures).toEqual({ days: 0, interestPaise: 0, totalPaise: 5_000_000 });
+  });
+  test.each([[0.1, "month"], [5, "month"], [1, "year"], [60, "year"]])("%s a %s is accepted", (rate, rate_period) => expect(agentQuote({ ...ASKED, rate, rate_period }, TODAY).figures).not.toBeNull());
+  test.each([[0.09, "month"], [5.01, "month"], [12, "month"], [0.9, "year"], [60.5, "year"], [0, "year"], [-2, "month"], [Number.NaN, "year"], [1e-7, "month"]])("%s a %s: check the rate", (rate, rate_period) =>
+    expect(agentQuote({ ...ASKED, rate, rate_period }, TODAY)).toEqual({ answer: "தயவுசெய்து வட்டி விகிதத்தை சரிபார்க்கவும்", figures: null }));
+  test.each([
+    ["principal", 999, "principalRange"], ["principal", 1_00_00_001, "principalRange"], ["principal", "50000", "principal"], ["principal", 5000.5, "principal"],
+    ["pawn_date", "2026-12-26", "dateFuture"], ["pawn_date", "1999-12-31", "dateOld"], ["pawn_date", "10/03/2026", "date"], ["pawn_date", "2026-02-30", "date"],
+    ["rate", "12", "rate"], ["rate_period", "week", "period"],
+  ] as const)("%s %s is asked again", (field, value, why) => expect(agentQuote({ ...ASKED, [field]: value }, TODAY)).toEqual({ answer: ASK_AGAIN[why], figures: null }));
+  test.each([["principal", "principal"], ["pawn_date", "date"], ["rate", "rate"], ["rate_period", "period"]] as const)("without %s it asks, and assumes nothing", (field, why) => {
+    const { [field]: _, ...rest } = ASKED;
+    expect(agentQuote(rest, TODAY)).toEqual({ answer: ASK_AGAIN[why], figures: null });
+    expect(agentQuote({ ...ASKED, [field]: null }, TODAY).answer).toBe(ASK_AGAIN[why]);
+  });
+  test("no body at all asks for the amount", () => { for (const body of [null, undefined, "x", []]) expect(agentQuote(body, TODAY).answer).toBe(ASK_AGAIN.principal); });
+});
+
+let logged: string[];
+let visitors = 0;
+beforeEach(() => {
+  logged = [];
+  vi.resetModules();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T10:00:00Z`) });
+  vi.stubEnv("DEMO_ONLY", ""); vi.stubEnv("AGENT_DAILY_MINUTES", "");
+  for (const l of ["info", "log", "warn", "error"] as const) vi.spyOn(console, l).mockImplementation((...a) => void logged.push(a.join(" ")));
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe("POST /api/agent/quote", () => {
+  const TOKEN = "made-up-token";
+  beforeEach(() => vi.stubEnv("AGENT_TOOL_TOKEN", TOKEN));
+  const call = async (authorization: string | null, body: unknown = ASKED, who = `agent-${visitors++}`) =>
+    (await import("../app/api/agent/quote/route")).POST(new Request("http://localhost/", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "x-real-ip": who, ...(authorization !== null && { authorization }) } }));
+
+  test("answers with the sentence and nothing else, and logs none of it", async () => {
+    const response = await call(`Bearer ${TOKEN}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ answer: agentQuote(ASKED, TODAY).answer });
+    expect(logged).toHaveLength(1);
+    expect(JSON.parse(logged[0]!)).toMatchObject({ route: "agent_quote", error: null });
+    expect(logged[0]).not.toMatch(/50000|2026|year|ரூபாய்|made-up/);
+  });
+  test.each([["no token", null], ["a wrong token", "Bearer nope"], ["the token without Bearer", TOKEN], ["an empty one", "Bearer "]])("%s is refused, with no figure", async (_, sent) => {
+    const response = await call(sent);
+    expect([response.status, await response.json()]).toEqual([401, { error: "unauthorized" }]);
+  });
+  test("with no token set on the server, everything is refused", async () => {
+    vi.stubEnv("AGENT_TOOL_TOKEN", "");
+    for (const sent of [null, "Bearer ", "Bearer undefined"]) expect((await call(sent)).status).toBe(401);
+  });
+  test("a bad detail is a sentence to speak, not an error", async () => {
+    for (const [body, answer] of [[{ ...ASKED, rate: 99 }, ASK_AGAIN.rateRange], ["not json", ASK_AGAIN.principal], ["x".repeat(2_000), ASK_AGAIN.principal]] as const) {
+      const response = await call(`Bearer ${TOKEN}`, body);
+      expect([response.status, await response.json()]).toEqual([200, { answer }]);
+    }
+  });
+  test("slows down one address, wrong tokens included", async () => {
+    const all: number[] = [];
+    for (let i = 0; i < 31; i++) all.push((await call("Bearer nope", ASKED, "one")).status);
+    expect([all[29], all[30]]).toEqual([401, 429]);
+  });
+});
+
+describe("GET /api/agent/session", () => {
+  const KEY = "made-up-agent-key";
+  let asked: { url: string; key: string | null }[];
+  let answer: () => Response;
+  beforeEach(() => {
+    asked = [];
+    answer = () => Response.json({ url: "wss://apps.sarvam.ai/ws?sig=abc", reference_id: "r1", extra: "x" });
+    for (const [name, value] of [["SARVAM_AGENT_API_KEY", KEY], ["SARVAM_ORG_ID", "our-org"], ["SARVAM_WORKSPACE_ID", "our-space"], ["SARVAM_AGENT_ID", "our-agent"]] as const) vi.stubEnv(name, value);
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { asked.push({ url, key: new Headers(init.headers).get("x-api-key") }); return answer(); });
+  });
+  const call = async (headers: Record<string, string> = {}, who = `talker-${visitors++}`) =>
+    (await import("../app/api/agent/session/[...path]/route")).GET(new Request("http://localhost/api/agent/session/orgs/other/workspaces/other/apps/other/url", { headers: { "x-real-ip": who, ...headers } }));
+
+  test("reaches only our agent, and sends back the address without the key", async () => {
+    const response = await call();
+    const text = await response.text();
+    expect([response.status, JSON.parse(text)]).toEqual([200, { url: "wss://apps.sarvam.ai/ws?sig=abc", reference_id: "r1" }]);
+    expect(asked).toEqual([{ url: "https://apps.sarvam.ai/api/app-runtime/orgs/our-org/workspaces/our-space/apps/our-agent/url?interaction_type=call", key: KEY }]);
+    expect(text + logged.join()).not.toContain(KEY);
+  });
+  test("20 minutes a day is six talks of 3, and the seventh is refused before Sarvam is asked", async () => {
+    const all: number[] = [];
+    for (let i = 0; i < 7; i++) all.push((await call()).status);
+    expect(all).toEqual([200, 200, 200, 200, 200, 200, 503]);
+    expect(asked).toHaveLength(6);
+  });
+  test("AGENT_DAILY_MINUTES=0, DEMO_ONLY and a missing key each turn it off", async () => {
+    for (const [name, value] of [["AGENT_DAILY_MINUTES", "0"], ["DEMO_ONLY", "true"], ["SARVAM_AGENT_API_KEY", ""]] as const) {
+      vi.stubEnv(name, value);
+      expect((await call()).status).toBe(503);
+    }
+    expect(asked).toHaveLength(0);
+  });
+  test("another website cannot open a session, and one visitor gets three a minute", async () => {
+    expect((await call({ "sec-fetch-site": "cross-site" })).status).toBe(403);
+    const all: number[] = [];
+    for (let i = 0; i < 4; i++) all.push((await call({}, "same")).status);
+    expect(all).toEqual([200, 200, 200, 429]);
+  });
+  test.each([
+    ["an error", () => Response.json({ error: `bad ${KEY}` }, { status: 401 })],
+    ["an address that is not Sarvam's", () => Response.json({ url: "wss://sarvam.ai.example.com/ws", reference_id: "r" })],
+    ["an address with our key in it", () => Response.json({ url: `wss://apps.sarvam.ai/ws?key=${KEY}`, reference_id: "r" })],
+  ])("%s from Sarvam is not passed on", async (_, given) => {
+    answer = given;
+    const response = await call();
+    expect([response.status, await response.json()]).toEqual([502, { error: "agent_failed" }]);
+    expect(logged.join()).not.toContain(KEY);
+  });
+});
+
+describe("the button", () => {
+  const page = (talk: boolean, demoOnly = false) => renderToStaticMarkup(<LangProvider initial="ta"><SiteProvider demoOnly={demoOnly}><Home example={exampleFigures()} talk={talk} /></SiteProvider></LangProvider>);
+  test("says where the voice goes, and is there only when the agent is set up and live calls are on", () => {
+    for (const said of ["Adagu-வுடன் பேசுங்கள்", "குரல் Sarvam-க்கு அனுப்பப்படும்", TALK.privacy.ta]) {
+      expect(page(true)).toContain(said);
+      expect(page(false)).not.toContain(said);
+      expect(page(true, true)).not.toContain(said);
+    }
+  });
+  test("our server's refusal reaches the person as its own sentence", () => {
+    expect(problemOf(new Error('Server error: {"error":"daily_cap"}'))).toBe("daily_cap");
+    expect(problemOf(new Error('Rate limit exceeded. {"error":"too_many"}'))).toBe("too_many");
+    expect(problemOf(new Error("anything"))).toBe("agent_failed");
+    expect(TALK_PROBLEM.daily_cap.ta).toContain("நாளை");
+  });
+});

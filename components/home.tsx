@@ -5,6 +5,7 @@ import { AboutAndPrivacy, BuiltWith, HowItWorks, TrustStrip } from "./home_secti
 import { ExampleCard } from "./example_card";
 import { useLang } from "./lang";
 import { LiveOff, useSite } from "./site";
+import { TalkButton } from "./talk_button";
 import { TicketCard } from "./ticket_card";
 import { useToday } from "./use_today";
 import { FaultTrace } from "./trace";
@@ -21,7 +22,7 @@ function Both({ text }: { text: { ta: string; en: string } }) {
   return <><span lang={lang}>{text[lang]}</span> <span lang={other} className="other">{text[other]}</span></>;
 }
 
-export function Home({ example }: { example: ExampleFigures }) {
+export function Home({ example, talk }: { example: ExampleFigures; talk: boolean }) {
   const { t } = useLang();
   const today = useToday();
   const { demoOnly } = useSite();
@@ -45,6 +46,7 @@ export function Home({ example }: { example: ExampleFigures }) {
           <>
             <Link href="/scan" className="button main two"><Both text={HOME.scan} /></Link>
             <Link href="/demo" className="button main second two"><Both text={HOME.sample} /></Link>
+            {talk && <TalkButton />}
           </>
         )}
         <ExampleCard example={example} />
@@ -53,7 +55,7 @@ export function Home({ example }: { example: ExampleFigures }) {
       <HowItWorks />
       <TrustStrip />
       <BuiltWith />
-      <AboutAndPrivacy />
+      <AboutAndPrivacy talk={talk && !demoOnly} />
     </main>
   );
 }

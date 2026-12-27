@@ -207,6 +207,10 @@ main.home > * + * { margin-top: 2.6rem; }
 .two { flex-direction: column; min-height: 4rem; padding-block: .3rem; font-size: 1.25rem; }
 .two .other { font-size: .95rem; }
 .second { color: var(--green); background: var(--paper); }
+.talk { display: grid; gap: .3rem; }
+.talk p { text-align: center; }
+.talk p:empty { display: none; }
+.talking { color: var(--leaf); font-weight: 600; }
 .mine > * + * { margin-top: 1rem; }
 .how h2, .trust h2, .built h2, .prose h2 { font-size: 1.25rem; }
 .how ol { list-style: none; margin: 0; padding: 0; }

@@ -36,9 +36,13 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 711 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 760 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
+
+## Talk to Adagu
+
+The home page can also open a spoken conversation in Tamil with a [Sarvam voice agent](https://docs.sarvam.ai/voice-agents/deploy/sdks/web), for someone who does not have the ticket at hand. It asks for the loan amount, the pawn date, the rate and whether that is per month or per year, reads all four back, and waits for a yes. Then it calls our server, and speaks the sentence it gets. The interest and total in that sentence are worked out by Adagu's code ([lib/rules/agent_quote.ts](lib/rules/agent_quote.ts)), not by the model: simple interest by the day, 365 days to a year. It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. The model does pass on what it heard, so our sentence starts by repeating the four details. Our Sarvam key stays on the server, a talk is at most 3 minutes, and the button is shown only when the agent's settings are in place.
 
 ## The law it shows
 
@@ -64,6 +68,7 @@ Information, not legal advice. These rows appear on pawn tickets only, from [dat
 
 - **The photo** goes through our server to Sarvam AI, which [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention). The app says so before the photo is taken, and that you can cover your name and address.
 - **A question** goes to Sarvam as text, or as a recording if you speak it, with the ticket's confirmed amounts, dates and terms. We do not send the name or ticket number with it. If you say a name aloud, it is in the recording. Sarvam's speech-to-text pages do not say how long recordings are kept.
+- **If you talk to Adagu**, your voice goes straight from the browser to Sarvam. The amount, date and rate you say come to our server to be worked out, and are not stored or logged there. Sarvam's dashboard can show recordings and transcripts of talks; the pages we read do not say how long they are kept.
 - **For the voice**, only the sentence to be spoken is sent, with no name or ticket number.
 - **Our server stores no photos, tickets or questions.** It keeps each spoken answer, which has amounts and dates but no name, for 10 minutes so it can be sent again if a download stalls. Saved tickets stay in the phone's browser.
 - **Logs:** We log timings and error codes per step to fix bugs; we never log document contents, questions or audio.
@@ -102,6 +107,9 @@ npm run dev                  # http://localhost:3000
 | `SARVAM_API_KEY` | For live readings, questions and voice. The samples open without it. |
 | `SARVAM_TTS_MODEL` | Optional. Leave empty to use Bulbul. |
 | `DEMO_ONLY` | Optional. `true` turns off every live Sarvam call. |
+| `SARVAM_AGENT_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_AGENT_ID` | For the talk button, which is hidden without them. Voice agents have an API key of their own. |
+| `AGENT_TOOL_TOKEN` | For the voice agent's quote tool. Without it every call to `/api/agent/quote` is refused. |
+| `AGENT_DAILY_MINUTES` | Optional. Minutes of talk a day for everyone together: 20 if empty. Each talk counts as 3. |
 | `DAILY_VISION_CAP`, `DAILY_VOICE_CAP`, `DAILY_CHAT_CAP`, `DAILY_LISTEN_CAP`, `DAILY_TRANSLATE_CAP` | Optional daily limits: 60, 200, 100, 100 and 50 if empty. |
 
 Before pushing, run `git config core.hooksPath .githooks`. It turns on the privacy check, which needs your own `private/banned_words.txt` and `private/denylist.txt`.

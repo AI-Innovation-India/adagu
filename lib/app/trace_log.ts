@@ -7,13 +7,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { FAULTS, LOADS, newTrace, STEPS, TRACE, VERSION, type Load, type StepName } from "./fault";
 
-const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "translate", "explain", "fault", "fault_counts", "voice_load"] as const;
+const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "translate", "explain", "fault", "fault_counts", "voice_load", "agent_quote", "agent_session"] as const;
 export type RouteName = (typeof ROUTES)[number];
 
 const CODES: ReadonlySet<string> = new Set([
   ...FAULTS, ...LOADS,
   // our replies
-  "bad_request", "too_large", "too_long", "not_an_image", "demo_only", "ask_again", "speech_failed", "unexpected",
+  "bad_request", "unauthorized", "too_large", "too_long", "not_an_image", "demo_only", "ask_again", "speech_failed", "unexpected",
   // what went wrong with a call to Sarvam
   "sarvam_error", "timed_out", "no_connection", "no_api_key", "invalid_json", "no_job_id", "job_failed", "job_rejected",
   "job_partially_completed", "no_transcript", "no_audio", "no_text", "reply_cut_off", "reply_not_json",

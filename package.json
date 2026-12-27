@@ -24,6 +24,7 @@
     "eval:vision": "tsx scripts/eval_vision.ts"
   },
   "dependencies": {
+    "@sarvam/voice-agents-sdk": "0.0.42",
     "@vercel/functions": "^4.0.8",
     "fflate": "^0.8.4",
     "next": "^16.5.3",

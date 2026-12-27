@@ -6,7 +6,7 @@ import { APP_IMAGES, sha256 } from "./check_files.mjs";
 import { sniff } from "./image_meta.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const names = ["SARVAM_API_KEY", "SARVAM_TTS_MODEL"];
+const names = ["SARVAM_API_KEY", "SARVAM_TTS_MODEL", "SARVAM_AGENT_API_KEY", "AGENT_TOOL_TOKEN"];
 const demoOnly = process.env.DEMO_ONLY?.trim().toLowerCase() === "true";
 if (!process.env.SARVAM_API_KEY && !demoOnly) { console.error("check_bundle: SARVAM_API_KEY is not set, so its value cannot be looked for"); process.exit(1); }
 for (const n of names) if (!process.env[n]) console.log(`check_bundle: ${n} is empty, so only its name is looked for`);

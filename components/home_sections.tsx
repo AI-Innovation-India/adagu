@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { HOME } from "../lib/app/strings";
+import { HOME, TALK } from "../lib/app/strings";
 import { useLang } from "./lang";
 
 const Icon = ({ children }: { children: ReactNode }) =>
@@ -46,12 +46,12 @@ export function BuiltWith() {
   );
 }
 
-export function AboutAndPrivacy() {
+export function AboutAndPrivacy({ talk }: { talk: boolean }) {
   const { t } = useLang();
   return (
     <>
       <section id="about" className="prose"><h2>{t(HOME.about)}</h2>{HOME.aboutText.map((p) => <p key={p.en}>{t(p)}</p>)}</section>
-      <section id="privacy" className="prose"><h2>{t(HOME.privacy)}</h2>{HOME.privacyText.map((p) => <p key={p.en}>{t(p)}</p>)}</section>
+      <section id="privacy" className="prose"><h2>{t(HOME.privacy)}</h2>{HOME.privacyText.map((p) => <p key={p.en}>{t(p)}</p>)}{talk && <p>{t(TALK.privacy)}</p>}</section>
     </>
   );
 }

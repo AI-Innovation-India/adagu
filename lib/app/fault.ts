@@ -5,7 +5,7 @@ export type StepName = (typeof STEPS)[number];
 /** What can go wrong on the phone. result_error: a screen crashed. result_missing: nothing appeared after Confirm. */
 export const FAULTS = [
   "result_error", "result_missing", "photo_unreadable", "read_failed", "offline", "no_reply", "nothing_found", "too_many", "live_off",
-  "daily_cap", "mic_blocked", "mic_failed", "nothing_heard", "listen_failed", "ask_failed", "voice_failed", "translate_failed", "storage_failed",
+  "daily_cap", "mic_blocked", "mic_failed", "nothing_heard", "listen_failed", "ask_failed", "voice_failed", "translate_failed", "storage_failed", "agent_failed",
 ] as const;
 export type Fault = (typeof FAULTS)[number];
 

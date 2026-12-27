@@ -328,6 +328,26 @@ export const HOME = {
   hackathon: "Sarvam Year-End Hackathon, December 2026",
 } as const;
 
+/** Talking to the voice agent, on the home page. */
+export const TALK = {
+  start: { ta: "Adagu-வுடன் பேசுங்கள்", en: "Talk to Adagu" },
+  stop: { ta: "பேச்சை முடி", en: "End the talk" },
+  sent: { ta: "குரல் Sarvam-க்கு அனுப்பப்படும்", en: "Your voice is sent to Sarvam" },
+  starting: { ta: "இணைக்கிறது…", en: "Connecting…" },
+  listening: { ta: "கேட்கிறேன், தமிழில் பேசுங்கள். 3 நிமிடம் வரை பேசலாம்.", en: "Listening. Speak in Tamil, for up to 3 minutes." },
+  speaking: { ta: "பேசுகிறேன்…", en: "Speaking…" },
+  ended: { ta: "பேச்சு முடிந்தது.", en: "The talk has ended." },
+  privacy: { ta: "Adagu-வுடன் பேசினால், உங்கள் குரல் ஃபோனிலிருந்து நேராக Sarvam AI-க்குச் செல்லும். நீங்கள் சொல்லும் தொகை, தேதி, வட்டி மட்டும் கணக்கிட எங்கள் சர்வருக்கு வரும்; அதை நாங்கள் சேமிப்பதில்லை. பெயரையோ ஃபோன் எண்ணையோ சொல்ல வேண்டாம்.", en: "If you talk to Adagu, your voice goes straight from your phone to Sarvam AI. Only the amount, date and rate you say come to our server, to be worked out, and we do not save them. Please do not say your name or phone number." },
+} as const;
+export const TALK_PROBLEM = {
+  mic_blocked: { ta: "மைக்கைப் பயன்படுத்த அனுமதி இல்லை. உலாவி அமைப்பில் மைக்கை அனுமதிக்கவும், அல்லது சீட்டைப் படம் எடுங்கள்.", en: "The microphone is blocked. Allow it in the browser settings, or scan your ticket." },
+  mic_failed: { ta: "மைக்கைத் திறக்க முடியவில்லை. சீட்டைப் படம் எடுத்துப் பார்க்கலாம்.", en: "The microphone could not be opened. You can scan your ticket." },
+  too_many: { ta: "ஒரு நிமிடம் கழித்து மீண்டும் முயலுங்கள்.", en: "Please try again in a minute." },
+  daily_cap: { ta: "இன்று பேசக்கூடிய நேரம் முடிந்துவிட்டது. நாளை மீண்டும் வாருங்கள். இப்போது சீட்டைப் படம் எடுத்துப் பார்க்கலாம்.", en: "Today's talking time is all used up. Please come back tomorrow. You can scan your ticket now." },
+  live_off: LIVE_OFF,
+  agent_failed: { ta: "இப்போது பேச முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள், அல்லது சீட்டைப் படம் எடுங்கள்.", en: "Talking is not working right now. Try again in a while, or scan your ticket." },
+} as const;
+
 /** An address that leads nowhere. */
 export const NOT_FOUND = {
   title: { ta: "இந்தப் பக்கம் இல்லை", en: "This page does not exist" },
