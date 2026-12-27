@@ -66,9 +66,20 @@ describe("the quote", () => {
 describe("the read-back", () => {
   test.each([
     [ASKED, "நீங்கள் சொன்னது: ஐம்பதாயிரம் ரூபாய், மார்ச் பத்து 2026, வருஷத்துக்கு பன்னிரண்டு சதவீதம். சரியா?"],
-    [{ principal: "25000", pawn_date: "2026-01-05", rate: "1.5", rate_period: "month" }, "நீங்கள் சொன்னது: இருபத்தைந்தாயிரம் ரூபாய், ஜனவரி ஐந்து 2026, மாசத்துக்கு ஒன்று புள்ளி ஐந்து சதவீதம். சரியா?"],
+    [{ principal: "25000", pawn_date: "2026-01-05", rate: "1.5", rate_period: "month" }, "நீங்கள் சொன்னது: இருபத்தைந்தாயிரம் ரூபாய், ஜனவரி ஐந்து 2026, மாசத்துக்கு ஒன்றரை சதவீதம். சரியா?"],
     [{ ...ASKED, principal: 75_000 }, "நீங்கள் சொன்னது: எழுபத்தைந்தாயிரம் ரூபாய், மார்ச் பத்து 2026, வருஷத்துக்கு பன்னிரண்டு சதவீதம். சரியா?"],
   ])("says the four details in our words (%#)", (body, said) => expect(agentReadBack(body, TODAY)).toBe(said));
+  test.each([
+    [0.5, "month", "மாசத்துக்கு அரை சதவீதம்"], [1.5, "month", "மாசத்துக்கு ஒன்றரை சதவீதம்"], ["2.50", "month", "மாசத்துக்கு இரண்டரை சதவீதம்"], [1.5, "year", "வருஷத்துக்கு ஒன்றரை சதவீதம்"],
+    [1.25, "month", "மாசத்துக்கு ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்"], [3.5, "month", "மாசத்துக்கு மூன்று புள்ளி ஐந்து சதவீதம்"], [12.5, "year", "வருஷத்துக்கு பன்னிரண்டு புள்ளி ஐந்து சதவீதம்"], [2, "month", "மாசத்துக்கு இரண்டு சதவீதம்"],
+  ])("a rate of %s a %s is said the same way in the read-back and the quote", (rate, rate_period, said) => {
+    const body = { ...ASKED, rate, rate_period };
+    expect(agentReadBack(body, TODAY)).toContain(`, ${said}. சரியா?`);
+    expect(agentQuote(body, TODAY).answer).toContain(`, ${said}, `);
+  });
+  test("people are told that Sarvam saves the recording and the transcript", () => {
+    for (const { ta, en } of [TALK.sent, TALK.privacy]) expect([ta, en]).toEqual([expect.stringContaining("ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்"), expect.stringMatching(/recording and a transcript of the talk are saved/)]);
+  });
   test("5,000 and 50,000 never sound the same", () => expect(agentReadBack({ ...ASKED, principal: 5_000 }, TODAY)).toContain(" ஐயாயிரம் ரூபாய்,"));
   test("asks for exactly what the quote would ask for, and never says a figure we refused", () => {
     for (const bad of [null, { ...ASKED, principal: 999 }, { ...ASKED, principal: "50,000" }, { ...ASKED, pawn_date: "2026-12-26" }, { ...ASKED, pawn_date: null }, { ...ASKED, rate: 99 }, { ...ASKED, rate: null }, { ...ASKED, rate_period: "week" }])
@@ -180,7 +191,7 @@ describe("GET /api/agent/session", () => {
 describe("the button", () => {
   const page = (talk: boolean, demoOnly = false) => renderToStaticMarkup(<LangProvider initial="ta"><SiteProvider demoOnly={demoOnly}><Home example={exampleFigures()} talk={talk} /></SiteProvider></LangProvider>);
   test("says where the voice goes, and is there only when the agent is set up and live calls are on", () => {
-    for (const said of ["Adagu-வுடன் பேசுங்கள்", "குரல் Sarvam-க்கு அனுப்பப்படும்", TALK.privacy.ta]) {
+    for (const said of ["Adagu-வுடன் பேசுங்கள்", "குரல் Sarvam-க்கு அனுப்பப்படும்; அழைப்பின் ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்.", TALK.privacy.ta]) {
       expect(page(true)).toContain(said);
       expect(page(false)).not.toContain(said);
       expect(page(true, true)).not.toContain(said);

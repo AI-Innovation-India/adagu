@@ -47,7 +47,12 @@ function details(body: unknown, today: string): Details | keyof typeof ASK_AGAIN
   return { principal, date, rate, period };
 }
 
-const saidRate = ({ rate, period }: Details) => `${RATES[period].said} ${spokenPercent(String(rate))}`;
+/** The halves people say as one word. Every other decimal is said with "புள்ளி". */
+const HALVES: Record<string, string> = { "0.5": "அரை", "1.5": "ஒன்றரை", "2.5": "இரண்டரை" };
+function saidRate({ rate, period }: Details): string {
+  const half = HALVES[String(rate)];
+  return `${RATES[period].said} ${half ? `${half} சதவீதம்` : spokenPercent(String(rate))}`;
+}
 function saidDate({ date }: Details): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   return `${LONG_MONTHS.ta[m - 1]} ${tamilNumber(d)} ${y}`;

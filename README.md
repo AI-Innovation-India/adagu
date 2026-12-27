@@ -36,13 +36,27 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 783 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 792 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
-## Talk to Adagu
+## Talk to Adagu (Sarvam Voice Agents)
 
 The home page can also open a spoken conversation in Tamil with a [Sarvam voice agent](https://docs.sarvam.ai/voice-agents/deploy/sdks/web), for someone who does not have the ticket at hand. It asks for the loan amount, the pawn date, the rate and whether that is per month or per year, reads all four back, and waits for a yes. Both the read-back and the answer are sentences that our server builds, and the agent is told to speak them as they are. The interest and total are worked out by Adagu's code ([lib/rules/agent_quote.ts](lib/rules/agent_quote.ts)), not by the model: simple interest by the day, 365 days to a year. It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. The model does pass on what it heard, so the caller confirms the read-back first, and the answer repeats the four details. Our Sarvam key stays on the server, a talk is at most 3 minutes, and the button is shown only when the agent's settings are in place.
+
+Tested on 27 December 2026, with made-up loans. Each figure was also worked out by hand, and every one matched.
+
+| Test | Loan | Interest | Total |
+| --- | --- | --- | --- |
+| Chat | ₹50,000, 10 March 2026, 12% a year | ₹4,800.00 | ₹54,800.00 |
+| Chat | ₹25,000, 5 January 2026, 1.5% a month | ₹4,389.04 | ₹29,389.04 |
+| Chat, ₹40,000 corrected at the read-back | ₹75,000, 10 March 2026, 12% a year | ₹7,200.00 | ₹82,200.00 |
+| Real call from a phone, 1 min 53 s | ₹30,000, 1 April 2026, 2% a month | ₹5,326.03 | ₹35,326.03 |
+
+- **Read-back:** in all four, the agent spoke our read-back and our answer word for word. An earlier version let the model word the read-back, and once it said 5,000 for 50,000. That is why our code now writes it.
+- **Cost:** the phone call used 7 Sarvam credits, about what a 2-minute call costs. The three chats used none.
+- **Limit:** all visitors together get 20 minutes a day (`AGENT_DAILY_MINUTES`). Each talk counts as 3 minutes when it starts, so that is 6 talks.
+- **Not tested yet:** the 3-minute cut-off on a real call.
 
 ## The law it shows
 
@@ -68,7 +82,7 @@ Information, not legal advice. These rows appear on pawn tickets only, from [dat
 
 - **The photo** goes through our server to Sarvam AI, which [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention). The app says so before the photo is taken, and that you can cover your name and address.
 - **A question** goes to Sarvam as text, or as a recording if you speak it, with the ticket's confirmed amounts, dates and terms. We do not send the name or ticket number with it. If you say a name aloud, it is in the recording. Sarvam's speech-to-text pages do not say how long recordings are kept.
-- **If you talk to Adagu**, your voice goes straight from the browser to Sarvam. The amount, date and rate you say come to our server to be worked out, and are not stored or logged there. Sarvam's dashboard can show recordings and transcripts of talks; the pages we read do not say how long they are kept.
+- **If you talk to Adagu**, your voice goes straight from the browser to Sarvam. The amount, date and rate you say come to our server to be worked out, and are not stored or logged there. Sarvam saves a recording and a transcript of the talk, and the app says so under the button. The pages we read do not say how long they are kept.
 - **For the voice**, only the sentence to be spoken is sent, with no name or ticket number.
 - **Our server stores no photos, tickets or questions.** It keeps each spoken answer, which has amounts and dates but no name, for 10 minutes so it can be sent again if a download stalls. Saved tickets stay in the phone's browser.
 - **Logs:** We log timings and error codes per step to fix bugs; we never log document contents, questions or audio.
