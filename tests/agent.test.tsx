@@ -7,7 +7,7 @@ import { SiteProvider } from "../components/site";
 import { exampleFigures } from "../lib/app/example";
 import { TALK, TALK_PROBLEM } from "../lib/app/strings";
 import { problemOf } from "../lib/app/talk";
-import { agentQuote, ASK_AGAIN } from "../lib/rules/agent_quote";
+import { agentQuote, agentReadBack, ASK_AGAIN } from "../lib/rules/agent_quote";
 import { spokenRupees } from "../lib/rules/tamil_numbers";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({}) }));
@@ -38,6 +38,11 @@ describe("the quote", () => {
     expect(less.figures).toEqual({ days: 290, interestPaise: 381_370, totalPaise: 4_381_370 }); // 40,000 x 0.12 x 290 / 365 = 3,813.698...
     expect(less.answer.startsWith("நாற்பதாயிரம் ரூபாய்,")).toBe(true);
   });
+  test.each([
+    // By hand, to 27 December 2026: 356 days, 25,000 x 0.18 x 356 / 365 = 4,389.04; 292 days, 75,000 x 0.12 x 292 / 365 = 7,200.
+    [{ principal: 25_000, pawn_date: "2026-01-05", rate: 1.5, rate_period: "month" }, { days: 356, interestPaise: 438_904, totalPaise: 2_938_904 }],
+    [{ ...ASKED, principal: 75_000 }, { days: 292, interestPaise: 720_000, totalPaise: 8_220_000 }],
+  ])("matches the hand check (%#)", (body, figures) => expect(agentQuote(body, "2026-12-27").figures).toEqual(figures));
   test("a decimal rate is exact, and a loan taken today owes nothing yet", () => {
     expect(agentQuote({ ...ASKED, rate: 1.25, rate_period: "month" }, TODAY).figures!.interestPaise).toBe(595_890); // 50,000 x 0.15 x 290 / 365 = 5,958.904
     expect(agentQuote({ ...ASKED, pawn_date: TODAY }, TODAY).figures).toEqual({ days: 0, interestPaise: 0, totalPaise: 5_000_000 });
@@ -58,6 +63,19 @@ describe("the quote", () => {
   test("no body at all asks for the amount", () => { for (const body of [null, undefined, "x", []]) expect(agentQuote(body, TODAY).answer).toBe(ASK_AGAIN.principal); });
 });
 
+describe("the read-back", () => {
+  test.each([
+    [ASKED, "நீங்கள் சொன்னது: ஐம்பதாயிரம் ரூபாய், மார்ச் பத்து 2026, வருஷத்துக்கு பன்னிரண்டு சதவீதம். சரியா?"],
+    [{ principal: "25000", pawn_date: "2026-01-05", rate: "1.5", rate_period: "month" }, "நீங்கள் சொன்னது: இருபத்தைந்தாயிரம் ரூபாய், ஜனவரி ஐந்து 2026, மாசத்துக்கு ஒன்று புள்ளி ஐந்து சதவீதம். சரியா?"],
+    [{ ...ASKED, principal: 75_000 }, "நீங்கள் சொன்னது: எழுபத்தைந்தாயிரம் ரூபாய், மார்ச் பத்து 2026, வருஷத்துக்கு பன்னிரண்டு சதவீதம். சரியா?"],
+  ])("says the four details in our words (%#)", (body, said) => expect(agentReadBack(body, TODAY)).toBe(said));
+  test("5,000 and 50,000 never sound the same", () => expect(agentReadBack({ ...ASKED, principal: 5_000 }, TODAY)).toContain(" ஐயாயிரம் ரூபாய்,"));
+  test("asks for exactly what the quote would ask for, and never says a figure we refused", () => {
+    for (const bad of [null, { ...ASKED, principal: 999 }, { ...ASKED, principal: "50,000" }, { ...ASKED, pawn_date: "2026-12-26" }, { ...ASKED, pawn_date: null }, { ...ASKED, rate: 99 }, { ...ASKED, rate: null }, { ...ASKED, rate_period: "week" }])
+      expect(Object.values(ASK_AGAIN)).toContain(agentReadBack(bad, TODAY)), expect(agentReadBack(bad, TODAY)).toBe(agentQuote(bad, TODAY).answer);
+  });
+});
+
 let logged: string[];
 let visitors = 0;
 beforeEach(() => {
@@ -69,18 +87,22 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe("POST /api/agent/quote", () => {
+const TOOLS = {
+  quote: { load: () => import("../app/api/agent/quote/route"), says: (body: unknown) => agentQuote(body, TODAY).answer },
+  readback: { load: () => import("../app/api/agent/readback/route"), says: (body: unknown) => agentReadBack(body, TODAY) },
+};
+describe.each(["quote", "readback"] as const)("POST /api/agent/%s", (tool) => {
   const TOKEN = "made-up-token";
   beforeEach(() => vi.stubEnv("AGENT_TOOL_TOKEN", TOKEN));
   const call = async (authorization: string | null, body: unknown = ASKED, who = `agent-${visitors++}`) =>
-    (await import("../app/api/agent/quote/route")).POST(new Request("http://localhost/", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "x-real-ip": who, ...(authorization !== null && { authorization }) } }));
+    (await TOOLS[tool].load()).POST(new Request("http://localhost/", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "x-real-ip": who, ...(authorization !== null && { authorization }) } }));
 
   test("answers with the sentence and nothing else, and logs none of it", async () => {
     const response = await call(`Bearer ${TOKEN}`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ answer: agentQuote(ASKED, TODAY).answer });
+    expect(await response.json()).toEqual({ answer: TOOLS[tool].says(ASKED) });
     expect(logged).toHaveLength(1);
-    expect(JSON.parse(logged[0]!)).toMatchObject({ route: "agent_quote", error: null });
+    expect(JSON.parse(logged[0]!)).toMatchObject({ route: `agent_${tool}`, error: null });
     expect(logged[0]).not.toMatch(/50000|2026|year|ரூபாய்|made-up/);
   });
   test.each([["no token", null], ["a wrong token", "Bearer nope"], ["the token without Bearer", TOKEN], ["an empty one", "Bearer "]])("%s is refused, with no figure", async (_, sent) => {

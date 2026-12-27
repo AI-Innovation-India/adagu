@@ -36,13 +36,13 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 768 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 783 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
 ## Talk to Adagu
 
-The home page can also open a spoken conversation in Tamil with a [Sarvam voice agent](https://docs.sarvam.ai/voice-agents/deploy/sdks/web), for someone who does not have the ticket at hand. It asks for the loan amount, the pawn date, the rate and whether that is per month or per year, reads all four back, and waits for a yes. Then it calls our server, and speaks the sentence it gets. The interest and total in that sentence are worked out by Adagu's code ([lib/rules/agent_quote.ts](lib/rules/agent_quote.ts)), not by the model: simple interest by the day, 365 days to a year. It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. The model does pass on what it heard, so our sentence starts by repeating the four details. Our Sarvam key stays on the server, a talk is at most 3 minutes, and the button is shown only when the agent's settings are in place.
+The home page can also open a spoken conversation in Tamil with a [Sarvam voice agent](https://docs.sarvam.ai/voice-agents/deploy/sdks/web), for someone who does not have the ticket at hand. It asks for the loan amount, the pawn date, the rate and whether that is per month or per year, reads all four back, and waits for a yes. Both the read-back and the answer are sentences that our server builds, and the agent is told to speak them as they are. The interest and total are worked out by Adagu's code ([lib/rules/agent_quote.ts](lib/rules/agent_quote.ts)), not by the model: simple interest by the day, 365 days to a year. It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. The model does pass on what it heard, so the caller confirms the read-back first, and the answer repeats the four details. Our Sarvam key stays on the server, a talk is at most 3 minutes, and the button is shown only when the agent's settings are in place.
 
 ## The law it shows
 
@@ -108,7 +108,7 @@ npm run dev                  # http://localhost:3000
 | `SARVAM_TTS_MODEL` | Optional. Leave empty to use Bulbul. |
 | `DEMO_ONLY` | Optional. `true` turns off every live Sarvam call. |
 | `SARVAM_AGENT_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_AGENT_ID` | For the talk button, which is hidden without them. Voice agents have an API key of their own. |
-| `AGENT_TOOL_TOKEN` | For the voice agent's quote tool. Without it every call to `/api/agent/quote` is refused. |
+| `AGENT_TOOL_TOKEN` | For the voice agent's two tools. Without it every call to `/api/agent/readback` and `/api/agent/quote` is refused. |
 | `AGENT_DAILY_MINUTES` | Optional. Minutes of talk a day for everyone together: 20 if empty. Each talk counts as 3. |
 | `DAILY_VISION_CAP`, `DAILY_VOICE_CAP`, `DAILY_CHAT_CAP`, `DAILY_LISTEN_CAP`, `DAILY_TRANSLATE_CAP` | Optional daily limits: 60, 200, 100, 100 and 50 if empty. |
 

@@ -7,7 +7,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { FAULTS, LOADS, newTrace, STEPS, TRACE, VERSION, type Load, type StepName } from "./fault";
 
-const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "translate", "explain", "fault", "fault_counts", "voice_load", "agent_quote", "agent_session"] as const;
+const ROUTES = ["vision", "vision_poll", "ask", "listen", "speak", "translate", "explain", "fault", "fault_counts", "voice_load", "agent_quote", "agent_readback", "agent_session"] as const;
 export type RouteName = (typeof ROUTES)[number];
 
 const CODES: ReadonlySet<string> = new Set([

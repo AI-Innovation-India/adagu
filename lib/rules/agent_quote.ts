@@ -1,5 +1,5 @@
 /**
- * The sentence our voice agent says back: the four details it heard, the interest so far and the total.
+ * The two sentences our voice agent says: the four details it heard, to be confirmed, and then the interest so far and the total.
  * Simple interest by the day, 365 days to a year; a monthly rate counts 12 times. A missing detail is asked for, never filled in.
  */
 import { isIsoDate, LONG_MONTHS } from "./dates";
@@ -26,30 +26,50 @@ const plainNumber = (value: unknown): unknown => typeof value === "string" && /^
 
 export interface Quote { days: number; interestPaise: number; totalPaise: number }
 
-/** `figures` is null when something has to be asked again. `today` is an ISO date in India. */
-export function agentQuote(body: unknown, today: string): { answer: string; figures: Quote | null } {
-  const again = (what: keyof typeof ASK_AGAIN) => ({ answer: ASK_AGAIN[what], figures: null });
+interface Details { principal: number; date: string; rate: number; period: keyof typeof RATES }
+
+/** The four details, or which one to ask for again. Both sentences go through these same checks. */
+function details(body: unknown, today: string): Details | keyof typeof ASK_AGAIN {
   const sent = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const { pawn_date: date, rate_period: period } = sent;
   const principal = plainNumber(sent.principal), rate = plainNumber(sent.rate);
 
-  if (typeof principal !== "number" || !Number.isInteger(principal)) return again("principal");
-  if (principal < 1_000 || principal > 1_00_00_000) return again("principalRange");
-  if (typeof date !== "string" || !isIsoDate(date)) return again("date");
-  if (date > today) return again("dateFuture");
-  if (date < "2000-01-01") return again("dateOld");
+  if (typeof principal !== "number" || !Number.isInteger(principal)) return "principal";
+  if (principal < 1_000 || principal > 1_00_00_000) return "principalRange";
+  if (typeof date !== "string" || !isIsoDate(date)) return "date";
+  if (date > today) return "dateFuture";
+  if (date < "2000-01-01") return "dateOld";
   // The number's own decimal text goes to the exact arithmetic, so the rate is never rounded.
-  if (typeof rate !== "number" || !/^\d+(\.\d{1,4})?$/.test(String(rate))) return again(typeof rate === "number" ? "rateRange" : "rate");
-  if (!isPeriod(period)) return again("period");
-  const { least, most, unit, said } = RATES[period];
-  if (rate < least || rate > most) return again("rateRange");
+  if (typeof rate !== "number" || !/^\d+(\.\d{1,4})?$/.test(String(rate))) return typeof rate === "number" ? "rateRange" : "rate";
+  if (!isPeriod(period)) return "period";
+  const { least, most } = RATES[period];
+  if (rate < least || rate > most) return "rateRange";
+  return { principal, date, rate, period };
+}
 
+const saidRate = ({ rate, period }: Details) => `${RATES[period].said} ${spokenPercent(String(rate))}`;
+function saidDate({ date }: Details): string {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return `${LONG_MONTHS.ta[m - 1]} ${tamilNumber(d)} ${y}`;
+}
+
+/** What the agent repeats before the caller says yes, so the model never words an amount, a date or a rate itself. */
+export function agentReadBack(body: unknown, today: string): string {
+  const heard = details(body, today);
+  if (typeof heard === "string") return ASK_AGAIN[heard];
+  return `நீங்கள் சொன்னது: ${spokenRupees(heard.principal * 100)}, ${saidDate(heard)}, ${saidRate(heard)}. சரியா?`;
+}
+
+/** `figures` is null when something has to be asked again. `today` is an ISO date in India. */
+export function agentQuote(body: unknown, today: string): { answer: string; figures: Quote | null } {
+  const heard = details(body, today);
+  if (typeof heard === "string") return { answer: ASK_AGAIN[heard], figures: null };
+  const { principal, date, rate, period } = heard;
   const principalPaise = principal * 100;
-  const worked = pawnInterest({ principalPaise, pawnDate: date, asOf: today, rate: String(rate), unit, convention: "annual_daily_365" });
+  const worked = pawnInterest({ principalPaise, pawnDate: date, asOf: today, rate: String(rate), unit: RATES[period].unit, convention: "annual_daily_365" });
   if (!worked.ok) throw new Error(worked.problem); // the checks above leave no way here
   const { daysElapsed, interestPaise, totalPaise } = worked;
-  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  const heard = `${spokenRupees(principalPaise)}, ${said} ${spokenPercent(String(rate))}, ${LONG_MONTHS.ta[m - 1]} ${tamilNumber(d)} ${y} முதல்.`;
+  const from = `${spokenRupees(principalPaise)}, ${saidRate(heard)}, ${saidDate(heard)} முதல்.`;
   const owed = `இன்று வரை வட்டி ${spokenRupees(interestPaise)}. இன்று கட்ட வேண்டிய மொத்தம் ${spokenRupees(totalPaise)}.`;
-  return { answer: `${heard} ${owed} ${ESTIMATE}`, figures: { days: daysElapsed, interestPaise, totalPaise } };
+  return { answer: `${from} ${owed} ${ESTIMATE}`, figures: { days: daysElapsed, interestPaise, totalPaise } };
 }
