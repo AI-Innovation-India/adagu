@@ -21,12 +21,17 @@ const ESTIMATE = "இது ஒரு மதிப்பீடு மட்ட�
 const RATES = { month: { least: 0.1, most: 5, unit: "per_month", said: "மாசத்துக்கு" }, year: { least: 1, most: 60, unit: "per_annum", said: "வருஷத்துக்கு" } } as const;
 const isPeriod = (value: unknown): value is keyof typeof RATES => value === "month" || value === "year";
 
+/** The voice agent may send a number as text ("50000", "50000.0", "1.5"). Plain digits only; anything else is left as it came and asked for again. */
+const plainNumber = (value: unknown): unknown => typeof value === "string" && /^\d{1,9}(\.\d{1,4})?$/.test(value.trim()) ? Number(value) : value;
+
 export interface Quote { days: number; interestPaise: number; totalPaise: number }
 
 /** `figures` is null when something has to be asked again. `today` is an ISO date in India. */
 export function agentQuote(body: unknown, today: string): { answer: string; figures: Quote | null } {
   const again = (what: keyof typeof ASK_AGAIN) => ({ answer: ASK_AGAIN[what], figures: null });
-  const { principal, pawn_date: date, rate, rate_period: period } = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const sent = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const { pawn_date: date, rate_period: period } = sent;
+  const principal = plainNumber(sent.principal), rate = plainNumber(sent.rate);
 
   if (typeof principal !== "number" || !Number.isInteger(principal)) return again("principal");
   if (principal < 1_000 || principal > 1_00_00_000) return again("principalRange");

@@ -31,6 +31,8 @@ describe("the quote", () => {
     expect(monthly.answer).toContain("மாசத்துக்கு ஒரு சதவீதம்");
     expect(agentQuote({ ...ASKED, rate: 2 }, TODAY).figures!.interestPaise * 12).toBeCloseTo(agentQuote({ ...ASKED, rate: 2, rate_period: "month" }, TODAY).figures!.interestPaise, -2);
   });
+  test.each([["50000", "12"], ["50000.0", "12.0"], [" 50000 ", 12]])("numbers sent as text (%s, %s) give the same figures as numbers", (principal, rate) =>
+    expect(agentQuote({ ...ASKED, principal, rate }, TODAY)).toEqual(agentQuote(ASKED, TODAY)));
   test("40,000 and 50,000 are told apart, in the figures and in words", () => {
     const less = agentQuote({ ...ASKED, principal: 40_000 }, TODAY);
     expect(less.figures).toEqual({ days: 290, interestPaise: 381_370, totalPaise: 4_381_370 }); // 40,000 x 0.12 x 290 / 365 = 3,813.698...
@@ -44,9 +46,9 @@ describe("the quote", () => {
   test.each([[0.09, "month"], [5.01, "month"], [12, "month"], [0.9, "year"], [60.5, "year"], [0, "year"], [-2, "month"], [Number.NaN, "year"], [1e-7, "month"]])("%s a %s: check the rate", (rate, rate_period) =>
     expect(agentQuote({ ...ASKED, rate, rate_period }, TODAY)).toEqual({ answer: "தயவுசெய்து வட்டி விகிதத்தை சரிபார்க்கவும்", figures: null }));
   test.each([
-    ["principal", 999, "principalRange"], ["principal", 1_00_00_001, "principalRange"], ["principal", "50000", "principal"], ["principal", 5000.5, "principal"],
+    ["principal", 999, "principalRange"], ["principal", 1_00_00_001, "principalRange"], ["principal", "50,000", "principal"], ["principal", "5e4", "principal"], ["principal", "", "principal"], ["principal", "999", "principalRange"], ["principal", "5000.5", "principal"], ["principal", 5000.5, "principal"],
     ["pawn_date", "2026-12-26", "dateFuture"], ["pawn_date", "1999-12-31", "dateOld"], ["pawn_date", "10/03/2026", "date"], ["pawn_date", "2026-02-30", "date"],
-    ["rate", "12", "rate"], ["rate_period", "week", "period"],
+    ["rate", "12%", "rate"], ["rate", "61", "rateRange"], ["rate_period", "week", "period"],
   ] as const)("%s %s is asked again", (field, value, why) => expect(agentQuote({ ...ASKED, [field]: value }, TODAY)).toEqual({ answer: ASK_AGAIN[why], figures: null }));
   test.each([["principal", "principal"], ["pawn_date", "date"], ["rate", "rate"], ["rate_period", "period"]] as const)("without %s it asks, and assumes nothing", (field, why) => {
     const { [field]: _, ...rest } = ASKED;
