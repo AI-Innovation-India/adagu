@@ -337,7 +337,7 @@ export const TALK = {
   listening: { ta: "கேட்கிறேன், தமிழில் பேசுங்கள். 3 நிமிடம் வரை பேசலாம்.", en: "Listening. Speak in Tamil, for up to 3 minutes." },
   speaking: { ta: "பேசுகிறேன்…", en: "Speaking…" },
   ended: { ta: "பேச்சு முடிந்தது.", en: "The talk has ended." },
-  privacy: { ta: "Adagu-வுடன் பேசினால், உங்கள் குரல் ஃபோனிலிருந்து நேராக Sarvam AI-க்குச் செல்லும்; ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும். நீங்கள் சொல்லும் தொகை, தேதி, வட்டி மட்டும் கணக்கிட எங்கள் சர்வருக்கு வரும்; அதை நாங்கள் சேமிப்பதில்லை. பெயரையோ ஃபோன் எண்ணையோ சொல்ல வேண்டாம்.", en: "If you talk to Adagu, your voice goes straight from your phone to Sarvam AI, and the recording and transcript are kept in Adagu's Sarvam account. Only the amount, date and rate you say come to our server, to be worked out, and we do not save them. Please do not say your name or phone number." },
+  privacy: { ta: "Adagu-வுடன் பேசினால், உங்கள் குரல் ஃபோனிலிருந்து நேராக Sarvam AI-க்குச் செல்லும்; ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும். நீங்கள் சொல்லும் தொகை, தேதி, வட்டி மட்டும் கணக்கிட எங்கள் சர்வருக்கு வரும்; அதை எங்கள் சர்வர் சேமிப்பதில்லை. பெயரையோ ஃபோன் எண்ணையோ சொல்ல வேண்டாம்.", en: "If you talk to Adagu, your voice goes straight from your phone to Sarvam AI, and the recording and transcript are kept in Adagu's Sarvam account. Only the amount, date and rate you say come to our server, to be worked out, and our server does not save them. Please do not say your name or phone number." },
 } as const;
 export const TALK_PROBLEM = {
   mic_blocked: { ta: "மைக்கைப் பயன்படுத்த அனுமதி இல்லை. உலாவி அமைப்பில் மைக்கை அனுமதிக்கவும், அல்லது சீட்டைப் படம் எடுங்கள்.", en: "The microphone is blocked. Allow it in the browser settings, or scan your ticket." },

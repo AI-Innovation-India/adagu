@@ -80,6 +80,8 @@ describe("the read-back", () => {
   test("people are told that Sarvam saves the recording and the transcript", () => {
     for (const said of [TALK.sent, TALK.privacy]) expect(said).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account") });
   });
+  test("only our server is said not to save the details: the recording has them too", () =>
+    expect(TALK.privacy).toEqual({ ta: expect.stringContaining("அதை எங்கள் சர்வர் சேமிப்பதில்லை"), en: expect.stringContaining("our server does not save them") }));
   test("5,000 and 50,000 never sound the same", () => expect(agentReadBack({ ...ASKED, principal: 5_000 }, TODAY)).toContain(" ஐயாயிரம் ரூபாய்,"));
   test("asks for exactly what the quote would ask for, and never says a figure we refused", () => {
     for (const bad of [null, { ...ASKED, principal: 999 }, { ...ASKED, principal: "50,000" }, { ...ASKED, pawn_date: "2026-12-26" }, { ...ASKED, pawn_date: null }, { ...ASKED, rate: 99 }, { ...ASKED, rate: null }, { ...ASKED, rate_period: "week" }])
