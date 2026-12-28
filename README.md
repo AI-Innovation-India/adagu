@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 942 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 948 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -99,7 +99,7 @@ Code decides this in [lib/rules/lender.ts](lib/rules/lender.ts), from the detail
 ## Privacy
 
 - **The photo** goes through our server to Sarvam AI, which [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention). The app says so before the photo is taken, and that you can cover your name and address.
-- **Cover personal details:** after you pick a photo, you can drag black boxes over a name, address, phone number, signature or anything else, or press Skip. The boxes are painted into the photo on your phone, so the covered parts never reach our server or Sarvam. If you cover the amount, date or rate by mistake, the app asks about it and lets you change the photo.
+- **Cover personal details:** after you pick a photo, you can drag black boxes over a name, address, phone number, signature or anything else, then move or resize them, or press Skip. The boxes are painted into the photo on your phone, so the covered parts never reach our server or Sarvam. If you cover the amount, date or rate by mistake, the app asks about it and lets you change the photo.
 - **ID, phone and account numbers:** our server replaces numbers that look like Aadhaar, PAN, phone or bank account numbers with •••• in the text Sarvam read, before it goes to your phone ([lib/rules/mask.ts](lib/rules/mask.ts)). The loan's own numbers, such as the ticket number, stay. Sarvam has still seen the photo, so cover such a number if you don't want it sent. Names and addresses are not masked.
 - **A question** goes to Sarvam as text, or as a recording if you speak it, with the ticket's confirmed amounts, dates and terms. We do not send the name or ticket number with it. If you say a name aloud, it is in the recording. Sarvam's speech-to-text pages do not say how long recordings are kept.
 - **If you talk to Adagu**, your voice goes straight from the browser to Sarvam. The amount, date and rate you say come to our server to be worked out, and are not stored or logged there. The recording and transcript are kept in Adagu's Sarvam account and deleted after 15 days, and the app says so above the button. That is the account's own setting in the Sarvam dashboard: Settings → Workspace → Data policy → Voice Agents. It was changed from 24 months on 28 December 2026, so talks before that day keep the 24-month term.

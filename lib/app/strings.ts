@@ -184,6 +184,7 @@ export const T = {
   cover: { ta: "தனிப்பட்ட விவரங்களை மறை", en: "Cover personal details" },
   coverHint: { ta: "பெயர், முகவரி, போன், ஆதார், கணக்கு எண், கையெழுத்து, புகைப்படம். தொகை, தேதி, வட்டியை மறைக்க வேண்டாம்.", en: "Name, address, phone, Aadhaar, account number, signature, photo. Don't cover the amount, date or rate." },
   coverDrag: { ta: "மறைக்க வேண்டிய இடத்தின் மேல் விரலை இழுக்கவும்.", en: "Drag your finger over what you want to cover." },
+  coverAdjust: { ta: "நகர்த்த, பெட்டியின் நடுவில் இழுக்கவும். அளவை மாற்ற, மூலையில் உள்ள வட்டத்தை இழுக்கவும்.", en: "Drag the middle of a box to move it. Drag the circle at its corner to change its size." },
   coverUndo: { ta: "செயல்தவிர்", en: "Undo" },
   coverDone: { ta: "முடிந்தது", en: "Done" },
   coverSkip: { ta: "தவிர்", en: "Skip" },

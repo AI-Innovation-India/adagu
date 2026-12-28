@@ -6,7 +6,7 @@ import { CoverPhoto } from "../components/cover_photo";
 import { LangProvider } from "../components/lang";
 import { Reading } from "../components/reading";
 import { SiteProvider } from "../components/site";
-import { boxFrom, finishPhoto, isCovered } from "../lib/app/cover";
+import { boxFrom, dragged, finishPhoto, grabAt, HANDLE, handleStyle, isCovered, type Box } from "../lib/app/cover";
 import { draftFromRead, neededUnread } from "../lib/app/draft";
 import { readPhotos, shrink } from "../lib/app/photo";
 import { T } from "../lib/app/strings";
@@ -85,6 +85,59 @@ describe("the photo", () => {
   });
 });
 
+describe("what is on the screen is what is uploaded", () => {
+  beforeEach(phone);
+  test.each([[320, 304], [360, 344]])("on a %i px phone: drawn, resized and moved boxes land on the same part of the full-size photo", async (_, width) => {
+    const shown = { width, height: width * H / W };
+    const thin = boxFrom({ x: 30, y: 40 }, { x: 130, y: 40 }, shown)!;
+    const wide = dragged(thin, "resize", { x: 40, y: 9 }, shown);
+    const boxes = [dragged(wide, "move", { x: 25, y: 60 }, shown), boxFrom({ x: 200, y: 10 }, { x: 260, y: 22 }, shown)!];
+    // Where the finger left them, in screen pixels: left, top, right, bottom.
+    const seen = [[55, 97, 195, 112], [200, 10, 260, 22]];
+    boxes.forEach((b, i) => [b.x * width, b.y * shown.height, (b.x + b.w) * width, (b.y + b.h) * shown.height].forEach((n, side) => expect(n).toBeCloseTo(seen[i]![side]!, 6)));
+    const px = await (await finishPhoto(FILE, await shrink(FILE), boxes)).text();
+    const scale = W / width; // from the screen to the photo
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const touched = seen.some(([l, t, r, b]) => x + 1 > l! * scale && x < r! * scale && y + 1 > t! * scale && y < b! * scale);
+      expect(px[y * W + x], `${x},${y}`).toBe(touched ? "#" : "p");
+    }
+  });
+});
+
+describe("changing a box", () => {
+  const shown = { width: 300, height: 200 };
+  const box: Box = { x: 0.2, y: 0.3, w: 0.4, h: 0.05 }; // 60 to 180 across, 60 to 70 down
+  const px = (b: Box) => [b.x * 300, b.y * 200, b.w * 300, b.h * 200].map((n) => Math.round(n * 1000) / 1000);
+  test("the corner follows the finger, down to 6 px and out to the edge; the other corner stays", () => {
+    expect(px(dragged(box, "resize", { x: 15, y: 7 }, shown))).toEqual([60, 60, 135, 17]);
+    expect(px(dragged(box, "resize", { x: -500, y: -500 }, shown))).toEqual([60, 60, 6, 6]);
+    expect(px(dragged(box, "resize", { x: 500, y: 500 }, shown))).toEqual([60, 60, 240, 140]);
+  });
+  test("the middle moves it, in the same size, and never out of the photo", () => {
+    expect(px(dragged(box, "move", { x: -13, y: 21 }, shown))).toEqual([47, 81, 120, 10]);
+    expect(px(dragged(box, "move", { x: -500, y: 500 }, shown))).toEqual([0, 190, 120, 10]);
+  });
+  test("a finger takes the handle, the middle, or nothing", () => {
+    const at = (x: number, y: number, selected: number | null = 0, boxes = [box]) => grabAt({ x, y }, boxes, selected, shown);
+    expect(at(190, 80)).toEqual({ how: "resize", index: 0 });
+    expect(at(120, 65)).toEqual({ how: "move", index: 0 });
+    expect(at(120, 73)).toEqual({ how: "move", index: 0 }); // just beside a thin one
+    expect(at(120, 77)).toBeNull(); // the next line of print
+    expect([at(190, 80, null), at(120, 73, null)]).toEqual([null, null]); // no handle unless selected
+    expect(at(120, 65, null)).toEqual({ how: "move", index: 0 });
+    expect(at(120, 65, null, [box, box])).toEqual({ how: "move", index: 1 }); // the one on top
+  });
+  test("the smallest box can be both moved and resized, and at the edge the handle stays on the photo", () => {
+    const small = boxFrom({ x: 100, y: 100 }, { x: 106, y: 106 }, shown)!;
+    expect(px(small)).toEqual([100, 100, 6, 6]);
+    expect(grabAt({ x: 101, y: 101 }, [small], 0, shown)).toEqual({ how: "move", index: 0 });
+    expect(grabAt({ x: 116, y: 116 }, [small], 0, shown)).toEqual({ how: "resize", index: 0 });
+    const edge = dragged(box, "move", { x: 500, y: 0 }, shown);
+    expect(grabAt({ x: 300 - HANDLE + 1, y: 80 }, [edge], 0, shown)).toEqual({ how: "resize", index: 0 });
+    expect(handleStyle(edge).left).toContain(`100% - ${HANDLE}px`);
+  });
+});
+
 describe("dragging", () => {
   const shown = { width: 200, height: 100 };
   const px = (b: ReturnType<typeof boxFrom>) => b && [b.x * 200, b.y * 100, b.w * 200, b.h * 100].map(Math.round);
@@ -93,9 +146,9 @@ describe("dragging", () => {
     expect(px(boxFrom({ x: 120, y: 60 }, { x: 20, y: 10 }, shown))).toEqual([20, 10, 100, 50]);
     expect(px(boxFrom({ x: 150, y: 50 }, { x: 900, y: -40 }, shown))).toEqual([150, 0, 50, 50]);
   });
-  test("a swipe along a line covers the line, also at the edge; a tap makes nothing", () => {
-    expect(px(boxFrom({ x: 20, y: 50 }, { x: 120, y: 50 }, shown))).toEqual([20, 41, 100, 18]);
-    expect(px(boxFrom({ x: 20, y: 100 }, { x: 120, y: 99 }, shown))).toEqual([20, 82, 100, 18]);
+  test("a level swipe is 6 px high, also at the edge; a tap makes nothing", () => {
+    expect(px(boxFrom({ x: 20, y: 50 }, { x: 120, y: 50 }, shown))).toEqual([20, 47, 100, 6]);
+    expect(px(boxFrom({ x: 20, y: 100 }, { x: 120, y: 99 }, shown))).toEqual([20, 94, 100, 6]);
     expect(boxFrom({ x: 20, y: 50 }, { x: 24, y: 52 }, shown)).toBeNull();
   });
 });

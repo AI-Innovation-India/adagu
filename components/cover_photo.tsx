@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { boxFrom, finishPhoto, type Box, type Point } from "../lib/app/cover";
+import { boxFrom, dragged, finishPhoto, grabAt, handleStyle, type Box, type Grab, type Point } from "../lib/app/cover";
 import { fill, T } from "../lib/app/strings";
 import { useLang } from "./lang";
 
@@ -13,15 +13,17 @@ export function CoverPhoto({ file, shrunk, label, onDone }: { file: Blob; shrunk
   const [drawing, setDrawing] = useState(false);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [now, setNow] = useState<Box | null>(null);
+  /** The box with the handle: the last one drawn or touched. */
+  const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const shown = useRef(shrunk);
-  const from = useRef<{ id: number; at: Point } | null>(null);
+  const from = useRef<{ id: number; at: Point; held: (Grab & { box: Box }) | null } | null>(null);
   useEffect(() => {
     shown.current = shrunk;
     const made = URL.createObjectURL(shrunk);
     setUrl(made);
-    setDrawing(false); setBoxes([]); setNow(null); setFailed(false); setBusy(false); // another photo was picked
+    setDrawing(false); setBoxes([]); setSelected(null); setNow(null); setFailed(false); setBusy(false); // another photo was picked
     from.current = null;
     return () => URL.revokeObjectURL(made);
   }, [shrunk]);
@@ -33,24 +35,36 @@ export function CoverPhoto({ file, shrunk, label, onDone }: { file: Blob; shrunk
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (!drawing || busy || from.current || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId); // so a drag may end outside the photo
-    from.current = { id: e.pointerId, at: place(e).at };
+    const { at, size } = place(e);
+    const grab = grabAt(at, boxes, selected, size);
+    from.current = { id: e.pointerId, at, held: grab && { ...grab, box: boxes[grab.index]! } };
+    setSelected(grab ? grab.index : null);
   };
+  const put = (index: number, box: Box) => setBoxes((all) => all.map((b, i) => (i === index ? box : b)));
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (from.current?.id !== e.pointerId) return;
     const { at, size } = place(e);
-    setNow(boxFrom(from.current.at, at, size));
+    const { at: start, held } = from.current;
+    if (held) put(held.index, dragged(held.box, held.how, { x: at.x - start.x, y: at.y - start.y }, size));
+    else setNow(boxFrom(start, at, size));
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     if (from.current?.id !== e.pointerId) return;
     const { at, size } = place(e);
-    const box = boxFrom(from.current.at, at, size);
+    const { at: start, held } = from.current;
+    move(e);
     from.current = null;
     setNow(null);
-    if (box) setBoxes((all) => [...all, box]);
+    const box = held ? null : boxFrom(start, at, size);
+    if (!box) return;
+    setBoxes([...boxes, box]);
+    setSelected(boxes.length);
   };
   /** The browser took the touch over, for example to zoom with two fingers. */
   const drop = (e: PointerEvent<HTMLDivElement>) => {
     if (from.current?.id !== e.pointerId) return;
+    const { held } = from.current;
+    if (held) put(held.index, held.box);
     from.current = null;
     setNow(null);
   };
@@ -75,13 +89,14 @@ export function CoverPhoto({ file, shrunk, label, onDone }: { file: Blob; shrunk
         <div className={`cover-photo ${drawing ? "drawing" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop}>
           <img src={url} alt={label} draggable={false} />
           {[...boxes, ...(now ? [now] : [])].map((b, i) => <span key={i} style={{ left: percent(b.x), top: percent(b.y), width: percent(b.w), height: percent(b.h) }} />)}
+          {selected !== null && boxes[selected] && <i aria-hidden="true" className="handle" style={handleStyle(boxes[selected])} />}
         </div>
       )}
-      {drawing && <p role="status" className="hint">{fill(t(T.coverCount), { n: boxes.length })}</p>}
+      {drawing && <p role="status" className="hint">{fill(t(T.coverCount), { n: boxes.length })}{boxes.length > 0 && <> {t(T.coverAdjust)}</>}</p>}
       {failed && <p role="alert" className="error">{t(T.coverFailed)}</p>}
       {drawing ? (
         <div className="buttons">
-          <button type="button" disabled={busy || boxes.length === 0} onClick={() => setBoxes((all) => all.slice(0, -1))}>{t(T.coverUndo)}</button>
+          <button type="button" disabled={busy || boxes.length === 0} onClick={() => { setBoxes((all) => all.slice(0, -1)); setSelected(null); }}>{t(T.coverUndo)}</button>
           <button type="button" className="main" disabled={busy || boxes.length === 0} onClick={done}>{t(T.coverDone)}</button>
         </div>
       ) : <button type="button" className="main" onClick={() => setDrawing(true)}>{t(T.cover)}</button>}
