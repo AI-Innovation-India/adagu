@@ -224,7 +224,7 @@ describe("routes", () => {
     const refused = (status: number) => () => Response.json({ error: { code: "invalid_request_error" } }, { status });
     async function play(model: string, ...replies: (() => Response)[]) {
       const seen = setUp(...replies);
-      vi.stubEnv("SARVAM_TTS_MODEL", model);
+      vi.stubEnv("SARVAM_TTS_MODEL", model); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice");
       const response = await speak(request({ text }));
       return { ...seen, status: response.status, path: response.headers.get("x-voice"), body: await response.text() };
     }
@@ -245,13 +245,20 @@ describe("routes", () => {
       const r = await play("some-model", audio("preview"));
       expect([r.status, r.path, r.body]).toEqual([200, "preview", "preview"]);
       expect(r.sent).toHaveLength(1);
+      expect(r.sent[0]).toMatchObject({ model: "some-model", speaker: "made-up-voice" });
       expect(r.logged).toEqual(["speak   false"]);
+    });
+    test("a model with no voice set: public only", async () => {
+      const { sent } = setUp(audio("public"));
+      vi.stubEnv("SARVAM_TTS_MODEL", "some-model"); vi.stubEnv("SARVAM_TTS_VOICE", "");
+      expect((await speak(request({ text }))).headers.get("x-voice")).toBe("public");
+      expect(sent.map((s) => [s.model, s.speaker])).toEqual([["bulbul:v4-flash", "thenmozhi_ta_customer"]]);
     });
     test("no answer in 10 seconds: falls back to public", async () => {
       const limits: number[] = [];
       vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => { limits.push(ms); return ms === 10_000 ? AbortSignal.abort(new DOMException("late", "TimeoutError")) : new AbortController().signal; });
       setUp(audio("public"));
-      vi.stubEnv("SARVAM_TTS_MODEL", "slow-model");
+      vi.stubEnv("SARVAM_TTS_MODEL", "slow-model"); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice");
       vi.stubGlobal("fetch", async (_: string, init: RequestInit) => { init.signal!.throwIfAborted(); return audio("public")(); });
       expect((await speak(request({ text }))).headers.get("x-voice")).toBe("public");
       expect(limits).toEqual([10_000, 30_000]);

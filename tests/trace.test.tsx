@@ -59,7 +59,7 @@ const post = (body: BodyInit, ip?: string) => new Request("http://localhost/", {
 const lines = () => logged.filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
 beforeEach(() => {
   logged = []; forgetClips();
-  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", "");
+  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", ""); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice");
   for (const cap of ["VISION", "VOICE", "CHAT", "LISTEN"]) vi.stubEnv(`DAILY_${cap}_CAP`, "1000");
   for (const l of ["info", "log", "warn", "error", "debug"] as const) vi.spyOn(console, l).mockImplementation((...a) => { const line = a.map(String).join(" "); if (!line.startsWith("Runtime Cache unavailable")) logged.push(line); }); // that is the library, off Vercel
 });
@@ -150,7 +150,7 @@ test("a cap, a rate limit and a fallback voice are marked, and the version is th
   vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "c98cc33".padEnd(40, "0"));
   const say = (ip?: string) => speak(post(JSON.stringify({ text: "வணக்கம்." }), ip));
   let calls = 0;
-  vi.stubEnv("SARVAM_TTS_MODEL", "made-up");
+  vi.stubEnv("SARVAM_TTS_MODEL", "made-up"); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice");
   vi.stubGlobal("fetch", async () => (calls++ === 0 ? Response.json({}, { status: 500 }) : Response.json({ audios: ["AAAA"] })));
   await say();
   expect(lines()).toMatchObject([{ step: "tts", sarvam: 500, error: "sarvam_error" }, { step: "tts", sarvam: 200 }, { step: "request", fallback: true, cap: false, rate_limit: false, version: "c98cc33" }]);

@@ -93,7 +93,7 @@ async function main() {
     "# Test questions, typed and spoken", "",
     `Made with \`npm run ask:check\` on ${new Date().toISOString().slice(0, 10)}. Synthetic documents only, as of 25 December 2026. Each question went through the app's own \`/api/ask\`, and the spoken ones through \`/api/listen\` first.`, "",
     `**Right answers: typed ${passed((r) => r.typed)} of ${all.length}, spoken ${passed((r) => r.voice.got)} of ${all.length}.** Median time: ${median(all.map((r) => r.voice.listen))} s to hear a question, ${median(all.flatMap((r) => [r.typed.seconds, r.voice.got.seconds]))} s to answer it.`, "",
-    `The spoken questions are not a person's voice. They were made with \`${TTS_MODEL}\` (\`${VOICE.public}\`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.`, "",
+    `The spoken questions are not a person's voice. They were made with \`${TTS_MODEL}\` (\`${VOICE}\`), with pink noise added, as WebM/Opus at 32 kbit/s. A real voice on a real phone may be heard less well.`, "",
     "\"Wording\" says who wrote the sentence: Sarvam-105B if its text passed our checks, or ours. \"Rule\" means our code chose the answer and the model was not asked. Amounts and dates are always filled in by code. Law rows are shown word for word from `data/laws.json`.", "",
   ];
   for (const [i, { q, typed, voice }] of all.entries()) {

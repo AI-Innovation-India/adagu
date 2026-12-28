@@ -4,6 +4,9 @@
 # Demo recordings, video and audio. Never commit.
 /Video/
 
+# Audio from the private preview voice. Never commit.
+/docs/audio-check/preview/
+
 # Secrets
 .env
 .env.*

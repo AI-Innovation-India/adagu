@@ -229,7 +229,7 @@ describe("Sarvam calls", () => {
     await expect(translate("x".repeat(1001), "hi")).rejects.toThrow("too_long");
   });
   test.each([["hi", "ब्याज 4,471 रुपये है।", "ritu_hi_customer"], ["te", "వడ్డీ 4,471 రూపాయలు.", "bindu_te_customer"], ["kn", "ಬಡ್ಡಿ 4,471 ರೂಪಾಯಿ.", "spoorthi_kn_customer"], ["en", "The interest is 4,471 rupees.", "ishita_en_customer"]])("%s is spoken by its own public voice, never the preview one", async (lang, text, speaker) => {
-    vi.stubEnv("SARVAM_TTS_MODEL", "made-up-model");
+    vi.stubEnv("SARVAM_TTS_MODEL", "made-up-model"); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice");
     reply({ audios: ["AAAA"] });
     const response = await say({ text, lang }, `voice-${lang}`);
     expect([response.status, response.headers.get("X-Voice")]).toEqual([200, "public"]);

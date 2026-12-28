@@ -146,10 +146,10 @@ function readBlobs(oids) {
 }
 
 function envSecrets() {
-  const values = [process.env.SARVAM_API_KEY, process.env.SARVAM_TTS_MODEL];
+  const values = [process.env.SARVAM_API_KEY, process.env.SARVAM_TTS_MODEL, process.env.SARVAM_TTS_VOICE];
   if (existsSync(".env.local")) {
     for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const m = line.match(/^\s*(?:export\s+)?SARVAM_(?:API_KEY|TTS_MODEL)\s*=\s*(.*?)\s*$/);
+      const m = line.match(/^\s*(?:export\s+)?SARVAM_(?:API_KEY|TTS_MODEL|TTS_VOICE)\s*=\s*(.*?)\s*$/);
       if (m) values.push(m[1].replace(/^(["'])(.*)\1$/, "$2"));
     }
   }

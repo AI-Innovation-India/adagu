@@ -30,7 +30,7 @@ async function aProcess() {
 }
 beforeEach(() => {
   cache.items.clear(); cache.ttl.clear(); cache.broken = false; calls = 0;
-  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", ""); vi.stubEnv("DAILY_VOICE_CAP", "50");
+  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", ""); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice"); vi.stubEnv("DAILY_VOICE_CAP", "50");
   for (const l of ["info", "error"] as const) vi.spyOn(console, l).mockImplementation(() => {});
   sarvam = async () => Response.json({ audios: [Buffer.from(`clip ${calls}`).toString("base64")] });
   vi.stubGlobal("fetch", async () => { calls++; return sarvam(); });

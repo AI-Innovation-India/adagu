@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 845 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 846 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -131,7 +131,7 @@ npm run dev                  # http://localhost:3000
 | Variable | Needed? |
 | --- | --- |
 | `SARVAM_API_KEY` | For live readings, questions and voice. The samples open without it. |
-| `SARVAM_TTS_MODEL` | Optional. Leave empty to use Bulbul. |
+| `SARVAM_TTS_MODEL`, `SARVAM_TTS_VOICE` | Optional. Leave empty to use Bulbul. |
 | `DEMO_ONLY` | Optional. `true` turns off every live Sarvam call. |
 | `SARVAM_AGENT_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_AGENT_ID` | For the talk button, which is hidden without them. Voice agents have an API key of their own. |
 | `AGENT_TOOL_TOKEN` | For the voice agent's two tools. Without it every call to `/api/agent/readback` and `/api/agent/quote` is refused. |

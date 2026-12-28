@@ -59,7 +59,7 @@ async function main() {
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${saved.audio}`], { input: mp3 });
   }));
   const documents = Object.fromEntries(Object.keys(ASKED).map((id) => [id, only && id !== only ? kept[id] : answered.filter((a) => a.id === id).map((a) => a.saved)]));
-  writeFileSync(`${DIR}/questions.json`, JSON.stringify({ note: `Answers given through /api/ask, not edited. Sarvam-105B chose the facts or law, or a rule in our code did. Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, documents }, null, 1) + "\n");
+  writeFileSync(`${DIR}/questions.json`, JSON.stringify({ note: `Answers given through /api/ask, not edited. Sarvam-105B chose the facts or law, or a rule in our code did. Spoken by ${TTS_MODEL}, voice ${VOICE}.`, documents }, null, 1) + "\n");
   console.log(`${answered.length} questions saved, ${changed.length} voice calls`);
   for (const { id, saved } of answered) console.log(id, saved.ta, "=>", saved.shown);
 }

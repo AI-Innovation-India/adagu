@@ -34,7 +34,7 @@ async function main() {
     made++;
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "pipe:0", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", `${DIR}/${name}.m4a`], { input: mp3 });
   }
-  writeFileSync(`${DIR}/voice.json`, JSON.stringify({ note: `Spoken by ${TTS_MODEL}, voice ${VOICE.public}.`, files: voice }, null, 1) + "\n");
+  writeFileSync(`${DIR}/voice.json`, JSON.stringify({ note: `Spoken by ${TTS_MODEL}, voice ${VOICE}.`, files: voice }, null, 1) + "\n");
   console.log(`${Object.keys(voice).length} voice files, ${made} voice calls`);
 }
 

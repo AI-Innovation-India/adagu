@@ -41,7 +41,7 @@ const statuses = async (n: number, call: () => Promise<Response>) => { const all
 
 beforeEach(() => {
   cache.items.clear(); cache.ttl.clear(); cache.broken = false; paid = []; logged = [];
-  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", ""); vi.stubEnv("DAILY_VISION_CAP", "3"); vi.stubEnv("DAILY_VOICE_CAP", "2");
+  vi.stubEnv("SARVAM_API_KEY", "test-key"); vi.stubEnv("SARVAM_TTS_MODEL", ""); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice"); vi.stubEnv("DAILY_VISION_CAP", "3"); vi.stubEnv("DAILY_VOICE_CAP", "2");
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-25T10:00:00Z") });
   for (const l of ["info", "log", "warn", "error"] as const) vi.spyOn(console, l).mockImplementation((...a) => void logged.push(a.join(" ")));
   vi.stubGlobal("fetch", async (url: string) => {
@@ -145,7 +145,7 @@ test("60, 200 and 100 unless a whole number is set; 0 allows none", async () => 
 });
 
 test("a preview voice counts every call it can make", async () => {
-  vi.stubEnv("SARVAM_TTS_MODEL", "made-up"); vi.stubEnv("DAILY_VOICE_CAP", "3");
+  vi.stubEnv("SARVAM_TTS_MODEL", "made-up"); vi.stubEnv("SARVAM_TTS_VOICE", "made-up-voice"); vi.stubEnv("DAILY_VOICE_CAP", "3");
   const p = await aProcess();
   let say = 0;
   expect(await statuses(2, () => p.speak(["ஒன்று.", "இரண்டு."][say++]))).toEqual([200, 503]); // 2 each
