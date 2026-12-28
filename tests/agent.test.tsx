@@ -77,8 +77,8 @@ describe("the read-back", () => {
     expect(agentReadBack(body, TODAY)).toContain(`, ${said}. சரியா?`);
     expect(agentQuote(body, TODAY).answer).toContain(`, ${said}, `);
   });
-  test("people are told that Sarvam saves the recording and the transcript", () => {
-    for (const said of [TALK.sent, TALK.privacy]) expect(said).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account") });
+  test("people are told where the recording and the transcript are kept, and for how long", () => {
+    for (const said of [TALK.sent, TALK.privacy]) expect(said).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் 15 நாட்கள் வைக்கப்பட்டு பின் நீக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account and deleted after 15 days") });
   });
   test("only our server is said not to save the details: the recording has them too", () =>
     expect(TALK.privacy).toEqual({ ta: expect.stringContaining("அதை எங்கள் சர்வர் சேமிப்பதில்லை"), en: expect.stringContaining("our server does not save them") }));
@@ -193,7 +193,7 @@ describe("GET /api/agent/session", () => {
 describe("the button", () => {
   const page = (talk: boolean, demoOnly = false) => renderToStaticMarkup(<LangProvider initial="ta"><SiteProvider demoOnly={demoOnly}><Home example={exampleFigures()} talk={talk} /></SiteProvider></LangProvider>);
   test("says where the voice goes, and is there only when the agent is set up and live calls are on", () => {
-    for (const said of ["Adagu-வுடன் பேசுங்கள்", "உங்கள் பேச்சைப் புரிந்துகொள்ள குரல் Sarvam-க்குச் செல்லும். ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்.", TALK.privacy.ta]) {
+    for (const said of ["Adagu-வுடன் பேசுங்கள்", "உங்கள் பேச்சைப் புரிந்துகொள்ள குரல் Sarvam-க்குச் செல்லும். ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் 15 நாட்கள் வைக்கப்பட்டு பின் நீக்கப்படும்.", TALK.privacy.ta]) {
       expect(page(true)).toContain(said);
       expect(page(false)).not.toContain(said);
       expect(page(true, true)).not.toContain(said);

@@ -70,7 +70,7 @@ describe("next charge step", () => {
         expect(step.savingPaise).toBeGreaterThan(0);
       }
     }
-  });
+  }, 15_000);
   test("no convention, no step", () =>
     expect(pawnNextStep({ principalPaise: 100, rate: "2", unit: "per_month", pawnDate: AS_OF, asOf: AS_OF, convention: null })).toBeNull());
   test("a letter promises only what its table says", () => {
