@@ -215,7 +215,7 @@ export function ConfirmForm({ initial, initialOwner, photos, covered = false, as
 
       <section id="rows" tabIndex={-1} className="rows">
         <h2>{t(spec.rows === "items" ? T.items : T.slabs)}</h2>
-        {(draft.rows.length === 0 || shown("rows")) && (
+        {spec.rows === "items" ? draft.rows.length === 0 && <p className="hint">{t(T.noItems)}</p> : (draft.rows.length === 0 || shown("rows")) && (
           <p className="problem boxed">{t(ISSUE[draft.rows.length === 0 ? "no_rows" : shown("rows")!])}</p>
         )}
         {draft.rows.map((row, i) => (

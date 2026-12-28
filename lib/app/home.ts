@@ -23,10 +23,10 @@ export function homeCard(ticket: SavedTicket, today: string): HomeCard {
   if (!worked.ok) return { ...none, problem: worked.problem };
   const { result } = worked;
   const dates = [
-    ...(result.kind === "pawn_ticket" ? [result.window.deadline] : []),
+    ...(result.kind === "pawn_ticket" && result.window ? [result.window.deadline] : []),
     ...(result.step?.kind === "date" ? [result.step.payBy] : []),
   ].sort();
-  return { ...none, result, urgent: result.kind === "pawn_ticket" && result.window.status !== "OPEN", actBy: dates[0] ?? null };
+  return { ...none, result, urgent: result.kind === "pawn_ticket" && result.window !== null && result.window.status !== "OPEN", actBy: dates[0] ?? null };
 }
 
 /** Urgent first, then nearest date, then those with no date, then those not worked out. Newest first among equals. */

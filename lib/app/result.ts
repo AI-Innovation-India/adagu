@@ -13,8 +13,9 @@ export interface TicketResult {
   asOf: string;
   interest: PawnInterest;
   step: NextStep | null;
-  window: Redemption;
-  /** The law row behind the deadline. Null when the person entered an agreed period. */
+  /** Null for a bank or finance company loan: its last date is in its own agreement. */
+  window: Redemption | null;
+  /** The law row behind the deadline. Null when the person entered an agreed period, or there is no deadline. */
   windowLaw: LawRow | null;
   notes: Notes;
 }
@@ -42,6 +43,11 @@ export function resultFor(facts: Confirmed, asOf: string): RuleResult<{ result: 
   const pawnDate = facts.startDate;
   const interest = pawnInterest({ ...facts, pawnDate, asOf });
   if (!interest.ok) return interest;
+  if (facts.company) {
+    const notes = documentNotes({ ...facts, pawnDate, asOf });
+    if (!notes.ok) return notes;
+    return { ok: true, result: { kind: facts.kind, facts, asOf, interest, step: pawnNextStep({ ...facts, pawnDate, asOf }), window: null, windowLaw: null, notes } };
+  }
   const window = redemption(pawnDate, asOf, facts.agreedMonths);
   if (!window.ok) return window;
   const notes = documentNotes({ ...facts, pawnDate, asOf });

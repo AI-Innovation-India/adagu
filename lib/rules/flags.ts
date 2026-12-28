@@ -42,6 +42,8 @@ export interface TicketFacts {
   /** The user's answers. Null if they did not answer. */
   hasTamil: boolean | null;
   hasEnglish: boolean | null;
+  /** A bank or finance company loan: every flag rests on the Pawnbrokers Act, so it gets none. */
+  company?: true;
 }
 
 export type DocumentFacts = TicketFacts | { kind: "gold_loan_letter" };
@@ -67,6 +69,7 @@ export function documentNotes(facts: DocumentFacts, laws: readonly LawRow[] = LA
   if (!isPrincipal(principalPaise) || !isAmount(extraChargesPaise) || (receivedPaise !== null && !isAmount(receivedPaise))) {
     return problem("invalid_input");
   }
+  if (facts.company) return { ok: true, flags: [], legalNotice: null, termsNote: null };
   const window = redemption(facts.pawnDate, facts.asOf, facts.agreedMonths);
   if (!window.ok) return window;
 

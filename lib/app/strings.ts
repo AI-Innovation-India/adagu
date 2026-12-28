@@ -216,6 +216,7 @@ export const T = {
   items: { ta: "அடகு வைத்த பொருட்கள்", en: "Pledged items" },
   slabs: { ta: "வட்டி அட்டவணை", en: "Interest table" },
   row: { ta: "வரி", en: "Row" },
+  noItems: { ta: "பொருட்கள் எதுவும் படிக்கப்படவில்லை. சேர்க்காமலும் உறுதி செய்யலாம்.", en: "No items were read. You can confirm without adding any." },
   addRow: { ta: "வரி சேர்", en: "Add a row" },
   within: { ta: "{n} நாள் வரை", en: "Up to {n} days" },
   after: { ta: "அதற்குப் பிறகு", en: "After that" },

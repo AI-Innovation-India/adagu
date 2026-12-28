@@ -15,8 +15,8 @@ export interface TemplateLine {
   meaning: string;
 }
 
-const INTEREST: TemplateLine = { ta: "இன்று வரை வட்டி {INTEREST}.", meaning: "Interest up to today is {INTEREST}." };
-const TOTAL: TemplateLine = {
+export const INTEREST: TemplateLine = { ta: "இன்று வரை வட்டி {INTEREST}.", meaning: "Interest up to today is {INTEREST}." };
+export const TOTAL: TemplateLine = {
   ta: "அசலும் வட்டியும் சேர்த்து மொத்தம் கட்ட வேண்டியது {TOTAL}.",
   meaning: "Principal and interest together, the total to pay is {TOTAL}.",
 };

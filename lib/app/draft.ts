@@ -6,6 +6,7 @@
 import type { DocumentKind, DocumentTypes, ReadField } from "../documents/schemas";
 import { parseIndianDate } from "../rules/dates";
 import { isPrincipal } from "../rules/interest";
+import { isCompanyLoan } from "../rules/lender";
 import { letterInterest, slabBasisOf, type Slab, type SlabBasis } from "../rules/letter";
 import { parseDayLimit, parsePeriod, parseRateNumber, parseRateUnit, parseRupeesToPaise, type Period, type RateUnit } from "../rules/normalise";
 import { CONVENTIONS, isAgreedPeriod, type Convention } from "../rules/pawn";
@@ -177,6 +178,8 @@ export interface ConfirmedTicket extends ConfirmedBase {
   extraChargesPaise: number;
   hasTamil: boolean | null;
   hasEnglish: boolean | null;
+  /** It is a bank's or finance company's loan, so no pawnbroker law and no last date goes with it. */
+  company?: true;
   /** The ticket's own words on interest, as read. */
   interestRule?: string;
 }
@@ -230,7 +233,8 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
   const v = read(spec.fields, draft.fields) as Record<string, any>;
   const rows = draft.rows.map((row, i) => read(spec.columns, row, `rows.${i}.`) as Record<string, any>);
 
-  if (rows.length === 0) issues.rows = "no_rows";
+  // A letter's rows are its rates. A ticket's are the pledged items, which no figure depends on.
+  if (rows.length === 0 && draft.kind === "gold_loan_letter") issues.rows = "no_rows";
 
   const dateField = draft.kind === "pawn_ticket" ? "pawn_date" : "loan_date";
   const startDate = v[dateField] as string;
@@ -257,6 +261,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
       receivedPaise: optional("received", parseRupeesToPaise, amount, "bad_amount"),
       extraChargesPaise: optional("extraCharges", parseRupeesToPaise, amount, "bad_amount") ?? 0,
       hasTamil: yesNo(answers.hasTamil), hasEnglish: yesNo(answers.hasEnglish),
+      ...(isCompanyLoan({ name: v.shop ?? null, hasLicence: Boolean(v.licence_no), printed: Object.values(draft.fields).map((f) => f.source) }) && { company: true as const }),
       ...(draft.fields.interest_rule?.source && { interestRule: draft.fields.interest_rule.source }),
     };
   } else {

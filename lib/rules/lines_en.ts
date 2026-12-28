@@ -77,6 +77,9 @@ export const EN = {
   seeTerms: "Read the terms of the letter to see what happens after the loan period ends, and ask the lender too.",
   defaultAuction: "Your letter says that if the loan is not paid in time, the lender can auction the jewel.",
   defaultOther: "Your letter has a term about not paying in time, which you can read on the screen.",
+  // A bank or finance company loan, in place of a last date and law rows.
+  companyLoan: "This is a bank or finance company loan.",
+  companyTerms: "The last date and rules are in your loan agreement.",
   // Shown around an answer, not in it.
   lawOriginal: "This legal text is shown in its original language.",
   notAdvice: "Information, not legal advice.",
