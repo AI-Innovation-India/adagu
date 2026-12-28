@@ -1,7 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  changeKind, confirmDraft, emptyRow, FIELDS, parseField, type Answers, type Draft, type DraftField, type FieldSpec, type Issue,
+  changeKind, confirmDraft, emptyRow, FIELDS, neededUnread, parseField, type Answers, type Draft, type DraftField, type FieldSpec, type Issue,
 } from "../lib/app/draft";
 import { readPhotos } from "../lib/app/photo";
 import { CONVENTION, FIELD, fill, ISSUE, KIND, LOOKS_LIKE, T, UNIT } from "../lib/app/strings";
@@ -108,8 +109,8 @@ function AnswerInput({ name, label, hint, value, issue, type, onChange }: {
   );
 }
 
-export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: {
-  initial: Draft; initialOwner: string; photos: Blob[]; asOf: string; onConfirm: (draft: Draft, owner: string) => void;
+export function ConfirmForm({ initial, initialOwner, photos, covered = false, asOf, onConfirm }: {
+  initial: Draft; initialOwner: string; photos: Blob[]; covered?: boolean; asOf: string; onConfirm: (draft: Draft, owner: string) => void;
 }) {
   const { t } = useLang();
   const [draft, setDraft] = useState(initial);
@@ -117,6 +118,8 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
   const [tried, setTried] = useState(false);
   /** The type the photo was last read as. */
   const [readAs, setReadAs] = useState(initial.kind);
+  /** Something needed was not read, and may be under a box. Not worked out again while typing. */
+  const [underBox, setUnderBox] = useState(covered && neededUnread(initial));
   /** What was entered under the other type, in case the person switches back. */
   const other = useRef<Partial<Record<DocumentKind, Draft>>>({});
   /** False in the page as first sent, where a press would only reload it (demo screens on a slow phone). */
@@ -151,6 +154,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     other.current[kind] = next;
     setDraft(use);
     setReadAs(use.kind);
+    setUnderBox(covered && neededUnread(use));
     setReadBoth(both);
     setTried(false);
     window.history.back(); // from the reading screen to this one
@@ -166,7 +170,7 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
     });
   };
 
-  if (reader.shown) return <Reading reader={reader} />;
+  if (reader.shown) return <Reading reader={reader} covered={covered} />;
   return (
     <form className="confirm" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <h1>{t(T.checkTitle)}</h1>
@@ -190,6 +194,12 @@ export function ConfirmForm({ initial, initialOwner, photos, asOf, onConfirm }: 
       )}
 
       {readBoth && <p className="notice" role="status">{t(T.readBoth)}</p>}
+      {underBox && draft.mismatch !== "sure" && (
+        <div className="notice" role="status">
+          <p>{t(T.coverCheck)}</p>
+          {live && <Link href="/scan" className="button">{t(T.changePhoto)}</Link>}
+        </div>
+      )}
       {draft.mismatch ? (
         <section className="notice wrong-type" role="alert">
           <p>{t(LOOKS_LIKE[otherKind(draft.kind)].ask)}</p>

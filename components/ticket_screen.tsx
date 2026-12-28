@@ -101,7 +101,7 @@ function Ticket({ id }: { id: string }) {
   if (!ticket.confirmed || editing) {
     return (
       <main>
-        <ConfirmForm initial={ticket.draft} initialOwner={ticket.owner ?? ""} photos={ticket.photos} asOf={today} onConfirm={confirm} />
+        <ConfirmForm initial={ticket.draft} initialOwner={ticket.owner ?? ""} photos={ticket.photos} covered={ticket.covered} asOf={today} onConfirm={confirm} />
         <button type="button" className="quiet" onClick={remove}>{t(T.delete)}</button>
         <NavBar />
       </main>

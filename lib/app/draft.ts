@@ -94,6 +94,14 @@ export interface Draft {
 
 const NO_ANSWERS: Answers = { agreedMonths: "", received: "", extraCharges: "", hasTamil: "", hasEnglish: "" };
 
+/** The amount, date or rate could not be read. No figure can be worked out without them. */
+export function neededUnread(draft: Draft): boolean {
+  const { fields, columns } = FIELDS[draft.kind];
+  const unread = (specs: FieldSpec[], from: Fields) => specs.some(({ name, type }) =>
+    (name === "principal" || type === "date" || type === "rate" || type === "unit") && parseField(type, from[name]?.value ?? "") === undefined);
+  return unread(fields, draft.fields) || (draft.kind === "gold_loan_letter" && (draft.rows.length === 0 || draft.rows.some((row) => unread(columns, row))));
+}
+
 /** Which convention the ticket's own words describe. Null unless exactly one fits. */
 export function conventionFrom(text: string | null): Convention | null {
   if (text === null) return null;

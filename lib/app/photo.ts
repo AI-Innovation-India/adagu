@@ -1,5 +1,6 @@
 /** Browser only: shrinks photos before upload and sends them to be read. */
 import type { DocumentKind, DocumentTypes } from "../documents/schemas";
+import type { Box } from "./cover";
 import { draftFromRead, type Draft } from "./draft";
 import { newTrace, recordStep, reportFault, tracedFetch } from "./trace";
 
@@ -16,8 +17,8 @@ export class ReadError extends Error {
   }
 }
 
-/** Redraws the photo, which also drops its EXIF data, including any location. */
-export async function shrink(file: Blob): Promise<Blob> {
+/** Redraws the photo, which also drops its EXIF data, including any location. The boxes become black pixels of the photo itself. */
+export async function shrink(file: Blob, boxes: Box[] = []): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -35,6 +36,11 @@ export async function shrink(file: Blob): Promise<Blob> {
   context.imageSmoothingQuality = "high";
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  context.fillStyle = "#000";
+  for (const { x, y, w, h } of boxes) { // outwards, to whole pixels
+    const [left, top] = [Math.floor(x * canvas.width), Math.floor(y * canvas.height)];
+    context.fillRect(left, top, Math.ceil((x + w) * canvas.width) - left, Math.ceil((y + h) * canvas.height) - top);
+  }
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", JPEG_QUALITY));
   if (!blob) throw new ReadError("photo_unreadable");
   return blob;

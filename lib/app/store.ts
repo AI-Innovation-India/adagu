@@ -11,6 +11,8 @@ export interface SavedTicket {
   confirmed: boolean;
   /** Already shrunk. Kept so the person can compare, or read again as the other document type. */
   photos: Blob[];
+  /** Boxes were painted over parts of a photo, so a detail that was not found may be under one. */
+  covered?: boolean;
 }
 
 const STORE = "tickets";

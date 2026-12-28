@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { T } from "../lib/app/strings";
 import { useLang } from "./lang";
 
@@ -24,7 +24,12 @@ export const useScreen = () => useSyncExternalStore(subscribe, current, () => nu
 
 const ticketId = () => /^\/ticket\/(\w+)$/.exec(window.location.pathname)?.[1] ?? null;
 /** The ticket named in the address. */
-export const useTicketId = () => useSyncExternalStore(subscribe, ticketId, () => null);
+export function useTicketId(): string | null {
+  // A link from the ticket back to the scan page stays on the same page for the router, and fires no event.
+  const path = usePathname();
+  useEffect(() => { window.dispatchEvent(new Event(CHANGED)); }, [path]);
+  return useSyncExternalStore(subscribe, ticketId, () => null);
+}
 
 /** Shows a ticket's confirm screen from the scan page, without loading another page. */
 export function openTicket(id: string, how: "push" | "replace"): void {
