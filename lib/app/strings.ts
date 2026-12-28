@@ -337,6 +337,8 @@ export const TALK = {
   listening: { ta: "கேட்கிறேன், தமிழில் பேசுங்கள். 3 நிமிடம் வரை பேசலாம்.", en: "Listening. Speak in Tamil, for up to 3 minutes." },
   speaking: { ta: "பேசுகிறேன்…", en: "Speaking…" },
   ended: { ta: "பேச்சு முடிந்தது.", en: "The talk has ended." },
+  nearEnd: { ta: "இன்னும் 30 வினாடிகள்", en: "30 seconds left" },
+  timeUp: { ta: "நேரம் முடிந்தது. மீண்டும் பேச பட்டனை அழுத்துங்கள்.", en: "Time's up. Tap the button to talk again." },
   privacy: { ta: "Adagu-வுடன் பேசினால், உங்கள் குரல் ஃபோனிலிருந்து நேராக Sarvam AI-க்குச் செல்லும்; ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் 15 நாட்கள் வைக்கப்பட்டு பின் நீக்கப்படும். நீங்கள் சொல்லும் தொகை, தேதி, வட்டி மட்டும் கணக்கிட எங்கள் சர்வருக்கு வரும்; அதை எங்கள் சர்வர் சேமிப்பதில்லை. பெயரையோ ஃபோன் எண்ணையோ சொல்ல வேண்டாம்.", en: "If you talk to Adagu, your voice goes straight from your phone to Sarvam AI, and the recording and transcript are kept in Adagu's Sarvam account and deleted after 15 days. Only the amount, date and rate you say come to our server, to be worked out, and our server does not save them. Please do not say your name or phone number." },
 } as const;
 export const TALK_PROBLEM = {

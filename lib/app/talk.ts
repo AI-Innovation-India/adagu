@@ -1,5 +1,5 @@
 /** The phone's side of a talk with the voice agent. The microphone opens only after a tap. */
-import { AGENT_MINUTES } from "./agent_limits";
+import { AGENT_MINUTES, AGENT_NOTICE_SECONDS } from "./agent_limits";
 import type { Fault } from "./fault";
 
 export type TalkProblem = Extract<Fault, "mic_blocked" | "mic_failed" | "too_many" | "daily_cap" | "live_off" | "agent_failed">;
@@ -24,8 +24,16 @@ async function microphone(): Promise<void> {
   }
 }
 
-/** Rejects with a TalkError if the talk cannot start. `onEnd` is called once after it did, however it ends. */
-export async function startTalk(trace: string, onState: (state: TalkState) => void, onEnd: () => void, cancelled: () => boolean): Promise<Talk> {
+export interface TalkEvents {
+  onState: (state: TalkState) => void;
+  /** Our time limit is close. */
+  onNearEnd: () => void;
+  /** Called once after the talk did start, however it ends. `timeUp` only if our time limit ended it. */
+  onEnd: (timeUp: boolean) => void;
+}
+
+/** Rejects with a TalkError if the talk cannot start. */
+export async function startTalk(trace: string, { onState, onNearEnd, onEnd }: TalkEvents, cancelled: () => boolean): Promise<Talk> {
   await microphone();
   try {
     const { AgentState, BrowserAudioInterface, ConversationAgent, InteractionType } = await import("@sarvam/voice-agents-sdk/browser");
@@ -41,18 +49,22 @@ export async function startTalk(trace: string, onState: (state: TalkState) => vo
         interaction_type: InteractionType.CALL, input_sample_rate: 16_000, output_sample_rate: 22_050,
       },
       stateCallback: (state) => {
+        if (ended) return;
         if (state === AgentState.LISTENING) onState("listening");
         if (state === AgentState.SPEAKING) onState("speaking");
       },
     });
-    const stop = () => {
+    const finish = (timeUp: boolean) => {
       if (ended) return;
       ended = true;
+      clearTimeout(notice);
       clearTimeout(limit);
       agent.stop().catch(() => {});
-      if (started) onEnd();
+      if (started) onEnd(timeUp);
     };
-    const limit = setTimeout(stop, AGENT_MINUTES * 60_000);
+    const stop = () => finish(false);
+    const notice = setTimeout(onNearEnd, (AGENT_MINUTES * 60 - AGENT_NOTICE_SECONDS) * 1000);
+    const limit = setTimeout(() => finish(true), AGENT_MINUTES * 60_000);
     try {
       await agent.start();
       if (!cancelled() && !(await agent.waitForConnect(15))) throw new TalkError("agent_failed");

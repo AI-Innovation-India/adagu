@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Home } from "../components/home";
 import { LangProvider } from "../components/lang";
 import { SiteProvider } from "../components/site";
+import { AGENT_NOTICE_SECONDS } from "../lib/app/agent_limits";
 import { exampleFigures } from "../lib/app/example";
 import { TALK, TALK_PROBLEM } from "../lib/app/strings";
 import { problemOf } from "../lib/app/talk";
@@ -240,5 +241,55 @@ describe("the button", () => {
     expect(problemOf(new Error('Rate limit exceeded. {"error":"too_many"}'))).toBe("too_many");
     expect(problemOf(new Error("anything"))).toBe("agent_failed");
     expect(TALK_PROBLEM.daily_cap.ta).toContain("நாளை");
+  });
+});
+
+describe("the 3-minute limit, on the phone", () => {
+  const MINUTE = 60_000;
+  let say: (state: string) => void;
+  let hangUp: () => void;
+  let stops: number;
+  const seen: string[] = [];
+  const begin = async () => {
+    const { startTalk } = await import("../lib/app/talk");
+    return startTalk("abc123", { onState: (now) => seen.push(now), onNearEnd: () => seen.push("near end"), onEnd: (timeUp) => seen.push(timeUp ? "time up" : "ended") }, () => false);
+  };
+  beforeEach(() => {
+    seen.length = 0; stops = 0;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
+    vi.doMock("@sarvam/voice-agents-sdk/browser", () => ({
+      AgentState: { LISTENING: "l", SPEAKING: "s" }, InteractionType: { CALL: "call" }, BrowserAudioInterface: class {},
+      ConversationAgent: class {
+        gone = new Promise<void>((done) => { hangUp = done; });
+        constructor({ stateCallback }: { stateCallback: (state: string) => void }) { say = stateCallback; }
+        async start() {}
+        async waitForConnect() { return true; }
+        waitForDisconnect() { return this.gone; }
+        async stop() { stops++; say("l"); hangUp(); }
+      },
+    }));
+  });
+  afterEach(() => vi.doUnmock("@sarvam/voice-agents-sdk/browser"));
+
+  test("the notice comes 30 seconds before the end, then the limit ends the talk and says why, once", async () => {
+    await begin();
+    say("s");
+    await vi.advanceTimersByTimeAsync(2.5 * MINUTE - 1);
+    expect(seen).toEqual(["speaking"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen).toEqual(["speaking", "near end"]);
+    await vi.advanceTimersByTimeAsync(30_000 - 1);
+    expect([seen.length, stops]).toEqual([2, 0]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([seen, stops]).toEqual([["speaking", "near end", "time up"], 1]); // What the SDK says while closing is not shown.
+  });
+  test.each([["the person", (talk: { stop: () => void }) => talk.stop()], ["Sarvam", () => hangUp()]])("ended early by %s, it never says the time is up", async (_, by) => {
+    by(await begin());
+    await vi.advanceTimersByTimeAsync(4 * MINUTE);
+    expect([seen, stops]).toEqual([["ended"], 1]);
+  });
+  test("the sentences are the agreed ones, and match the notice's length", () => {
+    expect([TALK.nearEnd, TALK.timeUp]).toEqual([{ ta: `இன்னும் ${AGENT_NOTICE_SECONDS} வினாடிகள்`, en: `${AGENT_NOTICE_SECONDS} seconds left` }, { ta: "நேரம் முடிந்தது. மீண்டும் பேச பட்டனை அழுத்துங்கள்.", en: "Time's up. Tap the button to talk again." }]);
   });
 });

@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 841 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 845 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -68,7 +68,7 @@ Tested on 27 December 2026, with made-up loans. Each figure was also worked out 
 - **Cost:** the phone call used 7 Sarvam credits, about what a 2-minute call costs. The three chats used none.
 - **Limit:** all visitors together get 20 minutes a day (`AGENT_DAILY_MINUTES`). Each talk counts as 3 minutes when it starts, so that is 6 talks.
 - **Paying later:** tested in Sarvam Chat on agent v3 on 28 December 2026, asking about 2 and 12 months on a made-up loan (₹40,000, 1 June 2026, 1.5% a month). The figures match the rules engine: ₹1,223.01 extra after 2 months and ₹7,200.00 extra after 12. The 12-month answer also gave the auction warning, because that day is more than a year after the pawn date; the 2-month answer rightly did not. Live voice call on 28 December 2026, agent v3, same loan: the read-back said இரண்டு மாசம், and the 2-month answer was ₹5,365.48 interest and ₹45,365.48 total, which matched. The app's 3-minute limit ended the call while the agent was still speaking that answer.
-- **3-minute cut-off:** seen working on that live call. It ended by itself, and Sarvam logged 2 min 58 s, because our timer starts just before the call connects. It stops the agent mid-sentence, with no warning first.
+- **3-minute cut-off:** seen working on that live call. It ended by itself, and Sarvam logged 2 min 58 s, because our timer starts just before the call connects. It can stop the agent mid-sentence, so the app now shows "30 seconds left" on screen half a minute before, and says when the time is up. That notice was checked with a pretend connection and a shortened clock, not yet on a live call.
 
 ## The law it shows
 
