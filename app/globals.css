@@ -222,11 +222,13 @@ main.home > * + * { margin-top: 2.6rem; }
 .talk p { text-align: center; }
 .talk p:empty { display: none; }
 .talking { color: var(--leaf); font-weight: 600; }
-.mine > * + *, .news > * + * { margin-top: 1rem; }
+.mine > * + * { margin-top: 1rem; }
 .how h2, .news h2, .trust h2, .built h2, .prose h2 { font-size: 1.25rem; }
 .how ol { list-style: none; margin: 0; padding: 0; }
 .how li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; padding: 1rem 0; }
-.how li + li { border-top: 1px solid var(--line); }
+.news ul { list-style: none; }
+.news li { padding: .6rem 0; }
+.how li + li, .news li + li { border-top: 1px solid var(--line); }
 .how li svg { color: var(--leaf); margin-top: .1rem; }
 .how h3, .news h3 { margin: 0 0 .15rem; font-size: 1.1rem; line-height: 1.35; }
 .home .trust { background: var(--green); color: #fff; margin-inline: -1rem; padding: 1.4rem 1rem; }
@@ -236,6 +238,7 @@ main.home > * + * { margin-top: 2.6rem; }
 .built dl div { display: grid; grid-template-columns: 6.6rem 1fr; gap: .8rem; padding: .35rem 0; }
 .built dt { font-weight: 700; }
 .prose p { margin-top: .5rem; font-size: .95rem; }
+.news p { margin-top: .2rem; font-size: .95rem; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin-bottom: .5rem; }
 .site-footer nav a { padding: .55rem 0; }
 .site-footer p + p { margin-top: .2rem; }

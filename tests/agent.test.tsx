@@ -236,9 +236,12 @@ describe("the button", () => {
       expect(page(true, true)).not.toContain(said);
     }
   });
-  test("What's new: both languages, below the buttons, and nothing about talking while there is no talk button", () => {
+  test("What's new: titles in both languages, descriptions in the chosen one, below the buttons, and nothing about talking while there is no talk button", () => {
     const html = page(true);
-    for (const { title, text } of [HOME.newTalk, ...HOME.news]) for (const said of [title.ta, title.en, text.ta, text.en]) expect(html).toContain(renderToStaticMarkup(<>{said}</>));
+    for (const { title, text } of [HOME.newTalk, ...HOME.news]) {
+      for (const said of [title.ta, title.en, text.ta]) expect(html).toContain(renderToStaticMarkup(<>{said}</>));
+      expect(html).not.toContain(renderToStaticMarkup(<>{text.en}</>));
+    }
     expect(html.indexOf(HOME.isNew.ta)).toBeGreaterThan(html.indexOf('href="/demo/'));
     expect(html.indexOf(HOME.isNew.ta)).toBeLessThan(html.indexOf(HOME.how.ta));
     for (const hidden of [page(false), page(true, true)]) {
