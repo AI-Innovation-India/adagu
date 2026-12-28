@@ -78,7 +78,8 @@ describe("the read-back", () => {
     expect(agentQuote(body, TODAY).answer).toContain(`, ${said}, `);
   });
   test("people are told that Sarvam saves the recording and the transcript", () => {
-    for (const { ta, en } of [TALK.sent, TALK.privacy]) expect([ta, en]).toEqual([expect.stringContaining("ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்"), expect.stringMatching(/recording and a transcript of the talk are saved/)]);
+    expect(TALK.sent).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account") });
+    expect(TALK.privacy).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்"), en: expect.stringContaining("recording and a transcript of the talk are saved there") });
   });
   test("5,000 and 50,000 never sound the same", () => expect(agentReadBack({ ...ASKED, principal: 5_000 }, TODAY)).toContain(" ஐயாயிரம் ரூபாய்,"));
   test("asks for exactly what the quote would ask for, and never says a figure we refused", () => {
@@ -191,7 +192,7 @@ describe("GET /api/agent/session", () => {
 describe("the button", () => {
   const page = (talk: boolean, demoOnly = false) => renderToStaticMarkup(<LangProvider initial="ta"><SiteProvider demoOnly={demoOnly}><Home example={exampleFigures()} talk={talk} /></SiteProvider></LangProvider>);
   test("says where the voice goes, and is there only when the agent is set up and live calls are on", () => {
-    for (const said of ["Adagu-வுடன் பேசுங்கள்", "குரல் Sarvam-க்கு அனுப்பப்படும்; அழைப்பின் ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்.", TALK.privacy.ta]) {
+    for (const said of ["Adagu-வுடன் பேசுங்கள்", "உங்கள் பேச்சைப் புரிந்துகொள்ள குரல் Sarvam-க்குச் செல்லும். ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்.", TALK.privacy.ta]) {
       expect(page(true)).toContain(said);
       expect(page(false)).not.toContain(said);
       expect(page(true, true)).not.toContain(said);

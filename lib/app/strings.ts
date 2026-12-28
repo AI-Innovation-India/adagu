@@ -332,7 +332,7 @@ export const HOME = {
 export const TALK = {
   start: { ta: "Adagu-வுடன் பேசுங்கள்", en: "Talk to Adagu" },
   stop: { ta: "பேச்சை முடி", en: "End the talk" },
-  sent: { ta: "குரல் Sarvam-க்கு அனுப்பப்படும்; அழைப்பின் ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்.", en: "Your voice is sent to Sarvam; a recording and a transcript of the talk are saved at Sarvam." },
+  sent: { ta: "உங்கள் பேச்சைப் புரிந்துகொள்ள குரல் Sarvam-க்குச் செல்லும். ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்.", en: "Your voice goes to Sarvam to be understood. The recording and transcript are kept in Adagu's Sarvam account." },
   starting: { ta: "இணைக்கிறது…", en: "Connecting…" },
   listening: { ta: "கேட்கிறேன், தமிழில் பேசுங்கள். 3 நிமிடம் வரை பேசலாம்.", en: "Listening. Speak in Tamil, for up to 3 minutes." },
   speaking: { ta: "பேசுகிறேன்…", en: "Speaking…" },
