@@ -28,7 +28,7 @@ Samples show what Sarvam really returned for our synthetic documents, saved earl
 | Bulbul | Speaks the answer | [lib/sarvam/tts.ts](lib/sarvam/tts.ts) |
 | Mayura | Translated our fixed sentences, ahead of time. Translates a printed term when you ask | [lib/sarvam/translate.ts](lib/sarvam/translate.ts) |
 
-**Answers are never translated live.** Every translated answer is built from 81 fixed sentences: 70 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). All of them are translated into nine languages. Of these, 23 translations failed our check or were wrong when we read them, so we put the English more simply and asked again. Two, both in Marathi, are still wrong, and an answer that needs one of them is in English. No amount, date or name is sent for these answers. Code puts the exact figures in afterwards.
+**Answers are never translated live.** Every translated answer is built from 83 fixed sentences: 72 for results and questions, 11 for the rate comparison. A script had them translated ahead of time and saved them in [data/translations.json](data/translations.json). All of them are translated into nine languages. Of these, 23 translations failed our check or were wrong when we read them, so we put the English more simply and asked again. Two, both in Marathi, are still wrong, and an answer that needs one of them is in English. No amount, date or name is sent for these answers. Code puts the exact figures in afterwards.
 
 **One thing is translated live, when you press for it.** Under the interest rule printed on a ticket or letter, and the letter's clause on not paying, "Translate this term" sends that one sentence to Mayura. Code checks that every number is still there and that no other script came in. If the check fails, only the printed sentence is shown.
 
@@ -72,7 +72,7 @@ Tested on 27 December 2026, with made-up loans. Each figure was also worked out 
 
 ## The law it shows
 
-Information, not legal advice. These rows appear on pawn tickets only, from [data/laws.json](data/laws.json). A gold loan letter shows only its own terms. "Act" is the Tamil Nadu Pawnbrokers Act, 1943, and "Rules" the Tamil Nadu Pawnbrokers Rules, 1943. Each Act link opens the row that holds the official India Code PDF address.
+Information, not legal advice. These rows appear on pawn tickets only, from [data/laws.json](data/laws.json). A gold loan letter shows only its own terms, and a bank or finance company loan shows none of them (see [below](#bank-and-finance-company-loans)). "Act" is the Tamil Nadu Pawnbrokers Act, 1943, and "Rules" the Tamil Nadu Pawnbrokers Rules, 1943. Each Act link opens the row that holds the official India Code PDF address.
 
 | Source | In plain words |
 | --- | --- |
@@ -90,9 +90,17 @@ Information, not legal advice. These rows appear on pawn tickets only, from [dat
 | [Rules, Rule 12(15)](https://indiankanoon.org/doc/102296815/) | The jewel cannot be auctioned below a minimum price. |
 | [Act, s.21, first proviso](data/laws.json#L173), PDF page 25 | No interest for the time the shop did not give you the ticket or receipt. |
 
+### Bank and finance company loans
+
+The Pawnbrokers Act deadline and auction rules are for a pawnbroker's ticket. If a paper scanned as a pawn ticket is really a loan from a bank or finance company, Adagu shows no redemption deadline, no auction rule and no law row for it. In their place it says: "This is a bank or finance company loan. The last date and rules are in your loan agreement." The interest, the total and what you save by paying earlier are still worked out.
+
+Code decides this in [lib/rules/lender.ts](lib/rules/lender.ts), from the lender's name you confirmed (such as "Bank", "Finance" or வங்கி), or from loan-form wording on a paper with no pawnbroker's licence number. A name that also says "pawn" or அடகு stays a pawn shop.
+
 ## Privacy
 
 - **The photo** goes through our server to Sarvam AI, which [keeps documents and results for 45 days by default](https://docs.sarvam.ai/doc-ai/resources/data-retention). The app says so before the photo is taken, and that you can cover your name and address.
+- **Cover personal details:** after you pick a photo, you can drag black boxes over a name, address, phone number, signature or anything else, or press Skip. The boxes are painted into the photo on your phone, so the covered parts never reach our server or Sarvam. If you cover the amount, date or rate by mistake, the app asks about it and lets you change the photo.
+- **ID, phone and account numbers:** our server replaces numbers that look like Aadhaar, PAN, phone or bank account numbers with •••• in the text Sarvam read, before it goes to your phone ([lib/rules/mask.ts](lib/rules/mask.ts)). The loan's own numbers, such as the ticket number, stay. Sarvam has still seen the photo, so cover such a number if you don't want it sent. Names and addresses are not masked.
 - **A question** goes to Sarvam as text, or as a recording if you speak it, with the ticket's confirmed amounts, dates and terms. We do not send the name or ticket number with it. If you say a name aloud, it is in the recording. Sarvam's speech-to-text pages do not say how long recordings are kept.
 - **If you talk to Adagu**, your voice goes straight from the browser to Sarvam. The amount, date and rate you say come to our server to be worked out, and are not stored or logged there. The recording and transcript are kept in Adagu's Sarvam account and deleted after 15 days, and the app says so above the button. That is the account's own setting in the Sarvam dashboard: Settings → Workspace → Data policy → Voice Agents. It was changed from 24 months on 28 December 2026, so talks before that day keep the 24-month term.
 - **For the voice**, only the sentence to be spoken is sent, with no name or ticket number.
@@ -111,6 +119,8 @@ Every document, person and shop in this repository is fictional.
 - A pawn ticket's auction clause is not read, so only its interest rule can be translated.
 - Only three samples (T1, T2 and L1) have a saved voice in those languages, and only for the summary.
 - The law rows are for Tamil Nadu only.
+- A licensed pawn shop with "Finance" in its name, and no "pawn" or அடகு, is taken for a finance company, so its deadline and law rows are not shown.
+- "Talk to Adagu" does not ask who the lender is, so its auction warning can also be given for a bank loan.
 - Adagu does not show the legal cap on interest. It uses the rate printed on the document.
 - The rate comparison leaves out fees and the cost of moving the gold.
 - Live readings, questions and voice have a daily limit. The samples keep working after it is reached.
