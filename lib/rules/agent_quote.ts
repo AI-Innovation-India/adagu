@@ -23,6 +23,8 @@ export const ASK_AGAIN = {
 } as const;
 const MOST_MONTHS = 12;
 const ESTIMATE = "இது ஒரு மதிப்பீடு மட்டும். கடையின் விதிகள் மாறலாம். உங்கள் சீட்டை adagu-வில் ஸ்கேன் செய்யுங்கள்.";
+/** Said when the later day is more than a year after the pawn date. It names no date: the caller's paper is not known here. */
+const PAST_A_YEAR = "அடகு வைத்து ஒரு வருடம் தாண்டினால் நகை ஏலத்துக்குப் போகும் அபாயம் உண்டு; உங்கள் சீட்டு அல்லது கடிதத்தில் உள்ள கடைசி தேதியைப் பாருங்கள்.";
 
 const RATES = { month: { least: 0.1, most: 5, unit: "per_month", said: "மாசத்துக்கு" }, year: { least: 1, most: 60, unit: "per_annum", said: "வருஷத்துக்கு" } } as const;
 const isPeriod = (value: unknown): value is keyof typeof RATES => value === "month" || value === "year";
@@ -94,5 +96,6 @@ export function agentQuote(body: unknown, today: string): { answer: string; figu
   const then = owedOn({ facts }, on)!; // a later day for facts that worked out today
   const extraPaise = then.totalPaise - totalPaise;
   const wait = `${spokenMonths(months)} கழித்து கட்டினால் வட்டி ${spokenRupees(then.interestPaise)}. அப்போது கட்ட வேண்டிய மொத்தம் ${spokenRupees(then.totalPaise)}. இன்று கட்டுவதை விட ${spokenRupees(extraPaise)} அதிகம்.`;
-  return { answer: `${from} ${owed} ${wait} ${ESTIMATE}`, figures: { ...figures, later: { months, on, ...then, extraPaise } } };
+  const said = [from, owed, wait, ...(on > addMonths(date, 12) ? [PAST_A_YEAR] : []), ESTIMATE].join(" ");
+  return { answer: said, figures: { ...figures, later: { months, on, ...then, extraPaise } } };
 }

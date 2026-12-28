@@ -67,6 +67,7 @@ describe("paying some months from now", () => {
   // The call of 28 December 2026: 40,000 from 1 June 2026 at 1.5% a month, asked "and if I don't pay for 2 months?"
   const [CALL, ON] = [{ principal: 40_000, pawn_date: "2026-06-01", rate: 1.5, rate_period: "month" }, "2026-12-28"];
   const NOW = { days: 210, interestPaise: 414_247, totalPaise: 4_414_247 }; // 7,200 x 210 / 365 = 4,142.4657...
+  const PAST_A_YEAR = "அடகு வைத்து ஒரு வருடம் தாண்டினால் நகை ஏலத்துக்குப் போகும் அபாயம் உண்டு; உங்கள் சீட்டு அல்லது கடிதத்தில் உள்ள கடைசி தேதியைப் பாருங்கள்.";
   const START = "நாற்பதாயிரம் ரூபாய், மாசத்துக்கு ஒன்றரை சதவீதம், ஜூன் ஒன்று 2026 முதல்.";
 
   test.each([0, "0", null, "", undefined])("%s months is today's answer, unchanged", (months_ahead) => {
@@ -76,15 +77,19 @@ describe("paying some months from now", () => {
   });
   test.each([
     // By hand: 28 February 2027 is 272 days, 7,200 x 272 / 365 = 5,365.4794...; 28 December 2027 is 575 days, 11,342.4657...
-    [2, "இரண்டு மாசம்", { months: 2, on: "2027-02-28", interestPaise: 536_548, totalPaise: 4_536_548, extraPaise: 122_301 }],
-    [12, "பன்னிரண்டு மாசம்", { months: 12, on: "2027-12-28", interestPaise: 1_134_247, totalPaise: 5_134_247, extraPaise: 720_000 }],
-  ])("%s months: the details, today, then, and the extra, in that order", (months_ahead, said, later) => {
+    [2, "இரண்டு மாசம்", { months: 2, on: "2027-02-28", interestPaise: 536_548, totalPaise: 4_536_548, extraPaise: 122_301 }, []],
+    [12, "பன்னிரண்டு மாசம்", { months: 12, on: "2027-12-28", interestPaise: 1_134_247, totalPaise: 5_134_247, extraPaise: 720_000 }, [PAST_A_YEAR]],
+  ])("%s months: the details, today, then, and the extra, in that order; past a year, the auction warning", (months_ahead, said, later, warning) => {
     const { answer, figures } = agentQuote({ ...CALL, months_ahead }, ON);
     expect(figures).toEqual({ ...NOW, later });
     expect(answer).toBe([START, `இன்று வரை வட்டி ${spokenRupees(414_247)}. இன்று கட்ட வேண்டிய மொத்தம் ${spokenRupees(4_414_247)}.`,
-      `${said} கழித்து கட்டினால் வட்டி ${spokenRupees(later.interestPaise)}. அப்போது கட்ட வேண்டிய மொத்தம் ${spokenRupees(later.totalPaise)}. இன்று கட்டுவதை விட ${spokenRupees(later.extraPaise)} அதிகம்.`, TAIL].join(" "));
+      `${said} கழித்து கட்டினால் வட்டி ${spokenRupees(later.interestPaise)}. அப்போது கட்ட வேண்டிய மொத்தம் ${spokenRupees(later.totalPaise)}. இன்று கட்டுவதை விட ${spokenRupees(later.extraPaise)} அதிகம்.`, ...warning, TAIL].join(" "));
     expect(agentQuote({ ...CALL, months_ahead: String(months_ahead) }, ON).answer).toBe(answer);
     expect(agentReadBack({ ...CALL, months_ahead }, ON)).toBe(`நீங்கள் சொன்னது: நாற்பதாயிரம் ரூபாய், ஜூன் ஒன்று 2026, மாசத்துக்கு ஒன்றரை சதவீதம், இன்றிலிருந்து ${said} கழித்து கட்டினால். சரியா?`);
+  });
+  test("the warning starts the day after one year, and today's answer never has it", () => {
+    const said = (pawn_date: string, months_ahead: number) => agentQuote({ ...CALL, pawn_date, months_ahead }, ON).answer.includes(PAST_A_YEAR);
+    expect([said("2026-02-28", 2), said("2026-02-27", 2), said("2025-06-01", 0)]).toEqual([false, true, false]);
   });
   test("a month from the 31st is the last day of a shorter month", () => expect(agentQuote({ ...CALL, months_ahead: 1 }, "2027-01-31").figures!.later!.on).toBe("2027-02-28"));
   test("one month is said as ஒரு மாசம்", () => expect(agentReadBack({ ...CALL, months_ahead: 1 }, ON)).toContain("இன்றிலிருந்து ஒரு மாசம் கழித்து"));

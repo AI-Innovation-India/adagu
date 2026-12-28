@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 840 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 841 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -51,7 +51,7 @@ The home page can also open a spoken conversation in Tamil with a [Sarvam voice 
 
 It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. Our Sarvam key stays on the server, a talk is at most 3 minutes, all visitors together get 20 minutes a day, and the button is shown only when the agent's settings are in place.
 
-If the caller asks "and if I don't pay for 2 months?", the agent asks how many months if that was not said, reads it back with the other details, and calls the same tool with `months_ahead` (0 to 12). The answer gives today's interest and total, then the interest and total after those months, then the extra. The later day is worked out by the same code that answers this question for a scanned ticket. The agent's prompt and tool fields are in [docs/agent-tools.md](docs/agent-tools.md).
+If the caller asks "and if I don't pay for 2 months?", the agent asks how many months if that was not said, reads it back with the other details, and calls the same tool with `months_ahead` (0 to 12). The answer gives today's interest and total, then the interest and total after those months, then the extra. If that day is more than a year after the pawn date, it also warns that the jewel may go to auction and says to check the last date on the paper. The later day is worked out by the same code that answers this question for a scanned ticket. The agent's prompt and tool fields are in [docs/agent-tools.md](docs/agent-tools.md).
 
 Number words such as ஒன்றரை (1.5) and அரை (0.5) come from one table, [lib/rules/number_words.ts](lib/rules/number_words.ts), shared with the questions about a ticket or letter.
 
