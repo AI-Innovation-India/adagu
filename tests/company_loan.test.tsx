@@ -94,7 +94,11 @@ describe("the filled Punjab & Sind form", () => {
   test("other languages: no deadline line and no law row", () => {
     const { lines, law } = summaryLines(worked(bankDraft()))!;
     expect([lines.map((l) => l.key), law]).toEqual([["interest", "total", "companyLoan", "companyTerms", "payBy"], null]);
-    for (const lang of TRANSLATED) expect(lawIn(answerIn(lang, lines).shown), lang).toEqual([]);
+    for (const lang of TRANSLATED) {
+      const said = answerIn(lang, lines);
+      expect(said.lang, "not in English").toBe(lang);
+      expect(lawIn(said.shown), lang).toEqual([]);
+    }
   });
 
   const inFull = (answer: Answer | null) => plain(renderToStaticMarkup(<LangProvider initial="en"><SiteProvider demoOnly={false}><AnswerView kind="pawn_ticket" answer={answer} /></SiteProvider></LangProvider>)) + answerSpeech("pawn_ticket", answer);

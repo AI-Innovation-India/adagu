@@ -29,17 +29,15 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(
 
 /** Read twice, from other words the second time, and still wrong: the jewel became a receipt, then a necklace; and the company was the one to pay. Answers with one of these are in English. */
 const SET_ASIDE: Record<TranslatedLang, LineKey[]> = { hi: [], te: [], kn: [], ml: [], bn: [], mr: ["deadlinePassed", "clauseTopUp"], gu: [], or: [], pa: [] };
-/** Not sent to Mayura yet, so an answer with one of these is in English. */
-const NOT_YET: LineKey[] = ["companyLoan", "companyTerms"];
 const setAside = (lang: TranslatedLang) => SET_ASIDE[lang].map((key) => EN[key] as string);
 /** In this language, or in English because of a sentence that was set aside, and for no other reason. */
 const expectSaid = (lang: TranslatedLang, lines: readonly Line[], about: string) =>
   expect(answerIn(lang, lines).lang, about).toBe(lines.some(({ key }) => setAside(lang).includes(EN[key])) ? "en" : lang);
 
 describe("the check on a translation", () => {
-  test("every sentence has a translation, but for those that were set aside or not sent yet", () => {
+  test("every sentence has a translation, but for those that were set aside", () => {
     for (const lang of TRANSLATED) {
-      expect(Object.values(EN).filter((source) => SAVED[lang][source] === undefined), lang).toEqual(NOT_YET.map((key) => EN[key]));
+      expect(Object.values(EN).filter((source) => SAVED[lang][source] === undefined), lang).toEqual([]);
       expect(Object.values(EN).filter((source) => SAVED[lang][source] === null), lang).toEqual(setAside(lang));
     }
   });
