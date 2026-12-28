@@ -66,6 +66,8 @@ export function spokenDate(date: string): string {
 
 export const spokenDays = (n: number) => `${counting(n)} ${n === 1 ? "நாள்" : "நாட்கள்"}`;
 
+export const spokenMonths = (n: number) => `${counting(n)} மாசம்`;
+
 /** A rate such as "1.25": "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்", and "1.5": "ஒன்றரை சதவீதம்". */
 export function spokenPercent(rate: string): string {
   const [whole = "", part] = rate.split(".");

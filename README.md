@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 820 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 840 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -50,6 +50,8 @@ The home page can also open a spoken conversation in Tamil with a [Sarvam voice 
 4. **Code computes every figure.** The agent calls `/api/agent/quote`, where [lib/rules/agent_quote.ts](lib/rules/agent_quote.ts) works out the interest and the total: simple interest by the day, 365 days to a year. The model does no arithmetic. The answer repeats the four details before the figures.
 
 It is only an estimate, and the agent says so, because a shop may count by the month or add charges. Scanning the ticket gives the full answer. Our Sarvam key stays on the server, a talk is at most 3 minutes, all visitors together get 20 minutes a day, and the button is shown only when the agent's settings are in place.
+
+If the caller asks "and if I don't pay for 2 months?", the agent asks how many months if that was not said, reads it back with the other details, and calls the same tool with `months_ahead` (0 to 12). The answer gives today's interest and total, then the interest and total after those months, then the extra. The later day is worked out by the same code that answers this question for a scanned ticket. The agent's prompt and tool fields are in [docs/agent-tools.md](docs/agent-tools.md).
 
 Number words such as ஒன்றரை (1.5) and அரை (0.5) come from one table, [lib/rules/number_words.ts](lib/rules/number_words.ts), shared with the questions about a ticket or letter.
 
@@ -65,7 +67,7 @@ Tested on 27 December 2026, with made-up loans. Each figure was also worked out 
 - **Read-back:** in all four, the agent spoke our read-back and our answer word for word. An earlier version let the model word the read-back, and once it said 5,000 for 50,000. That is why our code now writes it.
 - **Cost:** the phone call used 7 Sarvam credits, about what a 2-minute call costs. The three chats used none.
 - **Limit:** all visitors together get 20 minutes a day (`AGENT_DAILY_MINUTES`). Each talk counts as 3 minutes when it starts, so that is 6 talks.
-- **Not tested yet:** the 3-minute cut-off on a real call.
+- **Not tested yet:** the 3-minute cut-off on a real call, and a question about paying later, which has been tested only in code.
 
 ## The law it shows
 

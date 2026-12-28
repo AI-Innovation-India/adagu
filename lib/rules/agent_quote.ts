@@ -1,11 +1,13 @@
 /**
- * The two sentences our voice agent says: the four details it heard, to be confirmed, and then the interest so far and the total.
+ * The two sentences our voice agent says: the details it heard, to be confirmed, and then the interest so far and the total.
+ * With months_ahead, also what paying that many months from today comes to, worked out as for a question about a ticket.
  * Simple interest by the day, 365 days to a year; a monthly rate counts 12 times. A missing detail is asked for, never filled in.
  */
-import { isIsoDate, LONG_MONTHS } from "./dates";
+import { addMonths, isIsoDate, LONG_MONTHS } from "./dates";
+import { owedOn, type TicketTerms } from "./later";
 import { numberSaid } from "./number_words";
 import { pawnInterest } from "./pawn";
-import { spokenPercent, spokenRupees, tamilNumber } from "./tamil_numbers";
+import { spokenMonths, spokenPercent, spokenRupees, tamilNumber } from "./tamil_numbers";
 
 export const ASK_AGAIN = {
   principal: "கடன் தொகை எவ்வளவு என்று மீண்டும் சொல்லுங்கள்.",
@@ -16,7 +18,10 @@ export const ASK_AGAIN = {
   rate: "வட்டி எத்தனை சதவீதம் என்று மீண்டும் சொல்லுங்கள்.",
   rateRange: "தயவுசெய்து வட்டி விகிதத்தை சரிபார்க்கவும்",
   period: "அந்த வட்டி மாசத்துக்கா, வருஷத்துக்கா என்று சொல்லுங்கள்.",
+  months: "இன்றிலிருந்து எத்தனை மாசம் கழித்து கட்டுவீர்கள் என்று முழு மாசங்களில் சொல்லுங்கள்.",
+  monthsRange: "பன்னிரண்டு மாசம் வரைக்கும்தான் கணக்கு போட முடியும். எத்தனை மாசம் என்று மீண்டும் சொல்லுங்கள்.",
 } as const;
+const MOST_MONTHS = 12;
 const ESTIMATE = "இது ஒரு மதிப்பீடு மட்டும். கடையின் விதிகள் மாறலாம். உங்கள் சீட்டை adagu-வில் ஸ்கேன் செய்யுங்கள்.";
 
 const RATES = { month: { least: 0.1, most: 5, unit: "per_month", said: "மாசத்துக்கு" }, year: { least: 1, most: 60, unit: "per_annum", said: "வருஷத்துக்கு" } } as const;
@@ -25,11 +30,17 @@ const isPeriod = (value: unknown): value is keyof typeof RATES => value === "mon
 /** The voice agent may send a number as text ("50000", "50000.0", "1.5") or in words ("ஒன்றரை", "இரண்டரை லட்சம்"). Anything else is left as it came and asked for again. */
 const plainNumber = (value: unknown): unknown => (typeof value === "string" ? numberSaid(value) ?? value : value);
 
-export interface Quote { days: number; interestPaise: number; totalPaise: number }
+export interface Quote {
+  days: number;
+  interestPaise: number;
+  totalPaise: number;
+  /** Only when months were asked about. extraPaise is what waiting adds to the total. */
+  later?: { months: number; on: string; interestPaise: number; totalPaise: number; extraPaise: number };
+}
 
-interface Details { principal: number; date: string; rate: number; period: keyof typeof RATES }
+interface Details { principal: number; date: string; rate: number; period: keyof typeof RATES; months: number }
 
-/** The four details, or which one to ask for again. Both sentences go through these same checks. */
+/** The four details and the months ahead, or which one to ask for again. Both sentences go through these same checks. */
 function details(body: unknown, today: string): Details | keyof typeof ASK_AGAIN {
   const sent = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const { pawn_date: date, rate_period: period } = sent;
@@ -45,7 +56,11 @@ function details(body: unknown, today: string): Details | keyof typeof ASK_AGAIN
   if (!isPeriod(period)) return "period";
   const { least, most } = RATES[period];
   if (rate < least || rate > most) return "rateRange";
-  return { principal, date, rate, period };
+  // Optional: nothing sent, or an empty text, is today only.
+  const months = sent.months_ahead === undefined || sent.months_ahead === null || sent.months_ahead === "" ? 0 : plainNumber(sent.months_ahead);
+  if (typeof months !== "number" || !Number.isInteger(months) || months < 0) return "months";
+  if (months > MOST_MONTHS) return "monthsRange";
+  return { principal, date, rate, period, months };
 }
 
 const saidRate = ({ rate, period }: Details) => `${RATES[period].said} ${spokenPercent(String(rate))}`;
@@ -58,19 +73,26 @@ function saidDate({ date }: Details): string {
 export function agentReadBack(body: unknown, today: string): string {
   const heard = details(body, today);
   if (typeof heard === "string") return ASK_AGAIN[heard];
-  return `நீங்கள் சொன்னது: ${spokenRupees(heard.principal * 100)}, ${saidDate(heard)}, ${saidRate(heard)}. சரியா?`;
+  return `நீங்கள் சொன்னது: ${spokenRupees(heard.principal * 100)}, ${saidDate(heard)}, ${saidRate(heard)}${heard.months > 0 ? `, இன்றிலிருந்து ${spokenMonths(heard.months)} கழித்து கட்டினால்` : ""}. சரியா?`;
 }
 
 /** `figures` is null when something has to be asked again. `today` is an ISO date in India. */
 export function agentQuote(body: unknown, today: string): { answer: string; figures: Quote | null } {
   const heard = details(body, today);
   if (typeof heard === "string") return { answer: ASK_AGAIN[heard], figures: null };
-  const { principal, date, rate, period } = heard;
+  const { principal, date, rate, period, months } = heard;
   const principalPaise = principal * 100;
-  const worked = pawnInterest({ principalPaise, pawnDate: date, asOf: today, rate: String(rate), unit: RATES[period].unit, convention: "annual_daily_365" });
+  const facts: TicketTerms = { kind: "pawn_ticket", principalPaise, startDate: date, rate: String(rate), unit: RATES[period].unit, convention: "annual_daily_365" };
+  const worked = pawnInterest({ ...facts, pawnDate: date, asOf: today });
   if (!worked.ok) throw new Error(worked.problem); // the checks above leave no way here
   const { daysElapsed, interestPaise, totalPaise } = worked;
   const from = `${spokenRupees(principalPaise)}, ${saidRate(heard)}, ${saidDate(heard)} முதல்.`;
   const owed = `இன்று வரை வட்டி ${spokenRupees(interestPaise)}. இன்று கட்ட வேண்டிய மொத்தம் ${spokenRupees(totalPaise)}.`;
-  return { answer: `${from} ${owed} ${ESTIMATE}`, figures: { days: daysElapsed, interestPaise, totalPaise } };
+  const figures: Quote = { days: daysElapsed, interestPaise, totalPaise };
+  if (months === 0) return { answer: `${from} ${owed} ${ESTIMATE}`, figures };
+  const on = addMonths(today, months);
+  const then = owedOn({ facts }, on)!; // a later day for facts that worked out today
+  const extraPaise = then.totalPaise - totalPaise;
+  const wait = `${spokenMonths(months)} கழித்து கட்டினால் வட்டி ${spokenRupees(then.interestPaise)}. அப்போது கட்ட வேண்டிய மொத்தம் ${spokenRupees(then.totalPaise)}. இன்று கட்டுவதை விட ${spokenRupees(extraPaise)} அதிகம்.`;
+  return { answer: `${from} ${owed} ${wait} ${ESTIMATE}`, figures: { ...figures, later: { months, on, ...then, extraPaise } } };
 }

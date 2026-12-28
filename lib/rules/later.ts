@@ -2,6 +2,7 @@
  * What paying later, or not paying, comes to: the interest and total on another day, and every rate rise,
  * last date and end of the loan on the way. Our own sentences, never a model's, and no amount twice.
  */
+import type { ConfirmedLetter, ConfirmedTicket } from "../app/draft";
 import type { LetterResult, Result } from "../app/result";
 import { LATER } from "../app/strings";
 import { date, lawsFor, lawSpeech, rate, rupees, type Answer } from "./answer";
@@ -20,9 +21,11 @@ export interface Owed {
   totalPaise: number;
 }
 
+/** The parts of a ticket that decide its interest: all that the voice agent has. */
+export type TicketTerms = Pick<ConfirmedTicket, "kind" | "principalPaise" | "startDate" | "rate" | "unit" | "convention">;
+
 /** What is owed if it is paid on another day. Null when the letter gives no rate for that day, or does not make clear how it counts. */
-export function owedOn(result: Result, on: string): Owed | null {
-  const { facts } = result;
+export function owedOn({ facts }: { facts: TicketTerms | ConfirmedLetter }, on: string): Owed | null {
   const worked = facts.kind === "gold_loan_letter"
     ? letterInterest({ ...facts, loanDate: facts.startDate, asOf: on })
     : pawnInterest({ ...facts, pawnDate: facts.startDate, asOf: on });
