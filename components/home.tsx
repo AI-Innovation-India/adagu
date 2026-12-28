@@ -52,6 +52,14 @@ export function Home({ example, talk }: { example: ExampleFigures; talk: boolean
         <ExampleCard example={example} />
       </section>
       {(returning || tickets === "failed") && mine}
+      <section className="news" aria-labelledby="news">
+        <h2 id="news">{t(HOME.isNew)}</h2>
+        <ul className="cards">
+          {[...(talk && !demoOnly ? [HOME.newTalk] : []), ...HOME.news].map(({ title, text }) => (
+            <li key={title.en} className="card"><h3><Both text={title} /></h3><p><Both text={text} /></p></li>
+          ))}
+        </ul>
+      </section>
       <HowItWorks />
       <TrustStrip />
       <BuiltWith />

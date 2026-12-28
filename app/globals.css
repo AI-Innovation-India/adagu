@@ -212,7 +212,8 @@ main.home > * + * { margin-top: 2.6rem; }
 .hero h1 { font-size: 1.25rem; line-height: 1.35; margin-bottom: .2rem; }
 /* The Tamil pitch is longer, so the example below still fits the first screen of a phone. */
 .hero h1 > :lang(ta):not(.other) { font-size: 1.08rem; line-height: 1.4; }
-.hero .other { display: block; font-weight: 400; }
+.hero .other, .news .other { display: block; font-weight: 400; }
+.news .other { font-size: .95rem; color: var(--soft); }
 .hero h1 .other { font-size: .95rem; line-height: 1.4; margin-top: .35rem; color: var(--soft); }
 .two { flex-direction: column; min-height: 4rem; padding-block: .3rem; font-size: 1.25rem; }
 .two .other { font-size: .95rem; }
@@ -221,13 +222,13 @@ main.home > * + * { margin-top: 2.6rem; }
 .talk p { text-align: center; }
 .talk p:empty { display: none; }
 .talking { color: var(--leaf); font-weight: 600; }
-.mine > * + * { margin-top: 1rem; }
-.how h2, .trust h2, .built h2, .prose h2 { font-size: 1.25rem; }
+.mine > * + *, .news > * + * { margin-top: 1rem; }
+.how h2, .news h2, .trust h2, .built h2, .prose h2 { font-size: 1.25rem; }
 .how ol { list-style: none; margin: 0; padding: 0; }
 .how li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; padding: 1rem 0; }
 .how li + li { border-top: 1px solid var(--line); }
 .how li svg { color: var(--leaf); margin-top: .1rem; }
-.how h3 { margin: 0 0 .15rem; font-size: 1.1rem; line-height: 1.35; }
+.how h3, .news h3 { margin: 0 0 .15rem; font-size: 1.1rem; line-height: 1.35; }
 .home .trust { background: var(--green); color: #fff; margin-inline: -1rem; padding: 1.4rem 1rem; }
 .trust ul { list-style: none; margin-top: .7rem; display: grid; gap: .7rem; }
 .trust li { padding-left: .8rem; border-left: 3px solid var(--amber); }

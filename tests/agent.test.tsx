@@ -6,7 +6,7 @@ import { LangProvider } from "../components/lang";
 import { SiteProvider } from "../components/site";
 import { AGENT_NOTICE_SECONDS } from "../lib/app/agent_limits";
 import { exampleFigures } from "../lib/app/example";
-import { TALK, TALK_PROBLEM } from "../lib/app/strings";
+import { HOME, TALK, TALK_PROBLEM } from "../lib/app/strings";
 import { problemOf } from "../lib/app/talk";
 import { agentQuote, agentReadBack, ASK_AGAIN } from "../lib/rules/agent_quote";
 import { spokenRupees } from "../lib/rules/tamil_numbers";
@@ -234,6 +234,16 @@ describe("the button", () => {
       expect(page(true)).toContain(said);
       expect(page(false)).not.toContain(said);
       expect(page(true, true)).not.toContain(said);
+    }
+  });
+  test("What's new: both languages, below the buttons, and nothing about talking while there is no talk button", () => {
+    const html = page(true);
+    for (const { title, text } of [HOME.newTalk, ...HOME.news]) for (const said of [title.ta, title.en, text.ta, text.en]) expect(html).toContain(renderToStaticMarkup(<>{said}</>));
+    expect(html.indexOf(HOME.isNew.ta)).toBeGreaterThan(html.indexOf('href="/demo/'));
+    expect(html.indexOf(HOME.isNew.ta)).toBeLessThan(html.indexOf(HOME.how.ta));
+    for (const hidden of [page(false), page(true, true)]) {
+      expect(hidden).not.toContain(HOME.newTalk.title.ta);
+      expect(hidden).toContain(HOME.news[0].title.ta);
     }
   });
   test("our server's refusal reaches the person as its own sentence", () => {

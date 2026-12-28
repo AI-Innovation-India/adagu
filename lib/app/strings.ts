@@ -302,6 +302,13 @@ export const HOME = {
   exampleLoan: { ta: "கடன்", en: "Loan" },
   exampleTotal: { ta: "மொத்தம்", en: "Total to pay" },
   exampleSaves: { ta: "{date}-க்குள் கட்டினால் {amount} மிச்சம்", en: "Pay by {date} and save {amount}" },
+  isNew: { ta: "புதிதாக வந்தவை", en: "What's new" },
+  /** Shown only while the talk button is. */
+  newTalk: { title: { ta: "Adagu-வுடன் தமிழில் பேசுங்கள்", en: "Talk to Adagu in Tamil" }, text: { ta: "கடன் விவரங்களைச் சொல்லுங்கள். இன்று எவ்வளவு கட்ட வேண்டும், சில மாதங்கள் கழித்து எவ்வளவு என்று கேளுங்கள்.", en: "Say your loan details, and hear what you owe today or after some months." } },
+  news: [
+    { title: { ta: "தனிப்பட்ட விவரங்களை மறைத்து ஸ்கேன் செய்யுங்கள்", en: "Cover your personal details before scanning" }, text: { ta: "உங்கள் பெயர், எண்கள் மீது கறுப்புப் பெட்டி வரையுங்கள். படம் அனுப்பப்படும் முன், உங்கள் ஃபோனிலேயே அவை மறைக்கப்படும்.", en: "Draw black boxes over your name and numbers. They are blacked out on your phone, before upload." } },
+    { title: { ta: "வங்கி தங்கக் கடனுக்கும் உதவும்", en: "Works for bank gold loans too" }, text: { ta: "அடகுக் கடை விதிகள் பொருந்தாத கடனுக்கு அவை காட்டப்படாது.", en: "No pawn shop rules are shown where they don't apply." } },
+  ],
   how: { ta: "எப்படி வேலை செய்கிறது", en: "How it works" },
   steps: [
     { title: { ta: "படம் எடுங்கள்", en: "Photograph" }, text: { ta: "உங்கள் அடகுச் சீட்டையோ நகைக்கடன் கடிதத்தையோ படம் எடுங்கள்.", en: "Take a photo of your pawn ticket or gold loan letter." } },
