@@ -249,6 +249,8 @@ main.home > * + * { margin-top: 2.6rem; }
   .hero h1 { font-size: 1.12rem; }
   .hero h1 .other { font-size: .92rem; }
   .two { min-height: 3.9rem; font-size: 1.15rem; }
+  .news h3 { font-size: 1.02rem; }
+  .news p { font-size: .88rem; line-height: 1.4; }
   .built dl div { grid-template-columns: 5.4rem 1fr; gap: .6rem; font-size: .88rem; }
 }
 

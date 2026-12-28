@@ -304,9 +304,9 @@ export const HOME = {
   exampleSaves: { ta: "{date}-க்குள் கட்டினால் {amount} மிச்சம்", en: "Pay by {date} and save {amount}" },
   isNew: { ta: "புதிதாக வந்தவை", en: "What's new" },
   /** Shown only while the talk button is. */
-  newTalk: { title: { ta: "Adagu-வுடன் தமிழில் பேசுங்கள்", en: "Talk to Adagu in Tamil" }, text: { ta: "கடன் விவரங்களைச் சொல்லி, இன்றோ சில மாதம் கழித்தோ எவ்வளவு என்று கேளுங்கள்.", en: "Say your loan details, and hear what you owe today or after some months." } },
+  newTalk: { title: { ta: "Adagu-வுடன் தமிழில் பேசுங்கள்", en: "Talk to Adagu in Tamil" }, text: { ta: "கடன் விவரங்களைச் சொல்லி, இன்றோ சில மாதங்கள் கழித்தோ எவ்வளவு கட்ட வேண்டும் என்று கேளுங்கள்.", en: "Say your loan details, and hear what you owe today or after some months." } },
   news: [
-    { title: { ta: "தனிப்பட்ட விவரங்களை மறைத்து ஸ்கேன் செய்யுங்கள்", en: "Cover your personal details before scanning" }, text: { ta: "பெயர், எண்களை அனுப்பும் முன் ஃபோனிலேயே கறுப்புப் பெட்டியால் மறையுங்கள்.", en: "Draw black boxes over your name and numbers. They are blacked out on your phone, before upload." } },
+    { title: { ta: "தனிப்பட்ட விவரங்களை மறைத்து ஸ்கேன் செய்யுங்கள்", en: "Cover your personal details before scanning" }, text: { ta: "படத்தை அனுப்பும் முன், பெயர், எண்களை ஃபோனிலேயே கறுப்புப் பெட்டியால் மறைத்துவிடுங்கள்.", en: "Draw black boxes over your name and numbers. They are blacked out on your phone, before upload." } },
     { title: { ta: "வங்கி தங்கக் கடனுக்கும் உதவும்", en: "Works for bank gold loans too" }, text: { ta: "பொருந்தாத அடகுக் கடை விதிகள் காட்டப்படாது.", en: "No pawn shop rules are shown where they don't apply." } },
   ],
   how: { ta: "எப்படி வேலை செய்கிறது", en: "How it works" },
