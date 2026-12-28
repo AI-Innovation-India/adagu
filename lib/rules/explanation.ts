@@ -4,9 +4,10 @@ import { UNIT } from "../app/strings";
 import { formatDate } from "./dates";
 import { formatRupees, type Rate } from "./interest";
 import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
+import { COMPANY_LOAN, COMPANY_LOAN_SPOKEN } from "./lender";
 import type { NextStep } from "./next_step";
 import { spokenDate, spokenDays, spokenPercent, spokenRupees, spokenText } from "./tamil_numbers";
-import { STEP_LINES, TEMPLATES, UNCLEAR, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
+import { INTEREST, STEP_LINES, TEMPLATES, TOTAL, UNCLEAR, type ExplainCase, type Placeholder, type StepCase } from "./templates_ta";
 import { clean } from "./text";
 import { line, type Line } from "./translated";
 
@@ -33,7 +34,7 @@ const days = (n: number): Value => ({ shown: `${n} ${n === 1 ? "நாள்" : 
 
 export const rate = ({ rate: r, unit }: Rate): Value => ({ shown: `${UNIT[unit].ta} ${r}%`, spoken: `${UNIT[unit].ta} ${spokenPercent(r)}` });
 
-/** Null only if the law row that the past-window text depends on is missing or unverified. */
+/** Null for a bank or finance company loan read as a ticket, or if the law row that the past-window text depends on is missing or unverified. */
 export function explanationFor(result: Result, laws = LAWS): Explanation | null {
   const base = { INTEREST: rupees(result.interest.interestPaise), TOTAL: rupees(result.interest.totalPaise) };
   if (result.kind === "gold_loan_letter") {
@@ -46,6 +47,7 @@ export function explanationFor(result: Result, laws = LAWS): Explanation | null 
     if (basis === "new_days") return { case: "letter_next_new_days", values: { ...values, NEXT_RATE } };
     return { case: "letter_next", values: { ...base, PAY_BY: date(next.payBy), SAVE: rupees(next.savingPaise!), NEXT_RATE } };
   }
+  if (!result.window) return null;
   const { deadline, daysLeft, status } = result.window;
   const values = { ...base, DEADLINE: date(deadline) };
   if (status === "PAST") {
@@ -161,9 +163,12 @@ export function stepLine(step: NextStep, lang: "ta" | "en", as: keyof Value = "s
   return fillIn([STEP_LINES[name][lang]], { values }, as);
 }
 
+/** A bank or finance company loan that was read as a pawn ticket. */
+export const isCompany = (result: Result): boolean => result.kind === "pawn_ticket" && result.window === null;
+
 /** The law behind "after that the shop may auction". Null unless the last date is close and the row is verified. */
 export const auctionLaw = (result: Result, laws: readonly LawRow[] = LAWS): LawRow | null =>
-  (result.kind === "pawn_ticket" && result.window.status === "CLOSE" && laws.find((r) => r.id === "act-12-1" && r.verified)) || null;
+  (result.kind === "pawn_ticket" && result.window?.status === "CLOSE" && laws.find((r) => r.id === "act-12-1" && r.verified)) || null;
 
 /**
  * What to do about waiting. "Every month you wait" would sound like time to spare once the last
@@ -171,10 +176,10 @@ export const auctionLaw = (result: Result, laws: readonly LawRow[] = LAWS): LawR
  */
 export function waitingLines(result: Result, lang: "ta" | "en", as: keyof Value = "shown"): string[] {
   const { step } = result;
-  const open = result.kind === "gold_loan_letter" || result.window.status === "OPEN";
+  const open = result.kind === "gold_loan_letter" || !result.window || result.window.status === "OPEN";
   if (result.kind === "gold_loan_letter" && !result.interest.basis) return [UNCLEAR[lang]];
   const lines = step && (open || step.kind === "date") ? [stepLine(step, lang, as)] : [];
-  if (result.kind === "pawn_ticket" && auctionLaw(result)) {
+  if (result.kind === "pawn_ticket" && result.window && auctionLaw(result)) {
     const { deadline } = result.window;
     const values = { DEADLINE: { shown: formatDate(deadline, lang), spoken: spokenDate(deadline) } };
     lines.push(fillIn([STEP_LINES.before_deadline[lang]], { values }, as));
@@ -186,6 +191,7 @@ export function waitingLines(result: Result, lang: "ta" | "en", as: keyof Value 
 export function cardSpeech(result: Result): string | null {
   const step = waitingLines(result, "ta", "spoken");
   if (result.kind === "gold_loan_letter") return step[0] ?? null;
+  if (!result.window) return [...step, COMPANY_LOAN_SPOKEN].join(" ");
   const explanation = explanationFor(result);
   if (!explanation) return null;
   const window = templateSentences(explanation.case).filter((s) => /\{(?:DEADLINE|DAYS_LEFT|STILL_REDEEMABLE)\}/.test(s));
@@ -195,6 +201,10 @@ export function cardSpeech(result: Result): string | null {
 
 /** The summary at the top of a result, always in Tamil. A letter's template already says what waiting costs. */
 export function resultSummary(result: Result, as: keyof Value): string | null {
+  if (isCompany(result)) {
+    const values = { INTEREST: rupees(result.interest.interestPaise), TOTAL: rupees(result.interest.totalPaise) };
+    return [fillIn([INTEREST.ta, TOTAL.ta], { values }, as), as === "spoken" ? COMPANY_LOAN_SPOKEN : COMPANY_LOAN.ta, ...waitingLines(result, "ta", as)].join(" ");
+  }
   const explanation = explanationFor(result);
   if (!explanation) return null;
   // The template has just named the last date, so the auction line does not name it again.
@@ -208,10 +218,11 @@ export function resultSummary(result: Result, as: keyof Value): string | null {
  * can still be redeemed is not one of them: that row is quoted in its original words. Null as above.
  */
 export function summaryLines(result: Result): { lines: Line[]; law: LawRow | null } | null {
-  const explanation = explanationFor(result);
-  if (!explanation) return null;
   const { interest, step } = result;
   const start = [line("interest", { AMOUNT: interest.interestPaise }), line("total", { AMOUNT: interest.totalPaise })];
+  const waits = step?.kind === "daily" ? line("perMonth", { AMOUNT: step.per30DaysPaise }) : step && line(step.daysUntil === 1 ? "payOn" : "payBy", { DATE: step.payBy, AMOUNT: step.savingPaise });
+  if (result.kind === "pawn_ticket" && !result.window) return { lines: [...start, line("companyLoan"), line("companyTerms"), ...(waits ? [waits] : [])], law: null };
+  if (!explanationFor(result)) return null;
   if (result.kind === "gold_loan_letter") {
     const { next, basis, slabIndex } = result.interest;
     if (!basis) return { lines: [...start, line("ruleUnclear")], law: null };
@@ -221,10 +232,9 @@ export function summaryLines(result: Result): { lines: Line[]; law: LawRow | nul
     if (basis === "new_days") return { lines: [...start, line("higherRate", { DATE: next.starts }), line("thatRate", { RATE })], law: null };
     return { lines: [...start, line("payBy", { DATE: next.payBy, AMOUNT: next.savingPaise! }), line("wholePeriodRate", { DATE: next.payBy, RATE })], law: null };
   }
+  if (!result.window) return null; // answered above
   const { deadline, daysLeft, status } = result.window;
-  const waiting = step?.kind === "daily"
-    ? status === "OPEN" ? [line("perMonth", { AMOUNT: step.per30DaysPaise })] : []
-    : step ? [line(step.daysUntil === 1 ? "payOn" : "payBy", { DATE: step.payBy, AMOUNT: step.savingPaise })] : [];
+  const waiting = waits && (step?.kind === "date" || status === "OPEN") ? [waits] : [];
   if (status === "PAST") return { lines: [line("deadlinePassed", { DATE: deadline }), ...start, line("askShop"), ...waiting], law: LAWS.find((r) => r.id === "act-11-2" && r.verified)! };
   const until = line(auctionLaw(result) ? "beforeDeadline" : "deadline", { DATE: deadline }); // the date once, with what follows it
   if (daysLeft === 0) return { lines: [...start, until, line("deadlineToday"), line("goNow"), ...waiting], law: null };

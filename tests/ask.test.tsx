@@ -53,7 +53,7 @@ describe("facts", () => {
       if (fact.fixed) continue; // never reworded
       expect(checkAnswer(factsFor(result), [id], [fact.line]), id).toEqual(id === "PER_DAY" ? { ok: false, reason: "has_number" } : { ok: true, sentences: [fact.line] });
     }
-    expect(FACT_IDS.filter((id) => !seen.has(id))).toEqual(["NEXT_RATE_FROM"]); // a later rate that is lower: none of these have one
+    expect(FACT_IDS.filter((id) => !seen.has(id))).toEqual(["NEXT_RATE_FROM", "COMPANY_LOAN"]); // a later rate that is lower: none of these have one
   });
   test("the last date is described by whether it is ahead, today or past", () => {
     const has = (asOf: string) => Object.keys(factsFor(at(resultOf("T2"), asOf))).filter((id) => /DEADLINE|DAYS_LEFT/.test(id)).sort().reverse();

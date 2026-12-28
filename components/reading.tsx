@@ -68,7 +68,7 @@ function Both({ text }: { text: Text }) {
 }
 
 /** Progress while reading, or what went wrong and what to do about it. */
-export function Reading({ reader: { problem, progress, again, trace } }: { reader: Pick<Reader, "problem" | "progress" | "again"> & Partial<Pick<Reader, "trace">> }) {
+export function Reading({ reader: { problem, progress, again, trace }, covered = false }: { covered?: boolean; reader: Pick<Reader, "problem" | "progress" | "again"> & Partial<Pick<Reader, "trace">> }) {
   const { t } = useLang();
   const goBack = () => window.history.back();
   if (problem) {
@@ -79,6 +79,7 @@ export function Reading({ reader: { problem, progress, again, trace } }: { reade
     return (
       <div className="reading failed">
         <div role="alert" className={closed ? "notice" : "error"}><p lang="ta">{text.ta}</p><p lang="en">{text.en}</p></div>
+        {covered && problem === "nothing_found" && <p className="notice">{t(T.coverCheck)}</p>}
         {trace && <TraceId id={trace} />}
         {retry && <button type="button" className="main" onClick={again}>{t(T.retry)}</button>}
         {closed

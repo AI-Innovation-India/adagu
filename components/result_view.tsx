@@ -7,6 +7,7 @@ import { formatDate } from "../lib/rules/dates";
 import { auctionLaw, notesSpeech, waitingLines } from "../lib/rules/explanation";
 import { formatRupees, type Rate } from "../lib/rules/interest";
 import { LEGAL_NOTICE } from "../lib/rules/laws";
+import { COMPANY_LOAN } from "../lib/rules/lender";
 import type { NextStep } from "../lib/rules/next_step";
 import { UNCLEAR } from "../lib/rules/templates_ta";
 import { AnswerLangPicker, AnswerLangProvider } from "./answer_lang";
@@ -38,6 +39,7 @@ function Deadline({ result }: { result: TicketResult }) {
   const { window, windowLaw, facts, asOf } = result;
   const { t, lang } = useLang();
   const words = useWords();
+  if (!window) return <p className="notice" data-company>{COMPANY_LOAN[lang]}</p>;
   const auction = auctionLaw(result);
   const advice = auction && waitingLines(result, lang).at(-1);
   const { daysLeft, status } = window;
@@ -117,7 +119,7 @@ function ResultBody({ result, speak = false, saved = [], example }: Props) {
   const notesText = notesSpeech(result);
   const warnings = notesText && words(notesText, "spoken");
   // "30 more days cost this much" is no help when the last date is nearer than that, or past.
-  const waiting = result.step && !(result.step.kind === "daily" && result.kind === "pawn_ticket" && result.window.status !== "OPEN");
+  const waiting = result.step && !(result.step.kind === "daily" && result.kind === "pawn_ticket" && result.window && result.window.status !== "OPEN");
   return (
     <section className="result" aria-label={facts.name ?? t(T.noName)}>
       <div className="paper-name">
@@ -156,8 +158,8 @@ function ResultBody({ result, speak = false, saved = [], example }: Props) {
           ))}
         </section>
       )}
-      {/* Once, for every law row above, those in an answer included. A letter has none. */}
-      {result.kind === "pawn_ticket" && <p className="legal">{LEGAL_NOTICE[lang]} {t(T.lawPlace)}</p>}
+      {/* Once, for every law row above, those in an answer included. Neither a letter nor a bank or finance company loan has any. */}
+      {result.kind === "pawn_ticket" && result.window && <p className="legal">{LEGAL_NOTICE[lang]} {t(T.lawPlace)}</p>}
       {notes.termsNote && <p className="note">{notes.termsNote[lang]}</p>}
     </section>
   );

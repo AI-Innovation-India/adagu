@@ -3,6 +3,7 @@
  * Sarvam Extract and the strict one for the chat fallback, so the two paths stay comparable.
  * Values are asked for as printed: turning them into numbers and dates is our code's job.
  */
+import { isLabelledPersonal, maskText, type Keep } from "../rules/mask";
 
 export type DocumentKind = "pawn_ticket" | "gold_loan_letter";
 
@@ -192,7 +193,22 @@ function readField(raw: unknown): ReadField {
   return { value, source_text: value === null ? null : readText(field.source_text) };
 }
 
-/** Makes a model's JSON safe to use: known fields only, and anything absent is null. */
+/** Fields whose own number the app uses, so it is not hidden. Every other text is searched for personal numbers. */
+const LOAN_NUMBERS = ["licence_no", "ticket_no", "loan_no", "pawn_date", "loan_date", "rate_number", "gross_weight", "net_weight", "day_limit"];
+const LOAN_AMOUNTS = ["principal", "processing_fee"];
+type Fields = Record<string, ReadField>;
+
+function hidePersonal(all: Fields[]): Fields[] {
+  const keep = (names: string[]) => all.flatMap((fields) => names.flatMap((name) => {
+    const { value = null, source_text = null } = fields[name] ?? {};
+    return value === null || isLabelledPersonal(value, source_text) ? [] : [value];
+  }));
+  const kept: Keep = { numbers: keep(LOAN_NUMBERS), amounts: keep(LOAN_AMOUNTS) };
+  const hide = (text: string | null) => text === null ? null : maskText(text, kept);
+  return all.map((fields) => Object.fromEntries(Object.entries(fields).map(([name, f]) => [name, { value: hide(f.value), source_text: hide(f.source_text) }])));
+}
+
+/** Makes a model's JSON safe to use: known fields only, anything absent is null, and personal numbers are hidden. */
 export function toDocument<K extends DocumentKind>(kind: K, raw: unknown): DocumentTypes[K] {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("result is not an object");
   const source = raw as Record<string, unknown>;
@@ -206,10 +222,9 @@ export function toDocument<K extends DocumentKind>(kind: K, raw: unknown): Docum
     );
   };
   const rows = Array.isArray(source[list.name]) ? (source[list.name] as unknown[]) : [];
+  const [own, ...cleanRows] = hidePersonal([pick(fields, source), ...rows.map(pickRow)]);
   return {
-    ...pick(fields, source),
-    [list.name]: rows
-      .map(pickRow)
-      .filter((row) => Object.values(row).some((f) => (f as ReadField).value !== null)),
+    ...own,
+    [list.name]: cleanRows.filter((row) => Object.values(row).some((f) => f.value !== null)),
   } as unknown as DocumentTypes[K];
 }

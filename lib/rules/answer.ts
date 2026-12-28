@@ -10,6 +10,7 @@ import { formatDate } from "./dates";
 import { auctionLaw, CLAIM, fillIn, NUMBER_WORD, placeholders, rate, UNIT_WORD, type Value } from "./explanation";
 import { formatRupees } from "./interest";
 import { LAWS, LEGAL_NOTICE, type LawRow } from "./laws";
+import { COMPANY_LOAN, COMPANY_LOAN_SPOKEN } from "./lender";
 import { monthInterest, nextMonth } from "./letter";
 import type { Convention } from "./pawn";
 import { spokenDate, spokenDays, spokenRupees, spokenText } from "./tamil_numbers";
@@ -21,7 +22,7 @@ export const FACT_IDS = [
   "PRINCIPAL", "PAWN_DATE", "LOAN_DATE", "RATE", "COUNTING", "DAYS_SO_FAR", "INTEREST", "TOTAL",
   "DEADLINE", "DEADLINE_TODAY", "DEADLINE_PASSED", "DAYS_LEFT", "PER_DAY", "PER_30_DAYS",
   "SAVING", "SAVING_TODAY", "INTEREST_LATER", "HIGHER_RATE_FROM", "NEXT_RATE_FROM", "PROCESSING_FEE",
-  "INTEREST_ONLY", "INTEREST_OR_TOTAL", "MONTH_INTEREST", "NEXT_MONTH", "MATURITY", "GOLD_PRICE_CLAUSE", "PAY_BY_DEADLINE", "RULE_UNCLEAR",
+  "INTEREST_ONLY", "INTEREST_OR_TOTAL", "MONTH_INTEREST", "NEXT_MONTH", "MATURITY", "GOLD_PRICE_CLAUSE", "PAY_BY_DEADLINE", "RULE_UNCLEAR", "COMPANY_LOAN",
 ] as const;
 export type FactId = (typeof FACT_IDS)[number];
 
@@ -81,11 +82,18 @@ export function factsFor(result: Result): Facts {
     addLetterTerms(result, facts);
     return facts;
   }
-  const { deadline, daysLeft } = result.window;
   const counting = CONVENTION[result.facts.convention].ta.replace(/\.$/, "");
   facts.PAWN_DATE = { meaning: "the date the jewel was pawned", line: "அடகு வைத்த தேதி {PAWN_DATE}.", en: [en("pawnDate", { DATE: given.startDate })], values: { PAWN_DATE: date(given.startDate) } };
   facts.RATE = { meaning: "the interest rate (per cent) charged on this ticket", line: "சீட்டில் உள்ள வட்டி விகிதம் {RATE}.", en: [en("rateOnTicket", { RATE: { rate: result.facts.rate, unit: result.facts.unit } })], values: { RATE: rate(result.facts) } };
   facts.COUNTING = { meaning: "the way the ticket says interest is counted", line: "வட்டி கணக்கிடும் முறை: {COUNTING}.", en: [COUNTED[result.facts.convention]], values: { COUNTING: { shown: counting, spoken: spokenText(counting) } } };
+  if (!result.window) {
+    facts.COMPANY_LOAN = {
+      meaning: "where the last date to pay, the rules, and what happens if it is not paid can be found: this is a bank or finance company loan", fixed: true,
+      line: "{COMPANY_LOAN}", en: [en("companyLoan"), en("companyTerms")], values: { COMPANY_LOAN: { shown: COMPANY_LOAN.ta, spoken: COMPANY_LOAN_SPOKEN } },
+    };
+    return facts;
+  }
+  const { deadline, daysLeft } = result.window;
   const values = { DEADLINE: date(deadline) };
   // Close to the last date or past it, waiting is not a choice of months.
   if (facts.PER_30_DAYS && daysLeft <= 30 && step?.kind === "daily") Object.assign(facts.PER_30_DAYS, { line: "மாதத்துக்கு {PER_30_DAYS} வட்டி கூடும்.", en: [en("inAMonth", { AMOUNT: step.per30DaysPaise })] });
@@ -169,9 +177,9 @@ function addLetterTerms({ facts: given, interest, asOf, maturity }: LetterResult
   }
 }
 
-/** The law rows an answer may quote. None for a letter, and not the one-year row if a longer period was agreed. */
+/** The law rows an answer may quote. None for a letter or a bank or finance company loan, and not the one-year row if a longer period was agreed. */
 export const lawsFor = (result: Result, laws: readonly LawRow[] = LAWS): LawRow[] =>
-  result.kind === "gold_loan_letter" ? [] : laws.filter((row) => row.verified && !(row.id === "act-11-1" && result.facts.agreedMonths !== null));
+  result.kind === "gold_loan_letter" || !result.window ? [] : laws.filter((row) => row.verified && !(row.id === "act-11-1" && result.facts.agreedMonths !== null));
 
 // ---- the check on a model's wording ----
 

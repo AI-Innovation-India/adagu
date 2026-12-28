@@ -19,9 +19,12 @@ import { TRACE } from "../lib/app/fault";
 import { jobToken } from "../lib/app/job_token";
 import { randomId } from "../lib/app/photo";
 import { resultFor, type Result } from "../lib/app/result";
+import { laterQuestion } from "../lib/app/later_question";
 import { recentSteps, recordStep, reportFault, tracedFetch } from "../lib/app/trace";
 import { logStep, withTrace } from "../lib/app/trace_log";
 import { forgetClips } from "../lib/app/voice_clips";
+import { answerFrom } from "../lib/rules/answer";
+import { cardSpeech, resultSummary } from "../lib/rules/explanation";
 
 vi.mock("@vercel/functions", () => ({ getCache: () => { throw new Error("off Vercel"); } }));
 
@@ -116,6 +119,34 @@ test.each(KEY.documents.map((d) => d.id))("%s: nothing from the ticket, the ques
     expect(line).toMatch(line.startsWith("{") ? LINE : COUNT);
     expect(leaks(line), line).toEqual([]);
   }
+});
+
+test("no answer, figure, name or question reaches a log line, typed or spoken", async () => {
+  const facts = { kind: "pawn_ticket" as const, name: "PUNJAB & SIND BANK", number: "GL-4821", principalPaise: 4_000_000, startDate: "2026-06-01", rate: "18", unit: "per_annum" as const, convention: "month_part_full" as const, agreedMonths: null, receivedPaise: null, extraChargesPaise: 0, hasTamil: null, hasEnglish: null };
+  let checked = 0;
+  for (const company of [{}, { company: true as const }]) {
+    const worked = resultFor({ ...facts, ...company }, "2026-12-28");
+    if (!worked.ok) throw new Error("the sample should work");
+    const { result } = worked;
+    const later = laterQuestion("மூணு மாசம் கழிச்சு கட்டினா எவ்வளவு?", result)!;
+    const spoken = [later.spoken, resultSummary(result, "spoken")!, cardSpeech(result)!];
+    const choice = { question_in_english: "How much is the total?", about_a_different_ticket: false, about: "this_loan", fact_1: "TOTAL", fact_2: "NONE", law_1: "NONE", law_2: "NONE", sentence_1: "மொத்தம் {TOTAL} கட்டுங்கள்.", sentence_2: "" };
+    vi.stubGlobal("fetch", async (url: string) => (url.endsWith("/speech-to-text") ? Response.json({ transcript: QUESTION }) : url.endsWith("/text-to-speech") ? Response.json({ audios: ["AAAA"] }) : chat(JSON.stringify(choice))));
+    const replies = [await askRoute(post(JSON.stringify(askBody(QUESTION, result)))), await listen(post(WAV))];
+    for (const text of spoken) replies.push(await speak(post(JSON.stringify({ text }))));
+    expect(replies.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]); // answers were really made
+    const reply = (await replies[0]!.json()) as { answer: Parameters<typeof answerFrom>[1] };
+    const said = [later, answerFrom(result, reply.answer)].flatMap((a) => [a.shown, a.spoken]).concat(spoken, resultSummary(result, "shown")!, QUESTION, facts.name, facts.number);
+    const words = [...new Set(said.flatMap((text) => text.split(/[\s.,;]+/)).filter((w) => /[\p{L}\p{M}₹]/u.test(w) && w.length > 2))];
+    const figures = ["40000", "40,000", "4000000", "4200", "4,200", "420000", "44200", "44,200", "4420000", "46000", "46,000", "18%", "2026-06-01", "2027-03-28", "2027-06-08"];
+    expect(logged.length).toBeGreaterThan(5);
+    for (const line of logged) {
+      expect(line).toMatch(line.startsWith("{") ? LINE : COUNT);
+      expect([...words, ...figures].filter((w) => line.replace(/"(?:ms)":\d+/g, "").includes(w)), line).toEqual([]);
+      checked++;
+    }
+  }
+  expect(checked).toBeGreaterThan(10);
 });
 
 test("the check above does find a leak", () => {

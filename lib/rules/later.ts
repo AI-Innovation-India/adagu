@@ -11,6 +11,7 @@ import type { Value } from "./explanation";
 import type { Text } from "./flags";
 import { annualRate, type Rate } from "./interest";
 import type { LawRow } from "./laws";
+import { COMPANY_LOAN, COMPANY_LOAN_SPOKEN } from "./lender";
 import { letterInterest } from "./letter";
 import { pawnInterest } from "./pawn";
 import { STEP_LINES, UNCLEAR } from "./templates_ta";
@@ -148,10 +149,9 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
       else add(LATER.seeTerms, {}, en("seeTerms")); // read before Adagu asked for this term
     }
   } else {
-    const { deadline, daysLeft } = result.window;
-    const late = last > deadline;
     // On a ticket the last date comes first: after it the jewel can be auctioned.
-    if (unpaid || late) {
+    if (result.window && (unpaid || last > result.window.deadline)) {
+      const { deadline, daysLeft } = result.window;
       if (daysLeft < 0) add(LATER.redeemPassed, { DATE: date(deadline) }, en("deadlinePassed", { DATE: deadline }));
       else add(STEP_LINES.before_deadline, { DEADLINE: date(deadline) }, en("beforeDeadline", { DATE: deadline }));
       // What an auction needs, and the notice before it. Past the last date, that the jewel can still be redeemed.
@@ -161,6 +161,10 @@ export function laterAnswer(result: Result, { dates, unpaid, today, closes, more
     if (dates.length === 0 && step?.kind === "daily") add(LATER.perMonth, { AMOUNT: rupees(step.per30DaysPaise) }, en("inAMonth", { AMOUNT: step.per30DaysPaise }));
     if (dates.length === 0 && step?.kind === "date") add(LATER.interestThen, { DATE: date(step.starts), AMOUNT: rupees(step.interestFromStartPaise) }, en("interestLater", { DATE: step.starts, AMOUNT: step.interestFromStartPaise }));
     amounts();
+    if (!result.window) {
+      parts.push({ shown: COMPANY_LOAN.ta, spoken: COMPANY_LOAN_SPOKEN });
+      lines.push(en("companyLoan"), en("companyTerms"));
+    }
   }
 
   const all = (as: keyof Value) => onScreen + parts.map((p) => p[as]).join(" ");

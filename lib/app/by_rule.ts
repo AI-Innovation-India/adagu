@@ -21,12 +21,16 @@ const THIS_MONTH = /இந்த\s*(?:மாச|மாத)|\bthis month/iu;
 const NEXT_MONTH = /அடுத்த\s*(?:மாச|மாத)|ஒரு\s*(?:மாச|மாத)\S*\s*(?:கழி|பிற|அப்புற)|\bnext month|\b(?:a|one) month (?:later|from now)/iu;
 const GOLD_PRICE_FALLS = /(?:தங்க|நகை|gold)[^?]*(?:வில|மதிப்ப|price|value)[^?]*(?:குறை|கொறை|இறங்|எறங்|விழு|சரி(?:ஞ்|ந்)|fall|drop|down|lower|less)/iu;
 
+/** The last date, an auction or the law. For a bank or finance company loan all three are in its own agreement. */
+const LAST_DATE_OR_LAW = /கடைசி\s*(?:தேதி|நாள்|டேட்)|லாஸ்ட்\s*டேட்|ஏல|சட்ட|விதி|\blast (?:date|day)\b|\bdeadline|\bauction|\blaw|\blegal|\brules?\b|\bredeem by\b/iu;
+
 export type Ruled = { facts: FactId[]; laws: string[] } | "not_told" | null;
 
 /** What answers it, "not_told" when code knows the letter does not say, or null when the model must choose. */
 export function byRule(question: string, result: Result, facts: Facts): Ruled {
   const text = question.normalize("NFC");
   const has = (id: FactId) => facts[id] !== undefined;
+  if (has("COMPANY_LOAN") && LAST_DATE_OR_LAW.test(text) && !INTEREST.test(text) && !HOW_MUCH_IN_ALL.test(text)) return { facts: ["COMPANY_LOAN"], laws: [] };
   if (result.kind === "pawn_ticket") {
     const asked = INTEREST.test(text) && IN_ADVANCE.test(text) && TAKES.test(text) && !PAYING_EARLY.test(text);
     return asked && lawsFor(result).some((row) => row.id === "act-7-2") ? { facts: [], laws: ["act-7-2"] } : null;

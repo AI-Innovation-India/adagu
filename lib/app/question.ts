@@ -46,7 +46,8 @@ export function readQuestion(body: unknown): { question: string; result: Result 
   if (!fits(body, { question: (v) => typeof v === "string" && v.trim() !== "" && v.length <= MAX_QUESTION, asOf: isDate, facts: isObject })) return null;
   const { question, asOf, facts } = body as { question: string; asOf: string; facts: Record<string, unknown> };
   if (facts.kind !== "pawn_ticket" && facts.kind !== "gold_loan_letter") return null;
-  if (!fits(facts, FORM[facts.kind])) return null;
+  // Sent only for a bank or finance company loan.
+  if (!fits(facts, "company" in facts ? { ...FORM[facts.kind], company: (v) => v === true && facts.kind === "pawn_ticket" } : FORM[facts.kind])) return null;
   const worked = resultFor({ ...facts, name: null, number: null } as unknown as Confirmed, asOf);
   return worked.ok ? { question: question.trim(), result: worked.result } : null;
 }
@@ -66,6 +67,8 @@ function readChoice(raw: unknown, result: Result): { told: boolean; facts: FactI
   const [offered, rows] = [factsFor(result), lawsFor(result)];
   if (!facts.every((id) => Object.hasOwn(offered, id) && !offered[id as FactId]!.codeOnly) || !laws.every((id) => rows.some((row) => row.id === id))) return null;
   if (new Set(facts).size !== facts.length || new Set(laws).size !== laws.length || facts.length > MOST_FACTS || laws.length > MOST_LAWS) return null;
+  // A bank's or finance company's rules are in its own agreement, and that is what is said.
+  if (raw.about === "law_and_auctions" && !raw.differentTicket && offered.COMPANY_LOAN) return { told: true, facts: ["COMPANY_LOAN"], laws: [], sentences: [] };
   const inScope = !raw.differentTicket && (raw.about === "this_loan" || (raw.about === "law_and_auctions" && rows.length > 0));
   return { told: inScope && facts.length + laws.length > 0, facts: facts as FactId[], laws, sentences };
 }
@@ -109,7 +112,7 @@ export async function answer({ question, result }: { question: string; result: R
   let code = "unusable_choice";
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (!(await allowToday("chat"))) return attempt === 0 ? { kind: "daily_cap" } : { kind: "failed", code };
-    const raw = await answerQuestion(question, result.kind === "pawn_ticket" ? "pawn ticket" : "gold loan letter", shown,
+    const raw = await answerQuestion(question, result.kind === "pawn_ticket" && !facts.COMPANY_LOAN ? "pawn ticket" : "gold loan letter", shown,
       Object.fromEntries(rows.map((row) => [row.id, row.plain_en])), settled, signal)
       .catch(async (error: unknown) => {
         code = causeOf(error);

@@ -99,7 +99,7 @@ describe("nothing is worked out until every field is settled", () => {
 
   test("each missing field blocks", () => {
     for (const name of Object.keys(T1.fields)) expect(issues(withField(name, ""))).toEqual({ [name]: "missing" });
-    expect(issues({ ...T1, rows: [] })).toEqual({ rows: "no_rows" });
+    expect(issues({ ...draftOf("L1"), rows: [] })).toEqual({ rows: "no_rows" });
     expect(issues(draftOf("T5"))).toEqual({ licence_no: "missing" });
   });
   test("'not on the paper' is accepted only where no figure depends on it", () => {
