@@ -67,8 +67,8 @@ Tested on 27 December 2026, with made-up loans. Each figure was also worked out 
 - **Read-back:** in all four, the agent spoke our read-back and our answer word for word. An earlier version let the model word the read-back, and once it said 5,000 for 50,000. That is why our code now writes it.
 - **Cost:** the phone call used 7 Sarvam credits, about what a 2-minute call costs. The three chats used none.
 - **Limit:** all visitors together get 20 minutes a day (`AGENT_DAILY_MINUTES`). Each talk counts as 3 minutes when it starts, so that is 6 talks.
-- **Paying later:** tested in Sarvam Chat on agent v3 on 28 December 2026, asking about 2 and 12 months on a made-up loan (₹40,000, 1 June 2026, 1.5% a month). The figures match the rules engine: ₹1,223.01 extra after 2 months and ₹7,200.00 extra after 12. The 12-month answer also gave the auction warning, because that day is more than a year after the pawn date; the 2-month answer rightly did not. Live voice call on 28 December 2026, agent v3, same loan: the read-back said இரண்டு மாசம், and the 2-month answer was ₹5,365.48 interest and ₹45,365.48 total, which matched. The call ended at 2 min 58 s, while the agent was still speaking that answer.
-- **Not tested yet:** the 3-minute cut-off on a real call.
+- **Paying later:** tested in Sarvam Chat on agent v3 on 28 December 2026, asking about 2 and 12 months on a made-up loan (₹40,000, 1 June 2026, 1.5% a month). The figures match the rules engine: ₹1,223.01 extra after 2 months and ₹7,200.00 extra after 12. The 12-month answer also gave the auction warning, because that day is more than a year after the pawn date; the 2-month answer rightly did not. Live voice call on 28 December 2026, agent v3, same loan: the read-back said இரண்டு மாசம், and the 2-month answer was ₹5,365.48 interest and ₹45,365.48 total, which matched. The app's 3-minute limit ended the call while the agent was still speaking that answer.
+- **3-minute cut-off:** seen working on that live call. It ended by itself, and Sarvam logged 2 min 58 s, because our timer starts just before the call connects. It stops the agent mid-sentence, with no warning first.
 
 ## The law it shows
 
