@@ -5,22 +5,14 @@
 import type { Answer } from "../rules/answer";
 import { comparisonAnswer, plainAnswer, quotedRate } from "../rules/compare";
 import type { RateUnit } from "../rules/normalise";
+import { BIG_AMOUNT, wordsToDigits } from "../rules/number_words";
 import { clean } from "../rules/text";
 import { line as en } from "../rules/translated";
 import type { Result } from "./result";
 import { COMPARE, ON_SCREEN } from "./strings";
 import { whoseTicket } from "./whose";
 
-/** Numbers that speech-to-text may write as words. A word it does not know leaves the question to the model. */
-export const ONES: [string, number][] = [
-  ["ஒன்றரை|ஒன்னரை|ஒண்ணரை", 1.5], ["இரண்டரை|ரெண்டரை", 2.5], ["மூன்றரை|மூணரை", 3.5],
-  ["ஒன்று|ஒன்னு|ஒண்ணு|ஒரு", 1], ["இரண்டு|ரெண்டு", 2], ["மூன்று|மூணு", 3], ["நான்கு|நாலு", 4], ["ஐந்து|அஞ்சு", 5],
-  ["ஆறு", 6], ["ஏழு", 7], ["எட்டு", 8], ["ஒன்பது|ஒம்பது|ஒம்போது", 9], ["பத்து", 10], ["பதினொன்று|பதினொன்னு|பதினொண்ணு", 11],
-  ["பன்னிரண்டு|பன்னெண்டு|பனிரெண்டு", 12], ["பதிமூன்று|பதின்மூன்று|பதிமூணு", 13], ["பதினான்கு|பதினாலு", 14], ["பதினைந்து|பதினஞ்சு", 15],
-  ["பதினாறு", 16], ["பதினேழு", 17], ["பதினெட்டு", 18], ["பத்தொன்பது|பத்தொம்பது", 19], ["இருபது", 20], ["முப்பது", 30],
-];
-const WORD = new RegExp(`(?<![\\p{L}\\p{M}])(${ONES.map(([w]) => w).join("|")})(?=\\s*(?:சதவ|பர்ச|பெர்ச|per\\s?cent))`, "giu");
-const digits = (text: string) => text.replace(WORD, (word) => String(ONES.find(([w]) => w.split("|").includes(word))![1]));
+const digits = (text: string) => wordsToDigits(text, "சதவ|பர்ச|பெர்ச|per\\s?cent");
 
 const PERCENT = "(?:%|சதவீத|சதவிகித|சதவித|சதவிகத|பர்ச|பெர்ச|per\\s?cent|percent)";
 const RATE = new RegExp(`(?<![\\d.,])(\\d*\\.?\\d+)\\s*${PERCENT}`, "giu");
@@ -35,7 +27,8 @@ const NOT_THIS = [
   /சட்ட|அதிகபட்ச|\blaw|\blegal|\bmaximum\b/iu,
   /அடுத்த|\bnext\b|\blater\b|கழிச்சு|கழித்து/iu,
   /(?<![\d.])(?!1\s)\d+\s*(?:மாச|மாத|நாள|நாட்|வருஷ|வருட|ஆண்டு|days?\b|months?\b|years?\b)/iu,
-  /₹\s*\d|\brs\.?\s*\d|\d\s*(?:ரூபா|rs\b|rupees?\b|lakhs?\b|லட்ச|ஆயிர)/iu,
+  /₹\s*\d|\brs\.?\s*\d|\d\s*(?:ரூபா|rs\b|rupees?\b|lakhs?\b)/iu,
+  BIG_AMOUNT,
   /\d\s*(?:-|–|to|முதல்)\s*\d*\.?\d+\s*(?:%|சத|per)/iu,
 ];
 const MONTH = /மாச|மாத|\bmonth|\bma+[sdt]h?am|\bmas[ao]/iu;

@@ -4,6 +4,7 @@
  */
 import { formatPaise } from "./interest";
 import { isIsoDate, LONG_MONTHS } from "./dates";
+import { halfWord } from "./number_words";
 
 const UNDER_20 = [
   "பூஜ்ஜியம்", "ஒன்று", "இரண்டு", "மூன்று", "நான்கு", "ஐந்து", "ஆறு", "ஏழு", "எட்டு", "ஒன்பது",
@@ -65,11 +66,11 @@ export function spokenDate(date: string): string {
 
 export const spokenDays = (n: number) => `${counting(n)} ${n === 1 ? "நாள்" : "நாட்கள்"}`;
 
-/** A rate such as "1.25": "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்". */
+/** A rate such as "1.25": "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்", and "1.5": "ஒன்றரை சதவீதம்". */
 export function spokenPercent(rate: string): string {
   const [whole = "", part] = rate.split(".");
   if (!/^\d{1,7}$/.test(whole) || (part !== undefined && !/^\d+$/.test(part))) throw new RangeError("needs a plain decimal");
-  const said = part === undefined ? counting(Number(whole)) : `${tamilNumber(Number(whole))} புள்ளி ${[...part].map((d) => tamilNumber(Number(d))).join(" ")}`;
+  const said = halfWord(rate) ?? (part === undefined ? counting(Number(whole)) : `${tamilNumber(Number(whole))} புள்ளி ${[...part].map((d) => tamilNumber(Number(d))).join(" ")}`);
   return `${said} சதவீதம்`;
 }
 

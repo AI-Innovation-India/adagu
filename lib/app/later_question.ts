@@ -5,8 +5,8 @@
 import type { Answer } from "../rules/answer";
 import { addDays, addMonths, isIsoDate } from "../rules/dates";
 import { laterAnswer } from "../rules/later";
+import { NUMBER_WORDS, wordsToDigits, type NumberWords } from "../rules/number_words";
 import { clean } from "../rules/text";
-import { ONES } from "./compare_question";
 import type { Result } from "./result";
 import { ON_SCREEN } from "./strings";
 import { whoseTicket } from "./whose";
@@ -26,13 +26,12 @@ const YEAR = "வருஷ|வருட|ஆண்டு|இயர்|years?\\b|v
 const THIS = `${START}(?:இந்த|திஸ்|this|indh?a)\\s*`;
 const NEXT = `${START}(?:அடுத்த|நெக்ஸ்ட்|வர்ற|வரும்|வருகிற|next|coming|adut?h?tha|varra)\\s*`;
 
-const ENGLISH: [string, number][] = [
+const ENGLISH: NumberWords = [
   ["ஒன்|one|an?", 1], ["டூ|two", 2], ["த்ரீ|three", 3], ["ஃபோர்|போர்|four", 4], ["ஃபைவ்|பைவ்|five", 5], ["சிக்ஸ்|six", 6],
   ["seven", 7], ["eight", 8], ["nine", 9], ["ten", 10], ["eleven", 11], ["twelve", 12],
 ];
-const NUMBERS = [...ONES, ...ENGLISH];
-const NUMBER_WORD = re(`${START}(${NUMBERS.map(([w]) => w).join("|")})(?=\\s*(?:${DAY}|${WEEK}|${MONTH}|${YEAR}))`, "giu");
-const digits = (text: string) => text.replace(NUMBER_WORD, (word) => String(NUMBERS.find(([w]) => re(`^(?:${w})$`).test(word))![1]));
+const NUMBERS = [...NUMBER_WORDS, ...ENGLISH];
+const digits = (text: string) => wordsToDigits(text, `${DAY}|${WEEK}|${MONTH}|${YEAR}`, NUMBERS);
 
 const MONTHS = [
   "ஜனவரி|january|jan\\b", "பிப்ரவரி|பெப்ரவரி|february|feb\\b", "மார்ச்|march", "ஏப்ரல்|april|apr\\b", `மே(?!${LETTER})|may\\b`, "ஜூன்|ஜுன்|june|jun\\b",

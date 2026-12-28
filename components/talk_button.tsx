@@ -40,8 +40,8 @@ export function TalkButton() {
 
   return (
     <div className="talk">
-      <button type="button" className={on ? "main" : "main second"} onClick={on ? () => { end(); setState("ended"); } : start}>{t(on ? TALK.stop : TALK.start)}</button>
       <p className="hint">{t(TALK.sent)}</p>
+      <button type="button" className={on ? "main" : "main second"} onClick={on ? () => { end(); setState("ended"); } : start}>{t(on ? TALK.stop : TALK.start)}</button>
       <p role="status" className={on ? "talking" : "hint"}>{typeof state === "string" && state !== "idle" ? t(TALK[state]) : ""}</p>
       {typeof state === "object" && <p role="alert" className="error">{t(TALK_PROBLEM[state.problem])}</p>}
     </div>

@@ -81,7 +81,8 @@ describe("facts", () => {
     expect(() => answerFrom(resultOf("T1"), { facts: [], sentences: [], laws: [], onScreen: false })).toThrow();
   });
   test("rates in words", () => {
-    expect(["2", "1.25", "16", "0.5", "1"].map(spokenPercent)).toEqual(["இரண்டு சதவீதம்", "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்", "பதினாறு சதவீதம்", "பூஜ்ஜியம் புள்ளி ஐந்து சதவீதம்", "ஒரு சதவீதம்"]);
+    expect(["2", "1.25", "16", "0.5", "1"].map(spokenPercent)).toEqual(["இரண்டு சதவீதம்", "ஒன்று புள்ளி இரண்டு ஐந்து சதவீதம்", "பதினாறு சதவீதம்", "அரை சதவீதம்", "ஒரு சதவீதம்"]);
+    expect(["1.5", "2.5", "1.50", "3.5"].map(spokenPercent)).toEqual(["ஒன்றரை சதவீதம்", "இரண்டரை சதவீதம்", "ஒன்றரை சதவீதம்", "மூன்று புள்ளி ஐந்து சதவீதம்"]);
     expect(() => spokenPercent("1e3")).toThrow();
   });
 });

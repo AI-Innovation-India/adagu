@@ -3,6 +3,7 @@
  * Simple interest by the day, 365 days to a year; a monthly rate counts 12 times. A missing detail is asked for, never filled in.
  */
 import { isIsoDate, LONG_MONTHS } from "./dates";
+import { numberSaid } from "./number_words";
 import { pawnInterest } from "./pawn";
 import { spokenPercent, spokenRupees, tamilNumber } from "./tamil_numbers";
 
@@ -21,8 +22,8 @@ const ESTIMATE = "இது ஒரு மதிப்பீடு மட்ட�
 const RATES = { month: { least: 0.1, most: 5, unit: "per_month", said: "மாசத்துக்கு" }, year: { least: 1, most: 60, unit: "per_annum", said: "வருஷத்துக்கு" } } as const;
 const isPeriod = (value: unknown): value is keyof typeof RATES => value === "month" || value === "year";
 
-/** The voice agent may send a number as text ("50000", "50000.0", "1.5"). Plain digits only; anything else is left as it came and asked for again. */
-const plainNumber = (value: unknown): unknown => typeof value === "string" && /^\d{1,9}(\.\d{1,4})?$/.test(value.trim()) ? Number(value) : value;
+/** The voice agent may send a number as text ("50000", "50000.0", "1.5") or in words ("ஒன்றரை", "இரண்டரை லட்சம்"). Anything else is left as it came and asked for again. */
+const plainNumber = (value: unknown): unknown => (typeof value === "string" ? numberSaid(value) ?? value : value);
 
 export interface Quote { days: number; interestPaise: number; totalPaise: number }
 
@@ -47,12 +48,7 @@ function details(body: unknown, today: string): Details | keyof typeof ASK_AGAIN
   return { principal, date, rate, period };
 }
 
-/** The halves people say as one word. Every other decimal is said with "புள்ளி". */
-const HALVES: Record<string, string> = { "0.5": "அரை", "1.5": "ஒன்றரை", "2.5": "இரண்டரை" };
-function saidRate({ rate, period }: Details): string {
-  const half = HALVES[String(rate)];
-  return `${RATES[period].said} ${half ? `${half} சதவீதம்` : spokenPercent(String(rate))}`;
-}
+const saidRate = ({ rate, period }: Details) => `${RATES[period].said} ${spokenPercent(String(rate))}`;
 function saidDate({ date }: Details): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   return `${LONG_MONTHS.ta[m - 1]} ${tamilNumber(d)} ${y}`;
