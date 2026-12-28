@@ -78,8 +78,7 @@ describe("the read-back", () => {
     expect(agentQuote(body, TODAY).answer).toContain(`, ${said}, `);
   });
   test("people are told that Sarvam saves the recording and the transcript", () => {
-    expect(TALK.sent).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account") });
-    expect(TALK.privacy).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Sarvam-இல் சேமிக்கப்படும்"), en: expect.stringContaining("recording and a transcript of the talk are saved there") });
+    for (const said of [TALK.sent, TALK.privacy]) expect(said).toEqual({ ta: expect.stringContaining("ஒலிப்பதிவும் உரையும் Adagu-வின் Sarvam கணக்கில் சேமிக்கப்படும்"), en: expect.stringContaining("recording and transcript are kept in Adagu's Sarvam account") });
   });
   test("5,000 and 50,000 never sound the same", () => expect(agentReadBack({ ...ASKED, principal: 5_000 }, TODAY)).toContain(" ஐயாயிரம் ரூபாய்,"));
   test("asks for exactly what the quote would ask for, and never says a figure we refused", () => {
