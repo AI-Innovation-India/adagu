@@ -36,7 +36,7 @@ Endpoints, models and the docs page for each are in [docs/sarvam-calls.md](docs/
 
 ## Where the figures come from
 
-Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 925 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
+Every interest amount, total, day count and deadline is worked out by TypeScript in [lib/rules/](lib/rules/), from the details you confirmed. Money is whole paise, never floating point. The project has 942 automated tests; 128 of them test only these rules, including an answer key for all eight sample documents.
 
 Sarvam Vision does read the numbers printed on the paper, which is why you check them before anything is calculated. After that, no model produces a number. A language model can write a wrong figure that looks right, and here that could cost someone their jewels. Sarvam-105B writes placeholders, code fills them in, and wording that fails a check is replaced by our own sentence.
 
@@ -94,7 +94,7 @@ Information, not legal advice. These rows appear on pawn tickets only, from [dat
 
 The Pawnbrokers Act deadline and auction rules are for a pawnbroker's ticket. If a paper scanned as a pawn ticket is really a loan from a bank or finance company, Adagu shows no redemption deadline, no auction rule and no law row for it. In their place it says: "This is a bank or finance company loan. The last date and rules are in your loan agreement." The interest, the total and what you save by paying earlier are still worked out.
 
-Code decides this in [lib/rules/lender.ts](lib/rules/lender.ts), from the lender's name you confirmed (such as "Bank", "Finance" or வங்கி), or from loan-form wording on a paper with no pawnbroker's licence number. A name that also says "pawn" or அடகு stays a pawn shop.
+Code decides this in [lib/rules/lender.ts](lib/rules/lender.ts), from the details you confirmed. A bank's name (such as "Bank" or வங்கி) is enough. A name with "Finance" or "Fincorp" counts only if there is no pawnbroker's licence number and no pawn words (அடகு, "pawn ticket", "pawnbroker") in the lines Adagu read. Everything else scanned as a pawn ticket is treated as one, and so is any name that itself says "pawn" or அடகு.
 
 ## Privacy
 
@@ -119,7 +119,7 @@ Every document, person and shop in this repository is fictional.
 - A pawn ticket's auction clause is not read, so only its interest rule can be translated.
 - Only three samples (T1, T2 and L1) have a saved voice in those languages, and only for the summary.
 - The law rows are for Tamil Nadu only.
-- A licensed pawn shop with "Finance" in its name, and no "pawn" or அடகு, is taken for a finance company, so its deadline and law rows are not shown.
+- A pawn shop with "Finance" in its name is taken for a finance company, with no deadline or law rows, if neither a licence number nor a pawn word was read. Only the lines behind the details are checked, not the whole paper, so a heading alone may be missed. A bank form whose name could not be read is treated as a pawn ticket, so type the bank's name before you confirm.
 - "Talk to Adagu" does not ask who the lender is, so its auction warning can also be given for a bank loan.
 - Adagu does not show the legal cap on interest. It uses the rate printed on the document.
 - The rate comparison leaves out fees and the cost of moving the gold.

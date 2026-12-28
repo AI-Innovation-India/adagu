@@ -146,16 +146,52 @@ describe("the filled Punjab & Sind form", () => {
 });
 
 describe("which papers it is", () => {
-  const named = (name: string, hasLicence = true) => isCompanyLoan({ name, hasLicence, printed: [] });
-  test.each(["Punjab & Sind Bank", "இந்தியன் வங்கி", "ABC Finance", "Muthu Fincorp Ltd", "X Financiers", "SBI BANK LTD", "ஏபிசி பைனான்ஸ்", "ஏபிசி ஃபைனான்ஸ்", "ஒரு நிதி நிறுவனம்"])("%s is one", (name) => expect(named(name)).toBe(true));
-  test.each(["K.V.S. BANKERS (PAWN)", "Sri Bankers", "Thiruvarul Finance & Pawn", "Mayil Jewel Loan Centre", "லட்சுமி அடகு கடை", "River Bankside Jewels", ""])("%s is not", (name) => expect(named(name, false)).toBe(false));
-  test("a bank's form whose name was not read: its own words, and no licence", () => {
-    const { shop: _, ...nameless } = FORM;
-    const draft = bankDraft(nameless);
-    draft.fields.shop = { value: "", source: null, absent: true };
-    expect(worked(draft).window).toBeNull();
-    draft.fields.licence_no = { value: "PB/TEST/1", source: null };
-    expect(worked(draft).window).not.toBeNull();
+  const company = (name: string, hasLicence = false, ...printed: string[]) => isCompanyLoan({ name, hasLicence, printed });
+  const BANKS = ["Punjab & Sind Bank", "SBI BANK LTD", "இந்தியன் வங்கி", "ஏபிசி பேங்க்"];
+  const FINANCE = ["ABC Finance", "Sri Lakshmi Finance", "Muthoot Finance Ltd", "Muthu Fincorp Ltd", "X Financiers", "ஏபிசி பைனான்ஸ்", "ஏபிசி ஃபைனான்ஸ்", "ஒரு நிதி நிறுவனம்"];
+  test.each([...BANKS, ...FINANCE])("%s is one, with no licence and no pawn words", (name) => expect(company(name)).toBe(true));
+  test.each(BANKS)("%s is one whatever else was read", (name) => expect(company(name, true, "அடகு வைத்த தேதி", "Pawn Ticket No: 12")).toBe(true));
+  test.each(FINANCE)("%s is a pawn shop when its paper says so", (name) => {
+    expect(company(name, true)).toBe(false);
+    for (const line of ["அடகுச் சீட்டு எண்: 12", "அடகு வைத்த தேதி: 01-06-2026", "PAWN TICKET No. 12", "Licensed Pawnbroker", "Pawn Brokers Lic. No"]) expect(company(name, false, "Rs. 40,000", line), line).toBe(false);
+  });
+  test.each(["K.V.S. BANKERS (PAWN)", "Sri Bankers", "Thiruvarul Finance & Pawn", "Mayil Jewel Loan Centre", "லட்சுமி அடகு கடை", "River Bankside Jewels", ""])("%s is not", (name) => expect([company(name), company(name, true)]).toEqual([false, false]));
+
+  const NAMED = (shop: string) => ({ ...FORM, shop: f(shop), pawn_date: f("01/06/2026"), principal: f("Rs. 40,000/-"), rate_number: f("18", "18% p.a."), rate_unit: f("p.a.", "18% p.a.") });
+  test("Sri Lakshmi Finance with a licence number: a pawn ticket, with its deadline and law row", () => {
+    const draft = bankDraft(NAMED("Sri Lakshmi Finance"));
+    draft.fields.licence_no = { value: "PB/TEST/77/2024", source: "Licence No: PB/TEST/77/2024" };
+    const result = worked(draft);
+    expect(result).toMatchObject({ window: { deadline: "2027-06-08", status: "OPEN" }, windowLaw: { id: "act-11-1" } });
+    const html = plain(screen(result, "en"));
+    for (const text of ["8 June 2027", LEGAL_NOTICE.en]) expect(html).toContain(text);
+    expect(html).not.toContain(COMPANY_LOAN.en);
+  });
+  test("Sri Lakshmi Finance with a pawn word on any line that was read, also an item's", () => {
+    const named = bankDraft(NAMED("Sri Lakshmi Finance"));
+    expect(worked(named).window).toBeNull();
+    const dated = { ...named, fields: { ...named.fields, pawn_date: { value: "01/06/2026", source: "அடகு வைத்த தேதி 01/06/2026" } } };
+    const cell = { value: "x", source: "அடகு பொருள்: x" };
+    const itemised = { ...named, rows: [{ description: cell, gross_weight: cell, net_weight: cell }] };
+    for (const draft of [dated, itemised]) expect(worked(draft).window).toMatchObject({ deadline: "2027-06-08" });
+  });
+  test("a Muthoot loan with made-up figures: a finance company, scanned as a pawn ticket or as a letter", () => {
+    const { mismatch, ...asTicket } = bankDraft(NAMED("Muthoot Finance Ltd"));
+    expect(mismatch).toBe("maybe"); // so the app first reads it again as a letter; this is when that does not fit
+    const scanned = worked(asTicket);
+    expect(scanned.window).toBeNull();
+    expect(lawIn(plain(screen(scanned, "ta")) + plain(screen(scanned, "en")))).toEqual([]);
+    const letter = demoTickets().find((t) => t.draft.kind === "gold_loan_letter")!.draft;
+    const checked = confirmDraft({ ...letter, fields: { ...letter.fields, lender: { value: "Muthoot Finance Ltd", source: "Muthoot Finance Ltd" } } }, "2026-12-25");
+    if (!checked.ok) throw new Error("not confirmed");
+    const result = resultFor(checked.facts, "2026-12-25");
+    if (!result.ok) throw new Error("not worked out");
+    expect(result.result.kind).toBe("gold_loan_letter");
+    for (const lang of ["ta", "en"] as const) {
+      const html = plain(screen(result.result as unknown as TicketResult, lang));
+      expect(LAWS.filter((row) => html.includes(row[`plain_${lang}`]) || html.includes(row[`short_${lang}`]))).toEqual([]);
+      expect(html).not.toContain(T.deadline[lang]);
+    }
   });
   test("every sample ticket is still a pawn ticket, also with its licence not on the paper", () => {
     for (const { draft } of demoTickets().filter((t) => t.draft.kind === "pawn_ticket")) {

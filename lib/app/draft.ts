@@ -261,7 +261,7 @@ export function confirmDraft(draft: Draft, asOf: string): Confirmation {
       receivedPaise: optional("received", parseRupeesToPaise, amount, "bad_amount"),
       extraChargesPaise: optional("extraCharges", parseRupeesToPaise, amount, "bad_amount") ?? 0,
       hasTamil: yesNo(answers.hasTamil), hasEnglish: yesNo(answers.hasEnglish),
-      ...(isCompanyLoan({ name: v.shop ?? null, hasLicence: Boolean(v.licence_no), printed: Object.values(draft.fields).map((f) => f.source) }) && { company: true as const }),
+      ...(isCompanyLoan({ name: v.shop ?? null, hasLicence: Boolean(v.licence_no), printed: [draft.fields, ...draft.rows].flatMap((from) => Object.values(from).map((f) => f.source)) }) && { company: true as const }),
       ...(draft.fields.interest_rule?.source && { interestRule: draft.fields.interest_rule.source }),
     };
   } else {

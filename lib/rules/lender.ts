@@ -5,22 +5,26 @@
 import { clean } from "./text";
 
 /** "Bankers" is not here: many Tamil Nadu pawn shops are called that. */
-const COMPANY = /(?<![a-z])(?:bank|finance|financial|financiers?|nbfc)(?![a-z])|fincorp|finserv|வங்கி(?!யாள|யர)|பேங்க்(?!கர)|ஃபைனான்ஸ|பைனான்ஸ|ஃபின்கார்ப்|பின்கார்ப்|நிதி\s*நிறுவன/u;
+const BANK = /(?<![a-z])bank(?![a-z])|வங்கி(?!யாள|யர)|பேங்க்(?!கர)/u;
+/** A pawn shop can have one of these in its name too, so its paper is looked at as well. */
+const FINANCE = /(?<![a-z])(?:finance|financial|financiers?|nbfc)(?![a-z])|fincorp|finserv|ஃபைனான்ஸ|பைனான்ஸ|ஃபின்கார்ப்|பின்கார்ப்|நிதி\s*நிறுவன/u;
 /** "Thiruvarul Finance & Pawn" is a pawn shop. */
-const PAWNBROKER = /pawn|adagu|அடகு/u;
-/** Words that a bank's own loan form prints beside its boxes, and a pawn ticket does not. */
-const LOAN_FORM = /விண்ணப்ப|விநியோகிக்க|கடன்\s*கணக்கு|கடன்\s*ஒப்பந்த|\bapplica(?:nt|tion)\b|\bdisburs|\bsanction|\bloan\s*(?:account|a\/c|agreement)/u;
+const PAWN_NAME = /pawn|adagu|அடகு/u;
+const PAWN_WORDS = /அடகு|pawn\s*-?\s*(?:ticket|broker)/u;
 
+/** A bank by its name, or a finance company by its name when nothing on the paper is a pawnbroker's. */
 export function isCompanyLoan({ name, hasLicence, printed }: {
   name: string | null;
   /** A pawnbroker's licence number was confirmed. */
   hasLicence: boolean;
-  /** The lines the details were read from. */
+  /** The lines the details were read from. The rest of the paper is not kept. */
   printed: readonly (string | null)[];
 }): boolean {
   const named = clean(name ?? "").toLowerCase();
-  if (PAWNBROKER.test(named)) return false;
-  return COMPANY.test(named) || (!hasLicence && LOAN_FORM.test(clean(printed.filter((p) => p !== null).join("\n")).toLowerCase()));
+  if (PAWN_NAME.test(named)) return false;
+  if (BANK.test(named)) return true;
+  if (hasLicence || printed.some((line) => PAWN_WORDS.test(clean(line ?? "").toLowerCase()))) return false;
+  return FINANCE.test(named);
 }
 
 /** Said in place of the last date and every law row. The voice cannot read a slash. */
