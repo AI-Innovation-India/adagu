@@ -2,6 +2,8 @@
 
 **Live app: https://adagu.vercel.app**
 
+**Demo video (90 s): https://youtu.be/KSmB4vz1qt8**
+
 You photograph a Tamil Nadu pawn ticket or a gold loan letter, and check what Adagu read.
 It shows the interest owed today, the total to pay, the date that matters next, and what you save by paying before it.
 It answers questions in spoken Tamil, and shows and speaks its answers in Hindi, Telugu and Kannada too. They also come as text in Malayalam, Bengali, Marathi, Gujarati, Odia and Punjabi.
